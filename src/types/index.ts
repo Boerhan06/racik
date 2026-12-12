@@ -10,7 +10,21 @@ export type StandardSection =
   | "Bahasa"
   | "Lainnya";
 
-export type TemplateId = "classic" | "modern";
+export type TemplateId =
+  | "classic"
+  | "modern"
+  | "minimal"
+  | "structured"
+  | "compact"
+  | "academic";
+
+export type CvFontId = "jakarta" | "inter" | "serif" | "calibri";
+
+export interface CvStyleConfig {
+  templateId: TemplateId;
+  accentHex: string;
+  fontId: CvFontId;
+}
 
 export interface BulletItem {
   id: string;
@@ -69,6 +83,8 @@ export interface JobApplication {
   maxBullets: number;
   maxProjects: number;
   templateId: TemplateId;
+  accentHex?: string;
+  fontId?: CvFontId;
   excludedIds: string[];
   tailoredSnapshot: MasterProfile;
   matchReport: KeywordReport;
@@ -81,4 +97,15 @@ export interface ExtractionResult {
   profile: MasterProfile;
   warnings: string[];
   filesProcessed: number;
+}
+
+export interface ActiveJobDraft {
+  id: string | null;
+  company: string;
+  role: string;
+  jdText: string;
+  maxBullets: number;
+  maxProjects: number;
+  templateId: TemplateId;
+  excludedIds: string[];
 }

@@ -1,56 +1,104 @@
-import type { MasterProfile, TemplateId } from "@/types";
+import type { CvFontId, MasterProfile, TemplateId } from "@/types";
 import { orderedSectionNames } from "@/lib/parser";
+import { getFontOption } from "@/lib/templates";
 import { cn } from "@/lib/utils";
 
 interface CvPreviewProps {
   profile: MasterProfile;
   templateId: TemplateId;
+  accentHex?: string;
+  fontId?: CvFontId;
   className?: string;
+  mini?: boolean;
 }
 
-export function CvPreview({ profile, templateId, className }: CvPreviewProps) {
-  const isModern = templateId === "modern";
+export function CvPreview({
+  profile,
+  templateId,
+  accentHex = "#4C5BD4",
+  fontId = "jakarta",
+  className,
+  mini = false,
+}: CvPreviewProps) {
   const sections = orderedSectionNames(profile);
+  const isCentered = templateId === "classic" || templateId === "academic";
+  const isMinimal = templateId === "minimal";
+  const isStructured = templateId === "structured";
+  const isCompact = templateId === "compact";
+  const fontFamily =
+    templateId === "academic"
+      ? 'Georgia, "Times New Roman", serif'
+      : getFontOption(fontId).cssFamily;
 
   return (
     <div
+      style={{ fontFamily }}
       className={cn(
-        "cv-print-sheet mx-auto w-full max-w-[794px] rounded-lg border border-stone-200 bg-white p-8 sm:p-10 text-stone-900 shadow-sm",
-        isModern ? "font-sans" : "font-[Calibri,system-ui,sans-serif]",
+        "cv-print-sheet mx-auto w-full bg-white text-[#23263A]",
+        mini
+          ? "p-4 text-[7px] leading-snug select-none pointer-events-none"
+          : "max-w-[794px] rounded-[16px] border border-[#E7E8F0] shadow-[var(--shadow-soft)]",
+        !mini && (isCompact ? "p-7 sm:p-8" : "p-8 sm:p-10"),
         className
       )}
     >
+      {/* Structured top bar accent */}
+      {isStructured && (
+        <div
+          className={cn("w-full rounded-full", mini ? "mb-2 h-1" : "mb-5 h-1.5")}
+          style={{ backgroundColor: accentHex }}
+        />
+      )}
+
       {/* Header */}
       <header
         className={cn(
-          "mb-5",
-          isModern
-            ? "border-b-2 border-teal-700 pb-3 text-left"
-            : "text-center"
+          mini ? "mb-2" : isCompact ? "mb-3.5" : "mb-5",
+          isCentered ? "text-center" : "text-left",
+          templateId === "modern" && !mini && "border-b-2 pb-3",
+          templateId === "modern" && mini && "border-b pb-1.5"
         )}
+        style={
+          templateId === "modern"
+            ? { borderColor: accentHex }
+            : undefined
+        }
       >
         <h1
           className={cn(
-            "font-bold tracking-tight text-stone-950",
-            isModern ? "text-2xl" : "text-[22px]"
+            "font-bold tracking-tight text-[#23263A]",
+            mini
+              ? "text-[11px]"
+              : isCompact
+                ? "text-[20px]"
+                : "text-[23px]"
           )}
         >
           {profile.name || "NAMA LENGKAP"}
         </h1>
         {profile.contacts.length > 0 && (
-          <p className="mt-1 text-xs leading-relaxed text-stone-600">
+          <p
+            className={cn(
+              "text-[#6B7089]",
+              mini ? "mt-0.5 text-[6px]" : "mt-1 text-[11.5px] leading-relaxed"
+            )}
+          >
             {profile.contacts.join("  |  ")}
           </p>
         )}
       </header>
 
       {sections.length === 0 ? (
-        <div className="py-12 text-center text-sm text-stone-400">
-          Master Profile masih kosong. Isi data di tab Master Profile atau impor
-          dokumen CV lama terlebih dahulu.
+        <div
+          className={cn(
+            "text-center text-[#9398B0]",
+            mini ? "py-6 text-[7px]" : "py-14 text-sm"
+          )}
+        >
+          Belum ada isi CV.
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className={cn(mini ? "space-y-2" : isCompact ? "space-y-3" : "space-y-4")}>
           {sections.map((sec) => {
             const entries = profile.sections[sec] ?? [];
             if (entries.length === 0) return null;
@@ -59,39 +107,66 @@ export function CvPreview({ profile, templateId, className }: CvPreviewProps) {
               <section key={sec} className="break-inside-avoid-page">
                 <h2
                   className={cn(
-                    "mb-2 border-b pb-0.5 text-xs font-bold uppercase tracking-wider",
-                    isModern
-                      ? "border-teal-700/40 text-teal-800"
-                      : "border-stone-400 text-stone-900"
+                    "font-bold uppercase tracking-wider",
+                    mini ? "mb-1 text-[6.5px]" : "mb-1.5 text-[11px]",
+                    !isMinimal && "border-b pb-0.5"
                   )}
+                  style={{
+                    color: templateId === "classic" ? "#23263A" : accentHex,
+                    borderColor:
+                      templateId === "classic" ? "#C9CDDF" : `${accentHex}55`,
+                  }}
                 >
                   {sec}
                 </h2>
 
-                <div className="space-y-2.5">
+                <div className={cn(mini ? "space-y-1" : isCompact ? "space-y-1.5" : "space-y-2.5")}>
                   {entries.map((entry) => (
                     <div key={entry.id}>
                       {entry.title && (
-                        <h3 className="text-[13px] font-semibold text-stone-900">
+                        <h3
+                          className={cn(
+                            "font-semibold text-[#23263A]",
+                            mini ? "text-[7px]" : isCompact ? "text-[12px]" : "text-[13px]"
+                          )}
+                        >
                           {entry.title}
                         </h3>
                       )}
 
                       {sec === "Ringkasan" ? (
-                        <div className="space-y-1 text-[12.5px] leading-relaxed text-stone-800">
+                        <div
+                          className={cn(
+                            "text-[#2D3148]",
+                            mini
+                              ? "space-y-0.5 text-[6.5px]"
+                              : isCompact
+                                ? "space-y-1 text-[11.5px] leading-relaxed"
+                                : "space-y-1 text-[12.5px] leading-relaxed"
+                          )}
+                        >
                           {entry.bullets.map((b) => (
                             <p key={b.id}>{b.text}</p>
                           ))}
                         </div>
                       ) : sec === "Skill" ? (
-                        <div className="space-y-1 text-[12.5px] leading-relaxed text-stone-800">
+                        <div
+                          className={cn(
+                            "text-[#2D3148]",
+                            mini
+                              ? "space-y-0.5 text-[6.5px]"
+                              : isCompact
+                                ? "space-y-0.5 text-[11.5px] leading-relaxed"
+                                : "space-y-1 text-[12.5px] leading-relaxed"
+                          )}
+                        >
                           {entry.bullets
                             .filter((b) => b.text.includes(":"))
                             .map((b) => {
                               const [label, ...rest] = b.text.split(":");
                               return (
                                 <p key={b.id}>
-                                  <span className="font-semibold text-stone-900">
+                                  <span className="font-semibold text-[#23263A]">
                                     {label.trim()}:
                                   </span>{" "}
                                   {rest.join(":").trim()}
@@ -108,7 +183,16 @@ export function CvPreview({ profile, templateId, className }: CvPreviewProps) {
                           )}
                         </div>
                       ) : (
-                        <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[12.5px] leading-relaxed text-stone-800">
+                        <ul
+                          className={cn(
+                            "list-disc text-[#2D3148]",
+                            mini
+                              ? "mt-0.5 space-y-0.5 pl-2.5 text-[6.5px]"
+                              : isCompact
+                                ? "mt-0.5 space-y-0.5 pl-4 text-[11.5px] leading-snug"
+                                : "mt-1 space-y-0.5 pl-4 text-[12.5px] leading-relaxed"
+                          )}
+                        >
                           {entry.bullets.map((b) => (
                             <li key={b.id}>{b.text}</li>
                           ))}

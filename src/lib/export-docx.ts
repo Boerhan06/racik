@@ -7,30 +7,49 @@ import {
   TextRun,
   convertMillimetersToTwip,
 } from "docx";
-import type { MasterProfile, TemplateId } from "@/types";
+import type { CvFontId, MasterProfile, TemplateId } from "@/types";
 import { orderedSectionNames } from "./parser";
+import { getFontOption } from "./templates";
+
+export interface DocxExportOptions {
+  templateId?: TemplateId;
+  accentHex?: string;
+  fontId?: CvFontId;
+}
 
 export async function generateDocxBytes(
   profile: MasterProfile,
-  templateId: TemplateId = "classic"
+  templateOrOptions: TemplateId | DocxExportOptions = "classic"
 ): Promise<Uint8Array> {
-  const isModern = templateId === "modern";
-  const accentColor = isModern ? "0F766E" : "555555";
-  const headingColor = isModern ? "0F172A" : "111111";
-  const fontFamily = isModern ? "Segoe UI" : "Calibri";
+  const opts: DocxExportOptions =
+    typeof templateOrOptions === "string"
+      ? { templateId: templateOrOptions }
+      : templateOrOptions;
 
+  const templateId: TemplateId = opts.templateId ?? "classic";
+  const accentColor = (opts.accentHex ?? "#4C5BD4").replace("#", "");
+  const isCentered = templateId === "classic" || templateId === "academic";
+  const isCompact = templateId === "compact";
+  const isMinimal = templateId === "minimal";
+  const fontFamily =
+    templateId === "academic"
+      ? "Georgia"
+      : getFontOption(opts.fontId).docxFont;
+
+  const headingColor = "23263A";
+  const bodySize = isCompact ? 19 : 20;
   const children: Paragraph[] = [];
 
   // Header Nama
   children.push(
     new Paragraph({
-      alignment: isModern ? AlignmentType.LEFT : AlignmentType.CENTER,
+      alignment: isCentered ? AlignmentType.CENTER : AlignmentType.LEFT,
       spacing: { after: 60 },
       children: [
         new TextRun({
           text: profile.name || "NAMA LENGKAP",
           bold: true,
-          size: isModern ? 42 : 40, // half-points (21pt / 20pt)
+          size: isCompact ? 38 : 42,
           font: fontFamily,
           color: headingColor,
         }),
@@ -42,24 +61,25 @@ export async function generateDocxBytes(
   if (profile.contacts.length > 0) {
     children.push(
       new Paragraph({
-        alignment: isModern ? AlignmentType.LEFT : AlignmentType.CENTER,
-        spacing: { after: 140 },
-        border: isModern
-          ? {
-              bottom: {
-                style: BorderStyle.SINGLE,
-                size: 12,
-                space: 6,
-                color: accentColor,
-              },
-            }
-          : undefined,
+        alignment: isCentered ? AlignmentType.CENTER : AlignmentType.LEFT,
+        spacing: { after: isCompact ? 100 : 140 },
+        border:
+          templateId === "modern" || templateId === "structured"
+            ? {
+                bottom: {
+                  style: BorderStyle.SINGLE,
+                  size: 12,
+                  space: 6,
+                  color: accentColor,
+                },
+              }
+            : undefined,
         children: [
           new TextRun({
             text: profile.contacts.join("  |  "),
-            size: 19, // 9.5pt
+            size: 18,
             font: fontFamily,
-            color: "475569",
+            color: "5A6075",
           }),
         ],
       })
@@ -73,23 +93,25 @@ export async function generateDocxBytes(
     // Judul Bagian
     children.push(
       new Paragraph({
-        spacing: { before: 200, after: 70 },
+        spacing: { before: isCompact ? 150 : 200, after: 60 },
         keepNext: true,
-        border: {
-          bottom: {
-            style: BorderStyle.SINGLE,
-            size: isModern ? 8 : 6,
-            space: 2,
-            color: accentColor,
-          },
-        },
+        border: isMinimal
+          ? undefined
+          : {
+              bottom: {
+                style: BorderStyle.SINGLE,
+                size: templateId === "structured" ? 10 : 6,
+                space: 2,
+                color: templateId === "classic" ? "8A90A6" : accentColor,
+              },
+            },
         children: [
           new TextRun({
             text: sec.toUpperCase(),
             bold: true,
-            size: 22, // 11pt
+            size: isCompact ? 20 : 22,
             font: fontFamily,
-            color: isModern ? accentColor : headingColor,
+            color: templateId === "classic" ? headingColor : accentColor,
           }),
         ],
       })
@@ -99,13 +121,13 @@ export async function generateDocxBytes(
       if (entry.title) {
         children.push(
           new Paragraph({
-            spacing: { before: 90, after: 30 },
+            spacing: { before: isCompact ? 60 : 90, after: 30 },
             keepNext: true,
             children: [
               new TextRun({
                 text: entry.title,
                 bold: true,
-                size: 21, // 10.5pt
+                size: bodySize + 1,
                 font: fontFamily,
                 color: headingColor,
               }),
@@ -118,13 +140,13 @@ export async function generateDocxBytes(
         for (const b of entry.bullets) {
           children.push(
             new Paragraph({
-              spacing: { after: 60 },
+              spacing: { after: 55 },
               children: [
                 new TextRun({
                   text: b.text,
-                  size: 20,
+                  size: bodySize,
                   font: fontFamily,
-                  color: "1E293B",
+                  color: "2D3148",
                 }),
               ],
             })
@@ -138,20 +160,20 @@ export async function generateDocxBytes(
           const [label, ...rest] = item.text.split(":");
           children.push(
             new Paragraph({
-              spacing: { after: 40 },
+              spacing: { after: 35 },
               children: [
                 new TextRun({
                   text: `${label.trim()}: `,
                   bold: true,
-                  size: 20,
+                  size: bodySize,
                   font: fontFamily,
                   color: headingColor,
                 }),
                 new TextRun({
                   text: rest.join(":").trim(),
-                  size: 20,
+                  size: bodySize,
                   font: fontFamily,
-                  color: "1E293B",
+                  color: "2D3148",
                 }),
               ],
             })
@@ -161,13 +183,13 @@ export async function generateDocxBytes(
         if (plain.length > 0) {
           children.push(
             new Paragraph({
-              spacing: { after: 40 },
+              spacing: { after: 35 },
               children: [
                 new TextRun({
                   text: plain.map((p) => p.text).join(", "),
-                  size: 20,
+                  size: bodySize,
                   font: fontFamily,
-                  color: "1E293B",
+                  color: "2D3148",
                 }),
               ],
             })
@@ -178,13 +200,13 @@ export async function generateDocxBytes(
           children.push(
             new Paragraph({
               bullet: { level: 0 },
-              spacing: { after: 35 },
+              spacing: { after: isCompact ? 25 : 35 },
               children: [
                 new TextRun({
                   text: b.text,
-                  size: 20,
+                  size: bodySize,
                   font: fontFamily,
-                  color: "1E293B",
+                  color: "2D3148",
                 }),
               ],
             })
@@ -204,10 +226,10 @@ export async function generateDocxBytes(
               height: convertMillimetersToTwip(297),
             },
             margin: {
-              top: convertMillimetersToTwip(18),
-              bottom: convertMillimetersToTwip(18),
-              left: convertMillimetersToTwip(20),
-              right: convertMillimetersToTwip(20),
+              top: convertMillimetersToTwip(isCompact ? 14 : 18),
+              bottom: convertMillimetersToTwip(isCompact ? 14 : 18),
+              left: convertMillimetersToTwip(isCompact ? 16 : 20),
+              right: convertMillimetersToTwip(isCompact ? 16 : 20),
             },
           },
         },

@@ -238,7 +238,7 @@ export async function loadJobApplications(): Promise<JobApplication[]> {
       jdText: r.jd_text,
       maxBullets: r.max_bullets,
       maxProjects: r.max_projects,
-      templateId: (r.template_id === "modern" ? "modern" : "classic"),
+      templateId: (r.template_id as JobApplication["templateId"]) || "classic",
       excludedIds: JSON.parse(r.excluded_ids_json || "[]"),
       tailoredSnapshot: JSON.parse(r.tailored_snapshot_json),
       matchReport: JSON.parse(r.match_report_json),

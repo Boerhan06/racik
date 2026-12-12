@@ -3,6 +3,7 @@ import { Check, Copy, Plus, Search, Trash2 } from "lucide-react";
 import type { AnswerTemplate } from "@/types";
 import { renderAnswerTemplate } from "@/lib/answers";
 import { createId, nowIso } from "@/lib/utils";
+import { PastelBlobEmpty } from "@/components/ui/PastelBlob";
 import { Badge, Button, Card, Input, Textarea } from "@/components/ui/primitives";
 
 interface AnswersViewProps {
@@ -40,7 +41,6 @@ export function AnswersView({
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [editing, setEditing] = useState<AnswerTemplate | null>(null);
 
-  // Override cepat untuk konteks variabel di halaman ini
   const [ctxCompany, setCtxCompany] = useState(company);
   const [ctxRole, setCtxRole] = useState(role);
 
@@ -72,10 +72,10 @@ export function AnswersView({
     try {
       await navigator.clipboard.writeText(rendered);
       setCopiedId(t.id);
-      onNotify("Jawaban disalin ke clipboard.");
+      onNotify("Disalin ke clipboard.");
       setTimeout(() => setCopiedId(null), 1800);
     } catch {
-      onNotify("Gagal menyalin otomatis. Salin manual dari kotak pratinjau.");
+      onNotify("Gagal menyalin otomatis.");
     }
   };
 
@@ -94,7 +94,7 @@ export function AnswersView({
 
   const handleSubmitEdit = async () => {
     if (!editing || !editing.question.trim() || !editing.body.trim()) {
-      onNotify("Pertanyaan dan isi template jawaban tidak boleh kosong.");
+      onNotify("Pertanyaan dan jawaban wajib diisi.");
       return;
     }
     await onSaveTemplate({
@@ -104,81 +104,62 @@ export function AnswersView({
       updatedAt: nowIso(),
     });
     setEditing(null);
-    onNotify("Template jawaban berhasil disimpan.");
+    onNotify("Template disimpan.");
   };
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight text-stone-900">
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h1 className="text-[28px] font-semibold tracking-tight text-[#23263A]">
             Bank Jawaban
           </h1>
-          <p className="text-sm text-stone-500">
-            Simpan template jawaban pertanyaan form lamaran. Variabel{" "}
-            <code className="rounded bg-stone-200/70 px-1 text-xs">
-              {"{{company}}"}
-            </code>
-            ,{" "}
-            <code className="rounded bg-stone-200/70 px-1 text-xs">
-              {"{{role}}"}
-            </code>
-            ,{" "}
-            <code className="rounded bg-stone-200/70 px-1 text-xs">
-              {"{{top_skills}}"}
-            </code>
-            , dan{" "}
-            <code className="rounded bg-stone-200/70 px-1 text-xs">
-              {"{{name}}"}
-            </code>{" "}
-            terisi otomatis.
-          </p>
+          <Badge tone="lavender">{"{{company}}"}</Badge>
+          <Badge tone="lavender">{"{{role}}"}</Badge>
+          <Badge tone="lavender">{"{{top_skills}}"}</Badge>
         </div>
 
         <Button onClick={startNew}>
-          <Plus className="h-4 w-4" />
-          Tambah Template
+          <Plus className="h-4 w-4" strokeWidth={1.5} />
+          Tambah
         </Button>
       </div>
 
-      {/* Konteks Variabel Aktif */}
+      {/* Konteks Variabel */}
       <Card className="p-4">
         <div className="grid gap-3 sm:grid-cols-3">
           <div className="space-y-1">
-            <label className="text-xs font-medium text-stone-600">
-              Variabel {"{{company}}"}
+            <label className="text-xs font-medium text-[#6B7089]">
+              Perusahaan
             </label>
             <Input
-              placeholder={company || "Nama Perusahaan"}
+              placeholder={company || "PT Nusantara"}
               value={ctxCompany}
               onChange={(e) => setCtxCompany(e.target.value)}
             />
           </div>
           <div className="space-y-1">
-            <label className="text-xs font-medium text-stone-600">
-              Variabel {"{{role}}"}
-            </label>
+            <label className="text-xs font-medium text-[#6B7089]">Posisi</label>
             <Input
-              placeholder={role || "Nama Posisi"}
+              placeholder={role || "Data Engineer"}
               value={ctxRole}
               onChange={(e) => setCtxRole(e.target.value)}
             />
           </div>
           <div className="space-y-1">
-            <label className="text-xs font-medium text-stone-600">
-              {"{{top_skills}}"} (otomatis dari JD cocok)
+            <label className="text-xs font-medium text-[#6B7089]">
+              Skill Cocok
             </label>
-            <div className="flex min-h-9 flex-wrap items-center gap-1 rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1.5">
+            <div className="flex min-h-10 flex-wrap items-center gap-1.5 rounded-[12px] border border-[#E7E8F0] bg-[#F7F7FB] px-3 py-1.5">
               {topSkills.length > 0 ? (
-                topSkills.slice(0, 5).map((s) => (
-                  <Badge key={s} tone="accent">
+                topSkills.slice(0, 4).map((s) => (
+                  <Badge key={s} tone="mint">
                     {s}
                   </Badge>
                 ))
               ) : (
-                <span className="text-xs text-stone-400">
-                  Isi JD di tab Racik CV untuk mengisi otomatis
-                </span>
+                <span className="text-xs text-[#9398B0]">Otomatis dari JD</span>
               )}
             </div>
           </div>
@@ -187,26 +168,22 @@ export function AnswersView({
 
       {/* Form Tambah / Edit */}
       {editing && (
-        <Card className="border-teal-200 bg-teal-50/30 p-4 space-y-3">
+        <Card className="border-[#BFC8FF] bg-[#FAFBFD] p-5 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-stone-900">
-              Editor Template Jawaban
+            <h2 className="text-[18px] font-semibold text-[#23263A]">
+              Edit Template
             </h2>
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => setEditing(null)}
-            >
+            <Button size="sm" variant="ghost" onClick={() => setEditing(null)}>
               Batal
             </Button>
           </div>
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="sm:col-span-2 space-y-1">
-              <label className="text-xs font-medium text-stone-600">
+              <label className="text-xs font-medium text-[#6B7089]">
                 Pertanyaan
               </label>
               <Input
-                placeholder="Mengapa kamu tertarik bergabung dengan perusahaan ini?"
+                placeholder="Kenapa tertarik di posisi ini?"
                 value={editing.question}
                 onChange={(e) =>
                   setEditing({ ...editing, question: e.target.value })
@@ -214,11 +191,11 @@ export function AnswersView({
               />
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-medium text-stone-600">
+              <label className="text-xs font-medium text-[#6B7089]">
                 Kategori
               </label>
               <select
-                className="flex h-9 w-full rounded-lg border border-stone-200 bg-white px-3 text-sm text-stone-900 focus:border-teal-600 focus:outline-none"
+                className="flex h-10 w-full rounded-[12px] border border-[#E7E8F0] bg-white px-3 text-sm text-[#23263A] focus:border-[#AAB6FF] focus:outline-none"
                 value={editing.category}
                 onChange={(e) =>
                   setEditing({ ...editing, category: e.target.value })
@@ -233,11 +210,9 @@ export function AnswersView({
             </div>
           </div>
           <div className="space-y-1">
-            <label className="text-xs font-medium text-stone-600">
-              Tag (pisahkan dengan koma)
-            </label>
+            <label className="text-xs font-medium text-[#6B7089]">Tag</label>
             <Input
-              placeholder="motivasi, perusahaan, star"
+              placeholder="motivasi, star"
               value={editing.tags.join(", ")}
               onChange={(e) =>
                 setEditing({
@@ -251,9 +226,8 @@ export function AnswersView({
             />
           </div>
           <div className="space-y-1">
-            <label className="text-xs font-medium text-stone-600">
-              Isi Jawaban (gunakan {"{{company}}"}, {"{{role}}"},{" "}
-              {"{{top_skills}}"}, {"{{name}}"})
+            <label className="text-xs font-medium text-[#6B7089]">
+              Jawaban
             </label>
             <Textarea
               rows={4}
@@ -262,12 +236,10 @@ export function AnswersView({
             />
           </div>
           <div className="flex justify-end gap-2">
-            <Button size="sm" variant="secondary" onClick={() => setEditing(null)}>
+            <Button variant="secondary" onClick={() => setEditing(null)}>
               Batal
             </Button>
-            <Button size="sm" onClick={handleSubmitEdit}>
-              Simpan Template
-            </Button>
+            <Button onClick={handleSubmitEdit}>Simpan</Button>
           </div>
         </Card>
       )}
@@ -280,21 +252,24 @@ export function AnswersView({
               key={cat}
               type="button"
               onClick={() => setSelectedCategory(cat)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+              className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                 selectedCategory === cat
-                  ? "bg-stone-900 text-white"
-                  : "bg-white text-stone-600 border border-stone-200 hover:bg-stone-100"
+                  ? "bg-[#BFC8FF] text-[#23263A]"
+                  : "bg-white text-[#6B7089] border border-[#E7E8F0] hover:bg-[#F2F3F9]"
               }`}
             >
               {cat}
             </button>
           ))}
         </div>
-        <div className="relative w-full sm:w-64">
-          <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-stone-400" />
+        <div className="relative w-full sm:w-60">
+          <Search
+            className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[#9398B0]"
+            strokeWidth={1.5}
+          />
           <Input
-            className="pl-8"
-            placeholder="Cari pertanyaan atau tag..."
+            className="pl-9"
+            placeholder="Cari..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -302,79 +277,89 @@ export function AnswersView({
       </div>
 
       {/* Daftar Template */}
-      <div className="grid gap-4 md:grid-cols-2">
-        {filtered.map((t) => {
-          const rendered = renderAnswerTemplate(t.body, {
-            company: effectiveCompany,
-            role: effectiveRole,
-            topSkills,
-            name: profileName,
-          });
-          return (
-            <Card key={t.id} className="flex flex-col justify-between p-4 space-y-3">
-              <div className="space-y-2">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <Badge tone="neutral" className="mb-1.5">
-                      {t.category}
-                    </Badge>
-                    <h3 className="text-sm font-semibold text-stone-900">
-                      {t.question}
-                    </h3>
+      {filtered.length === 0 ? (
+        <Card className="p-12 text-center space-y-3">
+          <PastelBlobEmpty variant="answers" />
+          <p className="text-sm font-semibold text-[#23263A]">
+            Tidak ada hasil
+          </p>
+        </Card>
+      ) : (
+        <div className="grid gap-5 md:grid-cols-2">
+          {filtered.map((t) => {
+            const rendered = renderAnswerTemplate(t.body, {
+              company: effectiveCompany,
+              role: effectiveRole,
+              topSkills,
+              name: profileName,
+            });
+            return (
+              <Card
+                key={t.id}
+                className="flex flex-col justify-between p-5 space-y-4"
+              >
+                <div className="space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="space-y-1.5">
+                      <Badge tone="lavender">{t.category}</Badge>
+                      <h3 className="text-sm font-semibold text-[#23263A]">
+                        {t.question}
+                      </h3>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setEditing(t)}
+                      >
+                        Edit
+                      </Button>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        onClick={() => onDeleteTemplate(t.id)}
+                        title="Hapus"
+                      >
+                        <Trash2
+                          className="h-3.5 w-3.5 text-[#9398B0] hover:text-[#8A1F3A]"
+                          strokeWidth={1.5}
+                        />
+                      </Button>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-1">
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => setEditing(t)}
-                    >
-                      Edit
-                    </Button>
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      onClick={() => onDeleteTemplate(t.id)}
-                      title="Hapus template"
-                    >
-                      <Trash2 className="h-3.5 w-3.5 text-stone-400 hover:text-red-600" />
-                    </Button>
-                  </div>
+
+                  <p className="rounded-[12px] bg-[#F7F7FB] p-3.5 text-xs leading-relaxed text-[#23263A] whitespace-pre-wrap">
+                    {rendered}
+                  </p>
                 </div>
 
-                <p className="rounded-lg bg-stone-50 p-3 text-xs leading-relaxed text-stone-700 whitespace-pre-wrap border border-stone-100">
-                  {rendered}
-                </p>
-              </div>
-
-              <div className="flex items-center justify-between pt-1">
-                <div className="flex flex-wrap gap-1">
-                  {t.tags.map((tag) => (
-                    <span
-                      key={tag}
-                      className="text-[11px] text-stone-400"
-                    >
-                      #{tag}
-                    </span>
-                  ))}
+                <div className="flex items-center justify-between pt-1">
+                  <div className="flex flex-wrap gap-1.5">
+                    {t.tags.slice(0, 3).map((tag) => (
+                      <span key={tag} className="text-[11px] text-[#9398B0]">
+                        #{tag}
+                      </span>
+                    ))}
+                  </div>
+                  <Button size="sm" onClick={() => handleCopy(t)}>
+                    {copiedId === t.id ? (
+                      <>
+                        <Check className="h-3.5 w-3.5" strokeWidth={1.75} />
+                        Tersalin
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3.5 w-3.5" strokeWidth={1.5} />
+                        Salin
+                      </>
+                    )}
+                  </Button>
                 </div>
-                <Button size="sm" onClick={() => handleCopy(t)}>
-                  {copiedId === t.id ? (
-                    <>
-                      <Check className="h-3.5 w-3.5" />
-                      Tersalin
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="h-3.5 w-3.5" />
-                      Salin Jawaban
-                    </>
-                  )}
-                </Button>
-              </div>
-            </Card>
-          );
-        })}
-      </div>
+              </Card>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

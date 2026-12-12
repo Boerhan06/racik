@@ -56,13 +56,14 @@ kerhan-yok/
 │   │   ├── schema.ts             # DDL SQLite (migrations)
 │   │   └── repository.ts         # Abstraksi penyimpanan (Tauri SQLite + fallback localStorage)
 │   ├── components/
-│   │   ├── ui/                   # Komponen dasar bergaya shadcn/ui (Button, Card, Input, dll.)
-│   │   ├── layout/               # Sidebar navigasi & header workspace
-│   │   ├── profile/              # Editor Master Profile & modal Import Multi-Dokumen
-│   │   ├── tailor/               # Input JD, hasil ranking, keyword report, kontrol cutoff
-│   │   ├── answers/              # Bank Jawaban & preview variabel
-│   │   ├── history/              # Daftar & detail Riwayat Lamaran
-│   │   └── export/               # Live Preview A4 (2 template) + aksi ekspor DOCX & PDF
+│   │   ├── ui/                   # Komponen dasar pastel (Button, Card, Input, Badge, Toggle, PastelBlob)
+│   │   ├── home/                 # Layar 1: Beranda (sapaan, CTA, grid kartu versi CV thumbnail A4 mini)
+│   │   ├── import/               # Layar 2: Import dokumen (drag-drop, daftar file, peringatan PDF scan)
+│   │   ├── editor/               # Layar 3 & 4: Editor 3 kolom (accordion, drag poin, preview A4) + JdDrawer
+│   │   ├── templates/            # Layar 5: Galeri 6 template, 6 swatch pastel, pilihan font
+│   │   ├── export/               # Live Preview A4 (6 template) + Modal Export DOCX & PDF
+│   │   ├── answers/              # Bank Jawaban & preview variabel otomatis
+│   │   └── settings/             # Pengaturan, status privasi offline, & cadangan data
 │   └── test/                     # Unit test Vitest untuk src/lib/
 └── src-tauri/
     ├── Cargo.toml

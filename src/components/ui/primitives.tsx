@@ -8,21 +8,23 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 rounded-lg text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600/40 disabled:pointer-events-none disabled:opacity-50 cursor-pointer",
+  "inline-flex items-center justify-center gap-2 rounded-[12px] font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#BFC8FF] focus-visible:ring-offset-1 disabled:pointer-events-none disabled:opacity-50 cursor-pointer select-none",
   {
     variants: {
       variant: {
-        primary: "bg-teal-700 text-white hover:bg-teal-800 shadow-xs",
+        primary:
+          "bg-[#BFC8FF] text-[#23263A] hover:bg-[#AAB6FF] active:scale-[0.99] shadow-[0_6px_18px_-10px_rgba(76,91,212,0.45)]",
         secondary:
-          "bg-white text-stone-800 border border-stone-200 hover:bg-stone-100 shadow-2xs",
-        ghost: "text-stone-600 hover:bg-stone-100 hover:text-stone-900",
+          "bg-white text-[#23263A] border border-[#E7E8F0] hover:bg-[#F2F3F9] hover:border-[#D7DAEA]",
+        ghost: "text-[#6B7089] hover:bg-[#F2F3F9] hover:text-[#23263A]",
+        soft: "bg-[#EEF0FF] text-[#4C5BD4] hover:bg-[#E1E5FF]",
         danger:
-          "bg-red-50 text-red-700 border border-red-200 hover:bg-red-100",
+          "bg-[#F9C6CF]/55 text-[#8A1F3A] hover:bg-[#F9C6CF]/85",
       },
       size: {
         sm: "h-8 px-3 text-xs",
-        md: "h-9 px-3.5 text-sm",
-        lg: "h-10 px-4 text-sm",
+        md: "h-10 px-4 text-sm",
+        lg: "h-12 px-5 text-sm font-semibold",
         icon: "h-8 w-8 p-0",
       },
     },
@@ -60,7 +62,7 @@ export function Input({
   return (
     <input
       className={cn(
-        "flex h-9 w-full rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-sm text-stone-900 placeholder:text-stone-400 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20 disabled:bg-stone-100",
+        "flex h-10 w-full rounded-[12px] border border-[#E7E8F0] bg-white px-3.5 py-2 text-sm text-[#23263A] placeholder:text-[#9398B0] transition-colors focus:border-[#AAB6FF] focus:outline-none focus:ring-3 focus:ring-[#BFC8FF]/45 disabled:bg-[#F2F3F9]",
         className
       )}
       {...props}
@@ -75,7 +77,7 @@ export function Textarea({
   return (
     <textarea
       className={cn(
-        "flex w-full rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm text-stone-900 placeholder:text-stone-400 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20 disabled:bg-stone-100",
+        "flex w-full rounded-[12px] border border-[#E7E8F0] bg-white px-3.5 py-2.5 text-sm text-[#23263A] placeholder:text-[#9398B0] transition-colors focus:border-[#AAB6FF] focus:outline-none focus:ring-3 focus:ring-[#BFC8FF]/45 disabled:bg-[#F2F3F9]",
         className
       )}
       {...props}
@@ -87,7 +89,7 @@ export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
       className={cn(
-        "rounded-xl border border-stone-200/90 bg-white shadow-2xs",
+        "rounded-[16px] border border-[#E7E8F0] bg-white shadow-[var(--shadow-soft)]",
         className
       )}
       {...props}
@@ -95,27 +97,72 @@ export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
   );
 }
 
+export type BadgeTone =
+  | "neutral"
+  | "lavender"
+  | "mint"
+  | "peach"
+  | "pink"
+  | "butter"
+  | "rose";
+
 export function Badge({
   className,
   tone = "neutral",
   ...props
 }: HTMLAttributes<HTMLSpanElement> & {
-  tone?: "neutral" | "success" | "warning" | "accent";
+  tone?: BadgeTone;
 }) {
-  const tones = {
-    neutral: "bg-stone-100 text-stone-700 border-stone-200",
-    success: "bg-emerald-50 text-emerald-800 border-emerald-200",
-    warning: "bg-amber-50 text-amber-800 border-amber-200",
-    accent: "bg-teal-50 text-teal-800 border-teal-200",
+  const tones: Record<BadgeTone, string> = {
+    neutral: "bg-[#F2F3F9] text-[#6B7089]",
+    lavender: "bg-[#EEF0FF] text-[#4C5BD4]",
+    mint: "bg-[#CFF1E3] text-[#1F6B50]",
+    peach: "bg-[#FFE0CF] text-[#8A3D1C]",
+    pink: "bg-[#FFD9E6] text-[#8A1F4A]",
+    butter: "bg-[#FFF1C2] text-[#7A5B00]",
+    rose: "bg-[#F9C6CF] text-[#8A1F3A]",
   };
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium",
+        "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium",
         tones[tone],
         className
       )}
       {...props}
     />
+  );
+}
+
+export function Toggle({
+  checked,
+  onChange,
+  label,
+}: {
+  checked: boolean;
+  onChange: (next: boolean) => void;
+  label?: string;
+}) {
+  return (
+    <label className="inline-flex items-center gap-2.5 cursor-pointer select-none">
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        onClick={() => onChange(!checked)}
+        className={cn(
+          "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer",
+          checked ? "bg-[#BFC8FF]" : "bg-[#E7E8F0]"
+        )}
+      >
+        <span
+          className={cn(
+            "inline-block h-4 w-4 rounded-full bg-white shadow-xs transition-transform",
+            checked ? "translate-x-6" : "translate-x-1"
+          )}
+        />
+      </button>
+      {label && <span className="text-sm text-[#23263A]">{label}</span>}
+    </label>
   );
 }

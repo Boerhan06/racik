@@ -1,17 +1,22 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-  Database,
-  FileSliders,
-  History,
+  FileEdit,
+  FileUp,
+  Home,
+  LayoutTemplate,
   MessageSquareText,
-  ShieldCheck,
-  UserRound,
+  Settings,
 } from "lucide-react";
-import type { AnswerTemplate, JobApplication, MasterProfile } from "@/types";
+import type {
+  ActiveJobDraft,
+  AnswerTemplate,
+  CvStyleConfig,
+  JobApplication,
+  MasterProfile,
+} from "@/types";
 import {
   deleteAnswerTemplate,
   deleteJobApplication,
-  isTauriRuntime,
   loadAnswerTemplates,
   loadJobApplications,
   loadMasterProfile,
@@ -22,33 +27,48 @@ import {
 import { createEmptyProfile } from "@/lib/parser";
 import { tailorProfile } from "@/lib/tailor";
 import { AnswersView } from "@/components/answers/AnswersView";
-import { HistoryView } from "@/components/history/HistoryView";
-import { ProfileView } from "@/components/profile/ProfileView";
-import {
-  type ActiveJobDraft,
-  TailorView,
-} from "@/components/tailor/TailorView";
+import { EditorView } from "@/components/editor/EditorView";
+import { ExportModal } from "@/components/export/ExportModal";
+import { HomeView } from "@/components/home/HomeView";
+import { ImportView } from "@/components/import/ImportView";
+import { SettingsView } from "@/components/settings/SettingsView";
+import { TemplatesView } from "@/components/templates/TemplatesView";
 
-type TabId = "profile" | "tailor" | "answers" | "history";
+type ScreenId =
+  | "home"
+  | "import"
+  | "editor"
+  | "templates"
+  | "answers"
+  | "settings";
 
-const NAV_ITEMS: Array<{
-  id: TabId;
+const SIDEBAR_NAV: Array<{
+  id: ScreenId;
   label: string;
-  icon: typeof UserRound;
+  icon: typeof Home;
 }> = [
-  { id: "profile", label: "Master Profile", icon: UserRound },
-  { id: "tailor", label: "Racik CV", icon: FileSliders },
-  { id: "answers", label: "Bank Jawaban", icon: MessageSquareText },
-  { id: "history", label: "Riwayat Lamaran", icon: History },
+  { id: "home", label: "Beranda", icon: Home },
+  { id: "import", label: "Dokumen", icon: FileUp },
+  { id: "editor", label: "Editor", icon: FileEdit },
+  { id: "templates", label: "Template", icon: LayoutTemplate },
+  { id: "answers", label: "Jawaban", icon: MessageSquareText },
+  { id: "settings", label: "Pengaturan", icon: Settings },
 ];
 
 export default function App() {
-  const [tab, setTab] = useState<TabId>("profile");
+  const [screen, setScreen] = useState<ScreenId>("home");
   const [profile, setProfile] = useState<MasterProfile>(createEmptyProfile);
   const [answers, setAnswers] = useState<AnswerTemplate[]>([]);
   const [applications, setApplications] = useState<JobApplication[]>([]);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<string | null>(null);
+  const [exportOpen, setExportOpen] = useState(false);
+
+  const [styleConfig, setStyleConfig] = useState<CvStyleConfig>({
+    templateId: "modern",
+    accentHex: "#4C5BD4",
+    fontId: "jakarta",
+  });
 
   const [jobDraft, setJobDraft] = useState<ActiveJobDraft>({
     id: null,
@@ -57,7 +77,7 @@ export default function App() {
     jdText: "",
     maxBullets: 0,
     maxProjects: 0,
-    templateId: "classic",
+    templateId: "modern",
     excludedIds: [],
   });
 
@@ -130,10 +150,10 @@ export default function App() {
   const handleDeleteApplication = async (id: string) => {
     await deleteJobApplication(id);
     setApplications((prev) => prev.filter((x) => x.id !== id));
-    notify("Riwayat lamaran dihapus.");
+    notify("Versi CV dihapus.");
   };
 
-  const handleLoadToTailor = (app: JobApplication) => {
+  const handleOpenApplication = (app: JobApplication) => {
     setJobDraft({
       id: app.id,
       company: app.company,
@@ -144,124 +164,191 @@ export default function App() {
       templateId: app.templateId,
       excludedIds: app.excludedIds,
     });
-    setTab("tailor");
-    notify(`Memuat lamaran ${app.company} ke Racik CV.`);
+    setStyleConfig((prev) => ({
+      templateId: app.templateId,
+      accentHex: app.accentHex ?? prev.accentHex,
+      fontId: app.fontId ?? prev.fontId,
+    }));
+    setScreen("editor");
+    notify(`Membuka versi CV untuk ${app.company}.`);
   };
 
-  const activeTopSkills = useMemo(() => {
-    if (!jobDraft.jdText.trim()) return [];
-    const res = tailorProfile(profile, jobDraft.jdText);
-    return res.report.matched.slice(0, 6);
-  }, [profile, jobDraft.jdText]);
+  const activeTailored = useMemo(
+    () =>
+      tailorProfile(profile, jobDraft.jdText, {
+        maxBullets: jobDraft.maxBullets,
+        maxProjects: jobDraft.maxProjects,
+        excludedIds: jobDraft.excludedIds,
+      }),
+    [
+      profile,
+      jobDraft.jdText,
+      jobDraft.maxBullets,
+      jobDraft.maxProjects,
+      jobDraft.excludedIds,
+    ]
+  );
 
-  const inTauri = isTauriRuntime();
+  const defaultExportName = useMemo(() => {
+    const parts = [profile.name || "CV", jobDraft.company, jobDraft.role].filter(
+      Boolean
+    );
+    return (
+      parts
+        .join("-")
+        .replace(/[^a-zA-Z0-9-]+/g, "_")
+        .slice(0, 60) || "CV-Racik"
+    );
+  }, [profile.name, jobDraft.company, jobDraft.role]);
 
   return (
-    <div className="flex min-h-screen bg-stone-50 text-stone-900">
-      {/* Sidebar Navigasi */}
-      <aside className="no-print sticky top-0 flex h-screen w-60 shrink-0 flex-col justify-between border-r border-stone-200 bg-white px-3.5 py-5">
-        <div className="space-y-6">
-          <div className="px-2">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-teal-700 text-sm font-bold text-white shadow-xs">
-                R
-              </div>
-              <div>
-                <p className="text-base font-bold leading-none tracking-tight text-stone-900">
-                  Racik
-                </p>
-                <p className="mt-0.5 text-[11px] text-stone-500">
-                  Peracik CV Offline
-                </p>
-              </div>
+    <div className="flex min-h-screen bg-[var(--bg-app)] text-[var(--text-primary)]">
+      {/* Sidebar Kiri Ramping */}
+      <aside className="no-print sticky top-0 flex h-screen w-[84px] lg:w-[208px] shrink-0 flex-col justify-between border-r border-[#E7E8F0] bg-white px-3 py-6">
+        <div className="space-y-8">
+          {/* Logo Racik */}
+          <button
+            type="button"
+            onClick={() => setScreen("home")}
+            className="flex items-center gap-2.5 px-2 text-left cursor-pointer"
+          >
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-[#BFC8FF] text-base font-bold text-[#23263A]">
+              R
             </div>
-          </div>
+            <div className="hidden lg:block">
+              <p className="text-base font-semibold leading-none tracking-tight text-[#23263A]">
+                Racik
+              </p>
+              <p className="mt-1 text-[11px] text-[#6B7089]">CV Offline</p>
+            </div>
+          </button>
 
+          {/* Menu Utama */}
           <nav className="space-y-1">
-            {NAV_ITEMS.map((item) => {
+            {SIDEBAR_NAV.map((item) => {
               const Icon = item.icon;
-              const active = tab === item.id;
+              const active = screen === item.id;
               return (
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => setTab(item.id)}
-                  className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors cursor-pointer ${
+                  onClick={() => setScreen(item.id)}
+                  title={item.label}
+                  className={`flex w-full items-center justify-center lg:justify-start gap-3 rounded-[12px] px-3 py-2.5 text-sm font-medium transition-colors cursor-pointer ${
                     active
-                      ? "bg-teal-50 text-teal-800"
-                      : "text-stone-600 hover:bg-stone-100 hover:text-stone-900"
+                      ? "bg-[#EEF0FF] text-[#4C5BD4]"
+                      : "text-[#6B7089] hover:bg-[#F7F7FB] hover:text-[#23263A]"
                   }`}
                 >
-                  <Icon className="h-4 w-4" />
-                  <span className="flex-1 text-left">{item.label}</span>
-                  {item.id === "history" && applications.length > 0 && (
-                    <span className="rounded-md bg-stone-100 px-1.5 py-0.5 text-[11px] text-stone-600">
-                      {applications.length}
-                    </span>
-                  )}
+                  <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.5} />
+                  <span className="hidden lg:inline">{item.label}</span>
                 </button>
               );
             })}
           </nav>
         </div>
 
-        <div className="space-y-2 rounded-xl border border-stone-200/80 bg-stone-50 p-3 text-[11px] text-stone-600">
-          <div className="flex items-center gap-1.5 font-medium text-stone-800">
-            <ShieldCheck className="h-3.5 w-3.5 text-teal-700" />
-            100% Offline & Tanpa AI
-          </div>
-          <p className="leading-relaxed text-stone-500">
-            Data tersimpan lokal dan hasil CV hanya mengurutkan fakta dari
-            Master Profile.
-          </p>
-          <div className="flex items-center gap-1.5 pt-1 text-[10px] text-stone-400">
-            <Database className="h-3 w-3" />
-            {inTauri ? "SQLite Lokal (racik.db)" : "Mode Browser Dev (localStorage)"}
-          </div>
+        {/* Status Offline Ringkas */}
+        <div className="hidden lg:flex items-center gap-2 rounded-full bg-[#F7F7FB] px-3 py-2 text-[11px] font-medium text-[#6B7089]">
+          <span className="h-2 w-2 rounded-full bg-[#1F6B50]" />
+          <span>Offline · Lokal</span>
         </div>
       </aside>
 
-      {/* Main Content */}
-      <main className="flex-1 overflow-x-hidden px-6 py-6 lg:px-8">
+      {/* Main Canvas */}
+      <main className="flex-1 overflow-x-hidden px-5 py-6 sm:px-8 sm:py-8">
         {loading ? (
-          <div className="flex h-64 items-center justify-center text-sm text-stone-500">
-            Memuat data Racik...
+          <div className="flex h-64 items-center justify-center text-sm text-[#6B7089]">
+            Memuat Racik...
           </div>
         ) : (
-          <div className="mx-auto max-w-7xl">
-            {tab === "profile" && (
-              <ProfileView
+          <div className="mx-auto max-w-[1360px]">
+            {screen === "home" && (
+              <HomeView
                 profile={profile}
-                onChange={handleProfileChange}
+                applications={applications}
+                styleConfig={styleConfig}
+                onCreateNew={() => {
+                  setJobDraft({
+                    id: null,
+                    company: "",
+                    role: "",
+                    jdText: "",
+                    maxBullets: 0,
+                    maxProjects: 0,
+                    templateId: styleConfig.templateId,
+                    excludedIds: [],
+                  });
+                  setScreen("editor");
+                }}
+                onOpenImport={() => setScreen("import")}
+                onOpenMasterInEditor={() => setScreen("editor")}
+                onOpenApplication={handleOpenApplication}
+                onDeleteApplication={(id) => void handleDeleteApplication(id)}
+                onLoadSample={(sample) => {
+                  handleProfileChange(sample);
+                  notify("Contoh Master CV dimuat.");
+                }}
+              />
+            )}
+
+            {screen === "import" && (
+              <ImportView
+                profile={profile}
+                onProfileMerged={(next) => {
+                  handleProfileChange(next);
+                  setScreen("editor");
+                }}
                 onNotify={notify}
               />
             )}
-            {tab === "tailor" && (
-              <TailorView
+
+            {screen === "editor" && (
+              <EditorView
                 profile={profile}
+                onProfileChange={handleProfileChange}
                 draft={jobDraft}
                 onDraftChange={setJobDraft}
+                styleConfig={styleConfig}
+                onOpenTemplates={() => setScreen("templates")}
+                onOpenExport={() => setExportOpen(true)}
                 onSaveApplication={handleSaveApplication}
                 onNotify={notify}
               />
             )}
-            {tab === "answers" && (
+
+            {screen === "templates" && (
+              <TemplatesView
+                profile={activeTailored.profile}
+                styleConfig={styleConfig}
+                onStyleChange={(next) => {
+                  setStyleConfig(next);
+                  setJobDraft((prev) => ({
+                    ...prev,
+                    templateId: next.templateId,
+                  }));
+                }}
+                onOpenExport={() => setExportOpen(true)}
+              />
+            )}
+
+            {screen === "answers" && (
               <AnswersView
                 templates={answers}
                 company={jobDraft.company}
                 role={jobDraft.role}
-                topSkills={activeTopSkills}
+                topSkills={activeTailored.report.matched.slice(0, 6)}
                 profileName={profile.name}
                 onSaveTemplate={handleSaveAnswer}
                 onDeleteTemplate={handleDeleteAnswer}
                 onNotify={notify}
               />
             )}
-            {tab === "history" && (
-              <HistoryView
-                applications={applications}
-                onLoadToTailor={handleLoadToTailor}
-                onDelete={handleDeleteApplication}
+
+            {screen === "settings" && (
+              <SettingsView
+                profile={profile}
+                onProfileChange={handleProfileChange}
                 onNotify={notify}
               />
             )}
@@ -269,9 +356,21 @@ export default function App() {
         )}
       </main>
 
+      {/* Modal Export (Layar 5) */}
+      <ExportModal
+        open={exportOpen}
+        onClose={() => setExportOpen(false)}
+        profile={activeTailored.profile}
+        templateId={styleConfig.templateId}
+        accentHex={styleConfig.accentHex}
+        fontId={styleConfig.fontId}
+        defaultFileName={defaultExportName}
+        onNotify={notify}
+      />
+
       {/* Toast Notification */}
       {toast && (
-        <div className="no-print fixed bottom-5 right-5 z-50 rounded-lg border border-stone-800 bg-stone-900 px-4 py-2.5 text-xs font-medium text-white shadow-lg">
+        <div className="no-print fixed bottom-6 right-6 z-50 rounded-[12px] bg-[#23263A] px-4 py-2.5 text-xs font-medium text-white shadow-[var(--shadow-float)]">
           {toast}
         </div>
       )}
