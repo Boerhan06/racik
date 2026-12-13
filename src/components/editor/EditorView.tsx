@@ -1,8 +1,10 @@
+"use client";
+
 import { useMemo, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   Award,
   Briefcase,
-  ChevronDown,
   ChevronRight,
   Download,
   FileText,
@@ -29,6 +31,11 @@ import type {
   MasterProfile,
   ProfileEntry,
 } from "@/types";
+import {
+  FADE_TRANSITION,
+  popItemVariants,
+  SNAPPY_SPRING,
+} from "@/lib/motion";
 import { createEntry } from "@/lib/parser";
 import { tailorProfile } from "@/lib/tailor";
 import { createId, nowIso } from "@/lib/utils";
@@ -101,7 +108,7 @@ export function EditorView({
     {}
   );
   const [newContact, setNewContact] = useState("");
-  const [zoom, setZoom] = useState(82);
+  const [zoom, setZoom] = useState(100);
   const [jdOpen, setJdOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [dragState, setDragState] = useState<{
@@ -125,7 +132,6 @@ export function EditorView({
     ]
   );
 
-  // Hitung progres kelengkapan profil
   const sectionFilled = (id: EditorSectionId): boolean => {
     if (id === "Kontak") {
       return Boolean(profile.name.trim()) && profile.contacts.length > 0;
@@ -293,7 +299,7 @@ export function EditorView({
       };
       await onSaveApplication(app);
       onDraftChange({ ...draft, id });
-      onNotify(`Versi "${app.company}" tersimpan di Beranda.`);
+      onNotify(`Versi "${app.company}" tersimpan.`);
     } finally {
       setSaving(false);
     }
@@ -308,7 +314,7 @@ export function EditorView({
 
   return (
     <div className="grid gap-6 lg:grid-cols-12 items-start">
-      {/* KOLOM KIRI: Progres Kelengkapan + Daftar Seksi */}
+      {/* KOLOM KIRI: Progres Kelengkapan + Daftar Seksi dengan layoutId */}
       <aside className="no-print space-y-4 lg:col-span-3 xl:col-span-2">
         <Card className="p-4 space-y-2.5">
           <div className="flex items-center justify-between text-xs">
@@ -316,9 +322,11 @@ export function EditorView({
             <span className="font-semibold text-[#4C5BD4]">{completeness}%</span>
           </div>
           <div className="h-2 w-full overflow-hidden rounded-full bg-[#EEF0FF]">
-            <div
-              className="h-full rounded-full bg-[#4C5BD4] transition-all duration-300"
-              style={{ width: `${completeness}%` }}
+            <motion.div
+              initial={false}
+              animate={{ scaleX: completeness / 100 }}
+              transition={SNAPPY_SPRING}
+              className="h-full w-full origin-left rounded-full bg-[#4C5BD4]"
             />
           </div>
         </Card>
@@ -330,34 +338,43 @@ export function EditorView({
               const active = activeSec === sec.id;
               const filled = sectionFilled(sec.id);
               return (
-                <button
+                <motion.button
                   key={sec.id}
                   type="button"
+                  whileTap={{ scale: 0.97 }}
+                  transition={SNAPPY_SPRING}
                   onClick={() => setActiveSec(sec.id)}
-                  className={`flex w-full items-center justify-between rounded-[12px] px-3 py-2.5 text-sm transition-colors cursor-pointer ${
+                  className={`relative flex w-full items-center justify-between rounded-[12px] px-3 py-2.5 text-sm transition-colors cursor-pointer ${
                     active
-                      ? "bg-[#EEF0FF] font-semibold text-[#4C5BD4]"
-                      : "text-[#6B7089] hover:bg-[#F7F7FB] hover:text-[#23263A]"
+                      ? "font-semibold text-[#4C5BD4]"
+                      : "text-[#6B7089] hover:text-[#23263A]"
                   }`}
                 >
-                  <span className="flex items-center gap-2.5 truncate">
+                  {active && (
+                    <motion.span
+                      layoutId="editor-section-pill"
+                      transition={SNAPPY_SPRING}
+                      className="absolute inset-0 rounded-[12px] bg-[#EEF0FF]"
+                    />
+                  )}
+                  <span className="relative z-10 flex items-center gap-2.5 truncate">
                     <Icon className="h-4 w-4 shrink-0" strokeWidth={1.5} />
                     <span className="truncate">{sec.label}</span>
                   </span>
                   <span
-                    className={`h-2 w-2 shrink-0 rounded-full ${
+                    className={`relative z-10 h-2 w-2 shrink-0 rounded-full transition-colors ${
                       filled ? "bg-[#1F6B50]" : "bg-[#DCE0EE]"
                     }`}
                     title={filled ? "Terisi" : "Kosong"}
                   />
-                </button>
+                </motion.button>
               );
             })}
           </nav>
         </Card>
       </aside>
 
-      {/* KOLOM TENGAH: Form Seksi Aktif (Accordion + Drag Poin) */}
+      {/* KOLOM TENGAH: Form Seksi Aktif */}
       <section className="no-print space-y-4 lg:col-span-5 xl:col-span-5">
         <div className="flex items-center justify-between gap-3">
           <h1 className="text-[22px] font-semibold tracking-tight text-[#23263A]">
@@ -371,282 +388,358 @@ export function EditorView({
           )}
         </div>
 
-        {activeSec === "Kontak" ? (
-          <Card className="p-5 space-y-4">
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-[#6B7089]">
-                Nama Lengkap
-              </label>
-              <Input
-                placeholder="Burhan Pratama"
-                value={profile.name}
-                onChange={(e) =>
-                  onProfileChange({ ...profile, name: e.target.value })
-                }
-              />
-            </div>
-
-            <div className="space-y-2">
-              <label className="text-xs font-medium text-[#6B7089]">
-                Kontak
-              </label>
-              <div className="flex gap-2">
-                <Input
-                  placeholder="Email, telepon, atau tautan..."
-                  value={newContact}
-                  onChange={(e) => setNewContact(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      addContact();
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={activeSec}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={FADE_TRANSITION}
+          >
+            {activeSec === "Kontak" ? (
+              <Card className="p-5 space-y-4">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-[#6B7089]">
+                    Nama Lengkap
+                  </label>
+                  <Input
+                    placeholder="Burhan Pratama"
+                    value={profile.name}
+                    onChange={(e) =>
+                      onProfileChange({ ...profile, name: e.target.value })
                     }
-                  }}
-                />
-                <Button variant="secondary" onClick={addContact}>
-                  <Plus className="h-4 w-4" strokeWidth={1.5} />
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-xs font-medium text-[#6B7089]">
+                    Kontak
+                  </label>
+                  <div className="flex gap-2">
+                    <Input
+                      placeholder="Email, telepon, atau tautan..."
+                      value={newContact}
+                      onChange={(e) => setNewContact(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          addContact();
+                        }
+                      }}
+                    />
+                    <Button variant="secondary" onClick={addContact}>
+                      <Plus className="h-4 w-4" strokeWidth={1.5} />
+                      Tambah
+                    </Button>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    <AnimatePresence mode="popLayout">
+                      {profile.contacts.map((c, idx) => (
+                        <motion.span
+                          key={`${c}-${idx}`}
+                          layout
+                          variants={popItemVariants}
+                          initial="initial"
+                          animate="animate"
+                          exit="exit"
+                          className="inline-flex items-center gap-1.5 rounded-full bg-[#F2F3F9] px-3 py-1 text-xs font-medium text-[#23263A]"
+                        >
+                          {c}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onProfileChange({
+                                ...profile,
+                                contacts: profile.contacts.filter(
+                                  (_, i) => i !== idx
+                                ),
+                              })
+                            }
+                            className="text-[#6B7089] hover:text-[#8A1F3A] cursor-pointer"
+                          >
+                            ×
+                          </button>
+                        </motion.span>
+                      ))}
+                    </AnimatePresence>
+                  </div>
+                </div>
+              </Card>
+            ) : entries.length === 0 ? (
+              <Card className="p-8 text-center space-y-3">
+                <p className="text-sm text-[#6B7089]">Belum ada isi.</p>
+                <Button size="sm" variant="secondary" onClick={addEntryOrItem}>
+                  <Plus className="h-3.5 w-3.5" strokeWidth={1.75} />
                   Tambah
                 </Button>
-              </div>
+              </Card>
+            ) : (
+              <div className="space-y-3">
+                <AnimatePresence mode="popLayout">
+                  {entries.map((entry, entryIdx) => {
+                    const opened = isFlat || isAccordionOpen(entry.id, entryIdx);
+                    const [titlePart, datePart] = splitTitleAndDate(entry.title);
 
-              <div className="flex flex-wrap gap-2 pt-1">
-                {profile.contacts.map((c, idx) => (
-                  <span
-                    key={`${c}-${idx}`}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-[#F2F3F9] px-3 py-1 text-xs font-medium text-[#23263A]"
-                  >
-                    {c}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onProfileChange({
-                          ...profile,
-                          contacts: profile.contacts.filter((_, i) => i !== idx),
-                        })
-                      }
-                      className="text-[#6B7089] hover:text-[#8A1F3A] cursor-pointer"
-                    >
-                      ×
-                    </button>
-                  </span>
-                ))}
-              </div>
-            </div>
-          </Card>
-        ) : entries.length === 0 ? (
-          <Card className="p-8 text-center space-y-3">
-            <p className="text-sm text-[#6B7089]">Belum ada isi.</p>
-            <Button size="sm" variant="secondary" onClick={addEntryOrItem}>
-              <Plus className="h-3.5 w-3.5" strokeWidth={1.75} />
-              Tambah
-            </Button>
-          </Card>
-        ) : (
-          <div className="space-y-3">
-            {entries.map((entry, entryIdx) => {
-              const opened = isFlat || isAccordionOpen(entry.id, entryIdx);
-              const [titlePart, datePart] = splitTitleAndDate(entry.title);
-
-              return (
-                <Card key={entry.id} className="overflow-hidden">
-                  {!isFlat && (
-                    <div className="flex items-center justify-between gap-2 px-4 py-3.5 bg-[#FAFBFD] border-b border-[#E7E8F0]">
-                      <button
-                        type="button"
-                        onClick={() => toggleAccordion(entry.id, entryIdx)}
-                        className="flex flex-1 items-center gap-2 text-left min-w-0 cursor-pointer"
+                    return (
+                      <motion.div
+                        key={entry.id}
+                        layout
+                        variants={popItemVariants}
+                        initial="initial"
+                        animate="animate"
+                        exit="exit"
                       >
-                        {opened ? (
-                          <ChevronDown
-                            className="h-4 w-4 shrink-0 text-[#4C5BD4]"
-                            strokeWidth={1.75}
-                          />
-                        ) : (
-                          <ChevronRight
-                            className="h-4 w-4 shrink-0 text-[#6B7089]"
-                            strokeWidth={1.75}
-                          />
-                        )}
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-[#23263A]">
-                            {titlePart || "Entri baru"}
-                          </p>
-                          <p className="text-[11px] text-[#6B7089]">
-                            {datePart || `${entry.bullets.length} poin`}
-                          </p>
-                        </div>
-                      </button>
-
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        onClick={() => removeEntry(entry.id)}
-                        aria-label="Hapus entri"
-                      >
-                        <Trash2
-                          className="h-4 w-4 text-[#9398B0] hover:text-[#8A1F3A]"
-                          strokeWidth={1.5}
-                        />
-                      </Button>
-                    </div>
-                  )}
-
-                  {opened && (
-                    <div className="p-4 space-y-3.5">
-                      {!isFlat && (
-                        <div className="grid gap-2.5 sm:grid-cols-3">
-                          <div className="sm:col-span-2 space-y-1">
-                            <label className="text-[11px] font-medium text-[#6B7089]">
-                              Judul / Perusahaan
-                            </label>
-                            <Input
-                              value={titlePart}
-                              placeholder="Frontend Engineer — PT Nusantara"
-                              onChange={(e) =>
-                                updateEntryTitle(
-                                  entry.id,
-                                  combineTitleAndDate(e.target.value, datePart)
-                                )
-                              }
-                            />
-                          </div>
-                          <div className="space-y-1">
-                            <label className="text-[11px] font-medium text-[#6B7089]">
-                              Tanggal / Periode
-                            </label>
-                            <Input
-                              value={datePart}
-                              placeholder="2023 – Sekarang"
-                              onChange={(e) =>
-                                updateEntryTitle(
-                                  entry.id,
-                                  combineTitleAndDate(titlePart, e.target.value)
-                                )
-                              }
-                            />
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Daftar Poin (Draggable) */}
-                      <div className="space-y-2">
-                        {entry.bullets.map((b, bIdx) => {
-                          const score = tailored.bulletScores[b.id] ?? 0;
-                          const isRecommended =
-                            Boolean(draft.jdText.trim()) && score > 0;
-
-                          return (
-                            <div
-                              key={b.id}
-                              draggable
-                              onDragStart={() =>
-                                setDragState({ entryId: entry.id, index: bIdx })
-                              }
-                              onDragOver={(e) => e.preventDefault()}
-                              onDrop={() => {
-                                if (
-                                  dragState &&
-                                  dragState.entryId === entry.id
-                                ) {
-                                  reorderBullet(
-                                    entry.id,
-                                    dragState.index,
-                                    bIdx
-                                  );
+                        <Card className="overflow-hidden">
+                          {!isFlat && (
+                            <div className="flex items-center justify-between gap-2 px-4 py-3.5 bg-[#FAFBFD] border-b border-[#E7E8F0]">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  toggleAccordion(entry.id, entryIdx)
                                 }
-                                setDragState(null);
-                              }}
-                              className="group rounded-[12px] border border-[#E7E8F0] bg-white p-2.5 transition-colors hover:border-[#C9D0F0]"
-                            >
-                              <div className="flex items-start gap-2">
-                                <span
-                                  className="mt-2 cursor-grab text-[#9398B0] hover:text-[#4C5BD4]"
-                                  title="Tarik untuk mengubah urutan"
+                                className="flex flex-1 items-center gap-2 text-left min-w-0 cursor-pointer"
+                              >
+                                <motion.span
+                                  animate={{ rotate: opened ? 90 : 0 }}
+                                  transition={SNAPPY_SPRING}
+                                  className="shrink-0"
                                 >
-                                  <GripVertical
-                                    className="h-4 w-4"
-                                    strokeWidth={1.5}
+                                  <ChevronRight
+                                    className={`h-4 w-4 ${
+                                      opened
+                                        ? "text-[#4C5BD4]"
+                                        : "text-[#6B7089]"
+                                    }`}
+                                    strokeWidth={1.75}
                                   />
-                                </span>
-                                <div className="flex-1 space-y-1.5">
-                                  {isRecommended && (
-                                    <div className="flex items-center gap-1.5">
-                                      <Badge tone="mint">
-                                        <Sparkles
-                                          className="h-3 w-3"
-                                          strokeWidth={1.75}
-                                        />
-                                        Relevan +{score}
-                                      </Badge>
-                                    </div>
-                                  )}
-                                  <Textarea
-                                    rows={activeSec === "Ringkasan" ? 3 : 2}
-                                    value={b.text}
-                                    placeholder="Tulis poin..."
-                                    onChange={(e) =>
-                                      updateBullet(
-                                        entry.id,
-                                        b.id,
-                                        e.target.value
-                                      )
-                                    }
-                                    className="border-0 bg-transparent p-0 focus:ring-0"
-                                  />
+                                </motion.span>
+                                <div className="min-w-0">
+                                  <p className="truncate text-sm font-semibold text-[#23263A]">
+                                    {titlePart || "Entri baru"}
+                                  </p>
+                                  <p className="text-[11px] text-[#6B7089]">
+                                    {datePart || `${entry.bullets.length} poin`}
+                                  </p>
                                 </div>
-                                <Button
-                                  size="icon"
-                                  variant="ghost"
-                                  onClick={() => removeBullet(entry.id, b.id)}
-                                  aria-label="Hapus poin"
-                                >
-                                  <Trash2
-                                    className="h-3.5 w-3.5 text-[#9398B0] hover:text-[#8A1F3A]"
-                                    strokeWidth={1.5}
-                                  />
-                                </Button>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
+                              </button>
 
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => addBullet(entry.id)}
-                      >
-                        <Plus className="h-3.5 w-3.5" strokeWidth={1.75} />
-                        Tambah poin
-                      </Button>
-                    </div>
-                  )}
-                </Card>
-              );
-            })}
-          </div>
-        )}
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                onClick={() => removeEntry(entry.id)}
+                                aria-label="Hapus entri"
+                              >
+                                <Trash2
+                                  className="h-4 w-4 text-[#9398B0] hover:text-[#8A1F3A]"
+                                  strokeWidth={1.5}
+                                />
+                              </Button>
+                            </div>
+                          )}
+
+                          <AnimatePresence initial={false}>
+                            {opened && (
+                              <motion.div
+                                initial={{ opacity: 0, y: -4 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: -4 }}
+                                transition={FADE_TRANSITION}
+                                className="p-4 space-y-3.5"
+                              >
+                                {!isFlat && (
+                                  <div className="grid gap-2.5 sm:grid-cols-3">
+                                    <div className="sm:col-span-2 space-y-1">
+                                      <label className="text-[11px] font-medium text-[#6B7089]">
+                                        Judul / Perusahaan
+                                      </label>
+                                      <Input
+                                        value={titlePart}
+                                        placeholder="Frontend Engineer — PT Nusantara"
+                                        onChange={(e) =>
+                                          updateEntryTitle(
+                                            entry.id,
+                                            combineTitleAndDate(
+                                              e.target.value,
+                                              datePart
+                                            )
+                                          )
+                                        }
+                                      />
+                                    </div>
+                                    <div className="space-y-1">
+                                      <label className="text-[11px] font-medium text-[#6B7089]">
+                                        Periode
+                                      </label>
+                                      <Input
+                                        value={datePart}
+                                        placeholder="2023 – Sekarang"
+                                        onChange={(e) =>
+                                          updateEntryTitle(
+                                            entry.id,
+                                            combineTitleAndDate(
+                                              titlePart,
+                                              e.target.value
+                                            )
+                                          )
+                                        }
+                                      />
+                                    </div>
+                                  </div>
+                                )}
+
+                                {/* Daftar Poin (Draggable + popLayout) */}
+                                <div className="space-y-2">
+                                  <AnimatePresence mode="popLayout">
+                                    {entry.bullets.map((b, bIdx) => {
+                                      const score =
+                                        tailored.bulletScores[b.id] ?? 0;
+                                      const isRecommended =
+                                        Boolean(draft.jdText.trim()) &&
+                                        score > 0;
+
+                                      return (
+                                        <motion.div
+                                          key={b.id}
+                                          layout
+                                          variants={popItemVariants}
+                                          initial="initial"
+                                          animate="animate"
+                                          exit="exit"
+                                          draggable
+                                          onDragStart={() =>
+                                            setDragState({
+                                              entryId: entry.id,
+                                              index: bIdx,
+                                            })
+                                          }
+                                          onDragOver={(e) => e.preventDefault()}
+                                          onDrop={() => {
+                                            if (
+                                              dragState &&
+                                              dragState.entryId === entry.id
+                                            ) {
+                                              reorderBullet(
+                                                entry.id,
+                                                dragState.index,
+                                                bIdx
+                                              );
+                                            }
+                                            setDragState(null);
+                                          }}
+                                          className="group rounded-[12px] border border-[#E7E8F0] bg-white p-2.5 transition-colors hover:border-[#C9D0F0]"
+                                        >
+                                          <div className="flex items-start gap-2">
+                                            <span
+                                              className="mt-2 cursor-grab text-[#9398B0] hover:text-[#4C5BD4]"
+                                              title="Tarik untuk ubah urutan"
+                                            >
+                                              <GripVertical
+                                                className="h-4 w-4"
+                                                strokeWidth={1.5}
+                                              />
+                                            </span>
+                                            <div className="flex-1 space-y-1.5">
+                                              {isRecommended && (
+                                                <div className="flex items-center gap-1.5">
+                                                  <Badge tone="mint">
+                                                    <Sparkles
+                                                      className="h-3 w-3"
+                                                      strokeWidth={1.75}
+                                                    />
+                                                    Relevan +{score}
+                                                  </Badge>
+                                                </div>
+                                              )}
+                                              <Textarea
+                                                rows={
+                                                  activeSec === "Ringkasan"
+                                                    ? 3
+                                                    : 2
+                                                }
+                                                value={b.text}
+                                                placeholder="Tulis poin..."
+                                                onChange={(e) =>
+                                                  updateBullet(
+                                                    entry.id,
+                                                    b.id,
+                                                    e.target.value
+                                                  )
+                                                }
+                                                className="border-0 bg-transparent p-0 focus:ring-0"
+                                              />
+                                            </div>
+                                            <Button
+                                              size="icon"
+                                              variant="ghost"
+                                              onClick={() =>
+                                                removeBullet(entry.id, b.id)
+                                              }
+                                              aria-label="Hapus poin"
+                                            >
+                                              <Trash2
+                                                className="h-3.5 w-3.5 text-[#9398B0] hover:text-[#8A1F3A]"
+                                                strokeWidth={1.5}
+                                              />
+                                            </Button>
+                                          </div>
+                                        </motion.div>
+                                      );
+                                    })}
+                                  </AnimatePresence>
+                                </div>
+
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={() => addBullet(entry.id)}
+                                >
+                                  <Plus
+                                    className="h-3.5 w-3.5"
+                                    strokeWidth={1.75}
+                                  />
+                                  Tambah poin
+                                </Button>
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
+                        </Card>
+                      </motion.div>
+                    );
+                  })}
+                </AnimatePresence>
+              </div>
+            )}
+          </motion.div>
+        </AnimatePresence>
       </section>
 
       {/* KOLOM KANAN: Preview CV A4 Langsung + Toolbar */}
       <section className="print-only-container lg:col-span-4 xl:col-span-5 lg:sticky lg:top-6 space-y-3">
-        {/* Toolbar Preview */}
         <Card className="no-print flex flex-wrap items-center justify-between gap-2 px-3 py-2.5">
           <div className="flex items-center gap-1">
             <Button
               size="icon"
               variant="ghost"
-              onClick={() => setZoom((z) => Math.max(60, z - 8))}
+              onClick={() => setZoom((z) => Math.max(60, z - 10))}
               title="Perkecil"
             >
               <ZoomOut className="h-4 w-4" strokeWidth={1.5} />
             </Button>
-            <span className="w-11 text-center text-xs font-medium text-[#6B7089]">
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.94 }}
+              transition={SNAPPY_SPRING}
+              onClick={() => setZoom(100)}
+              title="Reset 100%"
+              className="w-11 text-center text-xs font-medium text-[#6B7089] hover:text-[#23263A] cursor-pointer"
+            >
               {zoom}%
-            </span>
+            </motion.button>
             <Button
               size="icon"
               variant="ghost"
-              onClick={() => setZoom((z) => Math.min(110, z + 8))}
+              onClick={() => setZoom((z) => Math.min(140, z + 10))}
               title="Perbesar"
             >
               <ZoomIn className="h-4 w-4" strokeWidth={1.5} />
@@ -679,22 +772,34 @@ export function EditorView({
         </Card>
 
         {/* Kanvas A4 */}
-        <div className="overflow-auto rounded-[16px] bg-[#ECEEF7] p-4 max-h-[calc(100vh-140px)] print:bg-white print:p-0 print:max-h-none">
-          <div
+        <div
+          className={`rounded-[16px] bg-[#ECEEF7] p-4 max-h-[calc(100vh-140px)] print:bg-white print:p-0 print:max-h-none ${
+            zoom > 100 ? "overflow-auto" : "overflow-y-auto overflow-x-hidden"
+          }`}
+        >
+          <motion.div
+            animate={
+              zoom === 100
+                ? { scale: 1 }
+                : zoom < 100
+                  ? { scale: zoom / 100 }
+                  : { scale: 1 }
+            }
+            transition={SNAPPY_SPRING}
             style={{
-              transform: `scale(${zoom / 100})`,
+              width: zoom > 100 ? `${zoom}%` : "100%",
               transformOrigin: "top center",
-              width: `${100 / (zoom / 100)}%`,
             }}
-            className="mx-auto transition-transform duration-150 print:transform-none print:w-full"
+            className="mx-auto print:transform-none print:w-full"
           >
             <CvPreview
               profile={tailored.profile}
               templateId={styleConfig.templateId}
               accentHex={styleConfig.accentHex}
               fontId={styleConfig.fontId}
+              className="max-w-none"
             />
-          </div>
+          </motion.div>
         </div>
       </section>
 

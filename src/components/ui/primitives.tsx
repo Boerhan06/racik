@@ -1,25 +1,27 @@
+"use client";
+
 import type {
-  ButtonHTMLAttributes,
   HTMLAttributes,
   InputHTMLAttributes,
   TextareaHTMLAttributes,
 } from "react";
+import { motion, type HTMLMotionProps } from "framer-motion";
 import { cva, type VariantProps } from "class-variance-authority";
+import { SNAPPY_SPRING } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 rounded-[12px] font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#BFC8FF] focus-visible:ring-offset-1 disabled:pointer-events-none disabled:opacity-50 cursor-pointer select-none",
+  "inline-flex items-center justify-center gap-2 rounded-[12px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#BFC8FF] focus-visible:ring-offset-1 disabled:pointer-events-none disabled:opacity-50 cursor-pointer select-none",
   {
     variants: {
       variant: {
         primary:
-          "bg-[#BFC8FF] text-[#23263A] hover:bg-[#AAB6FF] active:scale-[0.99] shadow-[0_6px_18px_-10px_rgba(76,91,212,0.45)]",
+          "bg-[#BFC8FF] text-[#23263A] hover:bg-[#AAB6FF] shadow-[0_6px_18px_-10px_rgba(76,91,212,0.45)]",
         secondary:
           "bg-white text-[#23263A] border border-[#E7E8F0] hover:bg-[#F2F3F9] hover:border-[#D7DAEA]",
         ghost: "text-[#6B7089] hover:bg-[#F2F3F9] hover:text-[#23263A]",
         soft: "bg-[#EEF0FF] text-[#4C5BD4] hover:bg-[#E1E5FF]",
-        danger:
-          "bg-[#F9C6CF]/55 text-[#8A1F3A] hover:bg-[#F9C6CF]/85",
+        danger: "bg-[#F9C6CF]/55 text-[#8A1F3A] hover:bg-[#F9C6CF]/85",
       },
       size: {
         sm: "h-8 px-3 text-xs",
@@ -36,7 +38,7 @@ const buttonVariants = cva(
 );
 
 export interface ButtonProps
-  extends ButtonHTMLAttributes<HTMLButtonElement>,
+  extends Omit<HTMLMotionProps<"button">, "ref">,
     VariantProps<typeof buttonVariants> {}
 
 export function Button({
@@ -44,11 +46,16 @@ export function Button({
   variant,
   size,
   type = "button",
+  disabled,
   ...props
 }: ButtonProps) {
   return (
-    <button
+    <motion.button
       type={type}
+      disabled={disabled}
+      whileHover={disabled ? undefined : { scale: 1.02 }}
+      whileTap={disabled ? undefined : { scale: 0.96 }}
+      transition={SNAPPY_SPRING}
       className={cn(buttonVariants({ variant, size }), className)}
       {...props}
     />
@@ -145,23 +152,24 @@ export function Toggle({
 }) {
   return (
     <label className="inline-flex items-center gap-2.5 cursor-pointer select-none">
-      <button
+      <motion.button
         type="button"
         role="switch"
         aria-checked={checked}
         onClick={() => onChange(!checked)}
+        whileTap={{ scale: 0.94 }}
+        transition={SNAPPY_SPRING}
         className={cn(
-          "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer",
-          checked ? "bg-[#BFC8FF]" : "bg-[#E7E8F0]"
+          "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full p-1 transition-colors cursor-pointer",
+          checked ? "justify-end bg-[#BFC8FF]" : "justify-start bg-[#E7E8F0]"
         )}
       >
-        <span
-          className={cn(
-            "inline-block h-4 w-4 rounded-full bg-white shadow-xs transition-transform",
-            checked ? "translate-x-6" : "translate-x-1"
-          )}
+        <motion.span
+          layout
+          transition={SNAPPY_SPRING}
+          className="inline-block h-4 w-4 rounded-full bg-white shadow-xs"
         />
-      </button>
+      </motion.button>
       {label && <span className="text-sm text-[#23263A]">{label}</span>}
     </label>
   );

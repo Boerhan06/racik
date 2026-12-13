@@ -1,4 +1,7 @@
+"use client";
+
 import { useRef, useState, type DragEvent } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -19,6 +22,11 @@ import {
 } from "@/lib/doc-reader";
 import { saveTextFile } from "@/lib/file-io";
 import { profileFromMarkdown, profileToMarkdown } from "@/lib/markdown";
+import {
+  popItemVariants,
+  SNAPPY_SPRING,
+  VIEWPORT_ONCE,
+} from "@/lib/motion";
 import { PastelBlobEmpty } from "@/components/ui/PastelBlob";
 import { Badge, Button, Card, Toggle } from "@/components/ui/primitives";
 
@@ -205,159 +213,188 @@ export function ImportView({
         </div>
       </div>
 
-      {/* Dropzone */}
-      <Card
-        onDragOver={(e) => {
-          e.preventDefault();
-          setDragging(true);
-        }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={handleDrop}
-        className={`border-2 border-dashed p-10 text-center transition-all ${
-          dragging
-            ? "border-[#4C5BD4] bg-[#EEF0FF]/70"
-            : "border-[#D5D9EE] bg-white hover:border-[#AAB6FF]"
-        }`}
+      {/* Dropzone dengan spring feedback */}
+      <motion.div
+        animate={{ scale: dragging ? 1.01 : 1 }}
+        transition={SNAPPY_SPRING}
       >
-        <input
-          ref={fileInputRef}
-          type="file"
-          multiple
-          accept=".docx,.pdf,.txt,.md"
-          className="hidden"
-          onChange={(e) => void addFiles(e.target.files)}
-        />
+        <Card
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDragging(true);
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={handleDrop}
+          className={`border-2 border-dashed p-10 text-center transition-colors ${
+            dragging
+              ? "border-[#4C5BD4] bg-[#EEF0FF]/70"
+              : "border-[#D5D9EE] bg-white hover:border-[#AAB6FF]"
+          }`}
+        >
+          <input
+            ref={fileInputRef}
+            type="file"
+            multiple
+            accept=".docx,.pdf,.txt,.md"
+            className="hidden"
+            onChange={(e) => void addFiles(e.target.files)}
+          />
 
-        <div className="mx-auto max-w-sm space-y-4">
-          <PastelBlobEmpty variant="upload" />
-          <div className="space-y-2">
-            <p className="text-base font-semibold text-[#23263A]">
-              Tarik dokumen ke sini
-            </p>
-            <div className="flex justify-center gap-1.5">
-              <Badge>.docx</Badge>
-              <Badge>.pdf</Badge>
-              <Badge>.txt</Badge>
-              <Badge>.md</Badge>
+          <div className="mx-auto max-w-sm space-y-4">
+            <PastelBlobEmpty variant="upload" />
+            <div className="space-y-2">
+              <p className="text-base font-semibold text-[#23263A]">
+                Tarik dokumen ke sini
+              </p>
+              <div className="flex justify-center gap-1.5">
+                <Badge>.docx</Badge>
+                <Badge>.pdf</Badge>
+                <Badge>.txt</Badge>
+                <Badge>.md</Badge>
+              </div>
             </div>
+            <Button onClick={() => fileInputRef.current?.click()}>
+              <FileUp className="h-4 w-4" strokeWidth={1.5} />
+              Pilih File
+            </Button>
           </div>
-          <Button onClick={() => fileInputRef.current?.click()}>
-            <FileUp className="h-4 w-4" strokeWidth={1.5} />
-            Pilih File
-          </Button>
-        </div>
-      </Card>
+        </Card>
+      </motion.div>
 
-      {/* Peringatan PDF scan ringkas (<12 kata) */}
-      <div className="flex items-center gap-2.5 rounded-[12px] bg-[#FFF1C2] px-4 py-3 text-xs font-medium text-[#7A5B00]">
+      {/* Peringatan PDF scan */}
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={SNAPPY_SPRING}
+        className="flex items-center gap-2.5 rounded-[12px] bg-[#FFF1C2] px-4 py-3 text-xs font-medium text-[#7A5B00]"
+      >
         <AlertTriangle className="h-4 w-4 shrink-0" strokeWidth={1.75} />
         <span>
           {scanWarnings.length > 0
             ? `${scanWarnings.length} PDF hasil scan tidak terbaca. Gunakan .docx atau PDF teks.`
             : "PDF hasil scan tidak terbaca offline. Gunakan .docx atau PDF teks."}
         </span>
-      </div>
+      </motion.div>
 
-      {/* Daftar File */}
-      <Card className="p-6 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <h2 className="text-[18px] font-semibold text-[#23263A]">
-              Daftar File
-            </h2>
-            <Badge tone="lavender">{queue.length}</Badge>
+      {/* Daftar File dengan AnimatePresence popLayout */}
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={VIEWPORT_ONCE}
+        transition={SNAPPY_SPRING}
+      >
+        <Card className="p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <h2 className="text-[18px] font-semibold text-[#23263A]">
+                Daftar File
+              </h2>
+              <Badge tone="lavender">{queue.length}</Badge>
+            </div>
+
+            <Toggle
+              checked={mergeWithExisting}
+              onChange={setMergeWithExisting}
+              label="Gabung Master CV"
+            />
           </div>
 
-          <Toggle
-            checked={mergeWithExisting}
-            onChange={setMergeWithExisting}
-            label="Gabung Master CV"
-          />
-        </div>
-
-        {queue.length === 0 ? (
-          <div className="rounded-[12px] bg-[#F7F7FB] px-4 py-6 text-center text-sm text-[#6B7089]">
-            Belum ada file dipilih.
-          </div>
-        ) : (
-          <div className="divide-y divide-[#E7E8F0] rounded-[14px] border border-[#E7E8F0]">
-            {queue.map((item) => {
-              const Icon = fileIcon(item.name);
-              return (
-                <div
-                  key={item.id}
-                  className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-[#EEF0FF] text-[#4C5BD4]">
-                      <Icon className="h-4 w-4" strokeWidth={1.5} />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-[#23263A]">
-                        {item.name}
-                      </p>
-                      <p className="text-xs text-[#6B7089]">
-                        {formatFileSize(item.size)}
-                        {item.note ? ` · ${item.note}` : ""}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    {item.status === "ready" && (
-                      <Badge tone="mint">
-                        <CheckCircle2 className="h-3 w-3" strokeWidth={1.75} />
-                        Terbaca
-                      </Badge>
-                    )}
-                    {item.status === "warning" && (
-                      <Badge tone="butter">PDF Scan</Badge>
-                    )}
-                    {item.status === "error" && (
-                      <Badge tone="rose">Gagal</Badge>
-                    )}
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      onClick={() =>
-                        setQueue((prev) => prev.filter((q) => q.id !== item.id))
-                      }
-                      aria-label={`Hapus ${item.name}`}
+          {queue.length === 0 ? (
+            <div className="rounded-[12px] bg-[#F7F7FB] px-4 py-6 text-center text-sm text-[#6B7089]">
+              Belum ada file dipilih.
+            </div>
+          ) : (
+            <div className="divide-y divide-[#E7E8F0] rounded-[14px] border border-[#E7E8F0] overflow-hidden">
+              <AnimatePresence mode="popLayout">
+                {queue.map((item) => {
+                  const Icon = fileIcon(item.name);
+                  return (
+                    <motion.div
+                      key={item.id}
+                      layout
+                      variants={popItemVariants}
+                      initial="initial"
+                      animate="animate"
+                      exit="exit"
+                      className="flex flex-wrap items-center justify-between gap-3 bg-white px-4 py-3"
                     >
-                      <Trash2
-                        className="h-4 w-4 text-[#9398B0]"
-                        strokeWidth={1.5}
-                      />
-                    </Button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-[#EEF0FF] text-[#4C5BD4]">
+                          <Icon className="h-4 w-4" strokeWidth={1.5} />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-medium text-[#23263A]">
+                            {item.name}
+                          </p>
+                          <p className="text-xs text-[#6B7089]">
+                            {formatFileSize(item.size)}
+                            {item.note ? ` · ${item.note}` : ""}
+                          </p>
+                        </div>
+                      </div>
 
-        <div className="flex items-center justify-between gap-3 pt-1">
-          <Button
-            variant="ghost"
-            size="sm"
-            disabled={queue.length === 0}
-            onClick={() => setQueue([])}
-          >
-            Kosongkan
-          </Button>
-          <Button
-            size="lg"
-            disabled={
-              processing ||
-              queue.filter((q) => q.status === "ready").length === 0
-            }
-            onClick={handleMergeToMaster}
-          >
-            <Sparkles className="h-4 w-4" strokeWidth={1.5} />
-            {processing ? "Memproses..." : "Rapikan CV"}
-          </Button>
-        </div>
-      </Card>
+                      <div className="flex items-center gap-2">
+                        {item.status === "ready" && (
+                          <Badge tone="mint">
+                            <CheckCircle2
+                              className="h-3 w-3"
+                              strokeWidth={1.75}
+                            />
+                            Terbaca
+                          </Badge>
+                        )}
+                        {item.status === "warning" && (
+                          <Badge tone="butter">PDF Scan</Badge>
+                        )}
+                        {item.status === "error" && (
+                          <Badge tone="rose">Gagal</Badge>
+                        )}
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          onClick={() =>
+                            setQueue((prev) =>
+                              prev.filter((q) => q.id !== item.id)
+                            )
+                          }
+                          aria-label={`Hapus ${item.name}`}
+                        >
+                          <Trash2
+                            className="h-4 w-4 text-[#9398B0]"
+                            strokeWidth={1.5}
+                          />
+                        </Button>
+                      </div>
+                    </motion.div>
+                  );
+                })}
+              </AnimatePresence>
+            </div>
+          )}
+
+          <div className="flex items-center justify-between gap-3 pt-1">
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={queue.length === 0}
+              onClick={() => setQueue([])}
+            >
+              Kosongkan
+            </Button>
+            <Button
+              size="lg"
+              disabled={
+                processing ||
+                queue.filter((q) => q.status === "ready").length === 0
+              }
+              onClick={handleMergeToMaster}
+            >
+              <Sparkles className="h-4 w-4" strokeWidth={1.5} />
+              {processing ? "Memproses..." : "Rapikan CV"}
+            </Button>
+          </div>
+        </Card>
+      </motion.div>
     </div>
   );
 }

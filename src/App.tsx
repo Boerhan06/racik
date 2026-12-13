@@ -1,4 +1,7 @@
+"use client";
+
 import { useEffect, useMemo, useState } from "react";
+import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import {
   FileEdit,
   FileUp,
@@ -24,6 +27,7 @@ import {
   saveJobApplication,
   saveMasterProfile,
 } from "@/db/repository";
+import { FADE_TRANSITION, pageVariants, SNAPPY_SPRING } from "@/lib/motion";
 import { createEmptyProfile } from "@/lib/parser";
 import { tailorProfile } from "@/lib/tailor";
 import { AnswersView } from "@/components/answers/AnswersView";
@@ -33,6 +37,7 @@ import { HomeView } from "@/components/home/HomeView";
 import { ImportView } from "@/components/import/ImportView";
 import { SettingsView } from "@/components/settings/SettingsView";
 import { TemplatesView } from "@/components/templates/TemplatesView";
+import { RacikLogo } from "@/components/ui/RacikLogo";
 
 type ScreenId =
   | "home"
@@ -131,7 +136,7 @@ export default function App() {
   const handleDeleteAnswer = async (id: string) => {
     await deleteAnswerTemplate(id);
     setAnswers((prev) => prev.filter((x) => x.id !== id));
-    notify("Template jawaban dihapus.");
+    notify("Template dihapus.");
   };
 
   const handleSaveApplication = async (app: JobApplication) => {
@@ -170,7 +175,7 @@ export default function App() {
       fontId: app.fontId ?? prev.fontId,
     }));
     setScreen("editor");
-    notify(`Membuka versi CV untuk ${app.company}.`);
+    notify(`Membuka versi ${app.company}.`);
   };
 
   const activeTailored = useMemo(
@@ -202,178 +207,225 @@ export default function App() {
   }, [profile.name, jobDraft.company, jobDraft.role]);
 
   return (
-    <div className="flex min-h-screen bg-[var(--bg-app)] text-[var(--text-primary)]">
-      {/* Sidebar Kiri Ramping */}
-      <aside className="no-print sticky top-0 flex h-screen w-[84px] lg:w-[208px] shrink-0 flex-col justify-between border-r border-[#E7E8F0] bg-white px-3 py-6">
-        <div className="space-y-8">
-          {/* Logo Racik */}
-          <button
-            type="button"
-            onClick={() => setScreen("home")}
-            className="flex items-center gap-2.5 px-2 text-left cursor-pointer"
-          >
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-[#BFC8FF] text-base font-bold text-[#23263A]">
-              R
-            </div>
-            <div className="hidden lg:block">
-              <p className="text-base font-semibold leading-none tracking-tight text-[#23263A]">
-                Racik
-              </p>
-              <p className="mt-1 text-[11px] text-[#6B7089]">CV Offline</p>
-            </div>
-          </button>
+    <MotionConfig reducedMotion="user">
+      <div className="flex min-h-screen bg-[var(--bg-app)] text-[var(--text-primary)]">
+        {/* Sidebar Kiri Ramping */}
+        <aside className="no-print sticky top-0 flex h-screen w-[84px] lg:w-[208px] shrink-0 flex-col justify-between border-r border-[#E7E8F0] bg-white px-3 py-6">
+          <div className="space-y-8">
+            {/* Logo Racik */}
+            <motion.button
+              type="button"
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.97 }}
+              transition={SNAPPY_SPRING}
+              onClick={() => setScreen("home")}
+              className="flex items-center gap-2.5 px-2 text-left cursor-pointer"
+            >
+              <RacikLogo className="h-9 w-9 shrink-0 rounded-[10px] shadow-xs" />
+              <div className="hidden lg:block">
+                <p className="text-base font-semibold leading-none tracking-tight text-[#23263A]">
+                  Racik
+                </p>
+                <p className="mt-1 text-[11px] text-[#6B7089]">CV Offline</p>
+              </div>
+            </motion.button>
 
-          {/* Menu Utama */}
-          <nav className="space-y-1">
-            {SIDEBAR_NAV.map((item) => {
-              const Icon = item.icon;
-              const active = screen === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setScreen(item.id)}
-                  title={item.label}
-                  className={`flex w-full items-center justify-center lg:justify-start gap-3 rounded-[12px] px-3 py-2.5 text-sm font-medium transition-colors cursor-pointer ${
-                    active
-                      ? "bg-[#EEF0FF] text-[#4C5BD4]"
-                      : "text-[#6B7089] hover:bg-[#F7F7FB] hover:text-[#23263A]"
-                  }`}
+            {/* Menu Utama dengan shared layoutId pill */}
+            <nav className="space-y-1">
+              {SIDEBAR_NAV.map((item) => {
+                const Icon = item.icon;
+                const active = screen === item.id;
+                return (
+                  <motion.button
+                    key={item.id}
+                    type="button"
+                    whileTap={{ scale: 0.97 }}
+                    transition={SNAPPY_SPRING}
+                    onClick={() => setScreen(item.id)}
+                    title={item.label}
+                    className={`relative flex w-full items-center justify-center lg:justify-start gap-3 rounded-[12px] px-3 py-2.5 text-sm font-medium transition-colors cursor-pointer ${
+                      active
+                        ? "text-[#4C5BD4]"
+                        : "text-[#6B7089] hover:text-[#23263A]"
+                    }`}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="sidebar-active-pill"
+                        transition={SNAPPY_SPRING}
+                        className="absolute inset-0 rounded-[12px] bg-[#EEF0FF]"
+                      />
+                    )}
+                    <Icon
+                      className="relative z-10 h-[18px] w-[18px] shrink-0"
+                      strokeWidth={1.5}
+                    />
+                    <span className="relative z-10 hidden lg:inline">
+                      {item.label}
+                    </span>
+                  </motion.button>
+                );
+              })}
+            </nav>
+          </div>
+
+          {/* Status Offline Ringkas */}
+          <div className="hidden lg:flex items-center gap-2 rounded-full bg-[#F7F7FB] px-3 py-2 text-[11px] font-medium text-[#6B7089]">
+            <motion.span
+              animate={{ opacity: [1, 0.45, 1] }}
+              transition={{ duration: 2.6, repeat: Infinity, ease: "easeInOut" }}
+              className="h-2 w-2 rounded-full bg-[#1F6B50]"
+            />
+            <span>Offline · Lokal</span>
+          </div>
+        </aside>
+
+        {/* Main Canvas dengan AnimatePresence transisi layar */}
+        <main className="flex-1 overflow-x-hidden px-5 py-6 sm:px-8 sm:py-8">
+          {loading ? (
+            <div className="flex h-64 items-center justify-center text-sm text-[#6B7089]">
+              Memuat Racik...
+            </div>
+          ) : (
+            <div className="mx-auto max-w-[1360px]">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={screen}
+                  variants={pageVariants}
+                  initial="initial"
+                  animate="animate"
+                  exit="exit"
                 >
-                  <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.5} />
-                  <span className="hidden lg:inline">{item.label}</span>
-                </button>
-              );
-            })}
-          </nav>
-        </div>
+                  {screen === "home" && (
+                    <HomeView
+                      profile={profile}
+                      applications={applications}
+                      styleConfig={styleConfig}
+                      onCreateNew={() => {
+                        setJobDraft({
+                          id: null,
+                          company: "",
+                          role: "",
+                          jdText: "",
+                          maxBullets: 0,
+                          maxProjects: 0,
+                          templateId: styleConfig.templateId,
+                          excludedIds: [],
+                        });
+                        setScreen("editor");
+                      }}
+                      onOpenImport={() => setScreen("import")}
+                      onOpenMasterInEditor={() => setScreen("editor")}
+                      onOpenApplication={handleOpenApplication}
+                      onDeleteApplication={(id) =>
+                        void handleDeleteApplication(id)
+                      }
+                      onLoadSample={(sample) => {
+                        handleProfileChange(sample);
+                        notify("Contoh dimuat.");
+                      }}
+                    />
+                  )}
 
-        {/* Status Offline Ringkas */}
-        <div className="hidden lg:flex items-center gap-2 rounded-full bg-[#F7F7FB] px-3 py-2 text-[11px] font-medium text-[#6B7089]">
-          <span className="h-2 w-2 rounded-full bg-[#1F6B50]" />
-          <span>Offline · Lokal</span>
-        </div>
-      </aside>
+                  {screen === "import" && (
+                    <ImportView
+                      profile={profile}
+                      onProfileMerged={(next) => {
+                        handleProfileChange(next);
+                        setScreen("editor");
+                      }}
+                      onNotify={notify}
+                    />
+                  )}
 
-      {/* Main Canvas */}
-      <main className="flex-1 overflow-x-hidden px-5 py-6 sm:px-8 sm:py-8">
-        {loading ? (
-          <div className="flex h-64 items-center justify-center text-sm text-[#6B7089]">
-            Memuat Racik...
-          </div>
-        ) : (
-          <div className="mx-auto max-w-[1360px]">
-            {screen === "home" && (
-              <HomeView
-                profile={profile}
-                applications={applications}
-                styleConfig={styleConfig}
-                onCreateNew={() => {
-                  setJobDraft({
-                    id: null,
-                    company: "",
-                    role: "",
-                    jdText: "",
-                    maxBullets: 0,
-                    maxProjects: 0,
-                    templateId: styleConfig.templateId,
-                    excludedIds: [],
-                  });
-                  setScreen("editor");
-                }}
-                onOpenImport={() => setScreen("import")}
-                onOpenMasterInEditor={() => setScreen("editor")}
-                onOpenApplication={handleOpenApplication}
-                onDeleteApplication={(id) => void handleDeleteApplication(id)}
-                onLoadSample={(sample) => {
-                  handleProfileChange(sample);
-                  notify("Contoh Master CV dimuat.");
-                }}
-              />
-            )}
+                  {screen === "editor" && (
+                    <EditorView
+                      profile={profile}
+                      onProfileChange={handleProfileChange}
+                      draft={jobDraft}
+                      onDraftChange={setJobDraft}
+                      styleConfig={styleConfig}
+                      onOpenTemplates={() => setScreen("templates")}
+                      onOpenExport={() => setExportOpen(true)}
+                      onSaveApplication={handleSaveApplication}
+                      onNotify={notify}
+                    />
+                  )}
 
-            {screen === "import" && (
-              <ImportView
-                profile={profile}
-                onProfileMerged={(next) => {
-                  handleProfileChange(next);
-                  setScreen("editor");
-                }}
-                onNotify={notify}
-              />
-            )}
+                  {screen === "templates" && (
+                    <TemplatesView
+                      profile={activeTailored.profile}
+                      styleConfig={styleConfig}
+                      onStyleChange={(next) => {
+                        setStyleConfig(next);
+                        setJobDraft((prev) => ({
+                          ...prev,
+                          templateId: next.templateId,
+                        }));
+                      }}
+                      onOpenExport={() => setExportOpen(true)}
+                    />
+                  )}
 
-            {screen === "editor" && (
-              <EditorView
-                profile={profile}
-                onProfileChange={handleProfileChange}
-                draft={jobDraft}
-                onDraftChange={setJobDraft}
-                styleConfig={styleConfig}
-                onOpenTemplates={() => setScreen("templates")}
-                onOpenExport={() => setExportOpen(true)}
-                onSaveApplication={handleSaveApplication}
-                onNotify={notify}
-              />
-            )}
+                  {screen === "answers" && (
+                    <AnswersView
+                      templates={answers}
+                      company={jobDraft.company}
+                      role={jobDraft.role}
+                      topSkills={activeTailored.report.matched.slice(0, 6)}
+                      profileName={profile.name}
+                      onSaveTemplate={handleSaveAnswer}
+                      onDeleteTemplate={handleDeleteAnswer}
+                      onNotify={notify}
+                    />
+                  )}
 
-            {screen === "templates" && (
-              <TemplatesView
-                profile={activeTailored.profile}
-                styleConfig={styleConfig}
-                onStyleChange={(next) => {
-                  setStyleConfig(next);
-                  setJobDraft((prev) => ({
-                    ...prev,
-                    templateId: next.templateId,
-                  }));
-                }}
-                onOpenExport={() => setExportOpen(true)}
-              />
-            )}
+                  {screen === "settings" && (
+                    <SettingsView
+                      profile={profile}
+                      answers={answers}
+                      applications={applications}
+                      activeCompany={jobDraft.company}
+                      activeRole={jobDraft.role}
+                      activeJdText={jobDraft.jdText}
+                      onProfileChange={handleProfileChange}
+                      onNotify={notify}
+                    />
+                  )}
+                </motion.div>
+              </AnimatePresence>
+            </div>
+          )}
+        </main>
 
-            {screen === "answers" && (
-              <AnswersView
-                templates={answers}
-                company={jobDraft.company}
-                role={jobDraft.role}
-                topSkills={activeTailored.report.matched.slice(0, 6)}
-                profileName={profile.name}
-                onSaveTemplate={handleSaveAnswer}
-                onDeleteTemplate={handleDeleteAnswer}
-                onNotify={notify}
-              />
-            )}
+        {/* Modal Export dengan AnimatePresence */}
+        <ExportModal
+          open={exportOpen}
+          onClose={() => setExportOpen(false)}
+          profile={activeTailored.profile}
+          templateId={styleConfig.templateId}
+          accentHex={styleConfig.accentHex}
+          fontId={styleConfig.fontId}
+          defaultFileName={defaultExportName}
+          onNotify={notify}
+        />
 
-            {screen === "settings" && (
-              <SettingsView
-                profile={profile}
-                onProfileChange={handleProfileChange}
-                onNotify={notify}
-              />
-            )}
-          </div>
-        )}
-      </main>
-
-      {/* Modal Export (Layar 5) */}
-      <ExportModal
-        open={exportOpen}
-        onClose={() => setExportOpen(false)}
-        profile={activeTailored.profile}
-        templateId={styleConfig.templateId}
-        accentHex={styleConfig.accentHex}
-        fontId={styleConfig.fontId}
-        defaultFileName={defaultExportName}
-        onNotify={notify}
-      />
-
-      {/* Toast Notification */}
-      {toast && (
-        <div className="no-print fixed bottom-6 right-6 z-50 rounded-[12px] bg-[#23263A] px-4 py-2.5 text-xs font-medium text-white shadow-[var(--shadow-float)]">
-          {toast}
-        </div>
-      )}
-    </div>
+        {/* Toast Notification dengan AnimatePresence */}
+        <AnimatePresence mode="wait">
+          {toast && (
+            <motion.div
+              key={toast}
+              initial={{ opacity: 0, y: 16, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 10, scale: 0.96 }}
+              transition={FADE_TRANSITION}
+              className="no-print fixed bottom-6 right-6 z-50 rounded-[12px] bg-[#23263A] px-4 py-2.5 text-xs font-medium text-white shadow-[var(--shadow-float)]"
+            >
+              {toast}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </MotionConfig>
   );
 }

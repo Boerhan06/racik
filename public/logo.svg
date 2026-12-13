@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <!-- Background ungu pastel sesuai tema Racik -->
+  <rect width="128" height="128" rx="28" fill="#C9C4FF" />
+
+  <!-- Sampul belakang buku (ungu indigo gelap lembut) -->
+  <path
+    d="M16 44C16 40.6863 18.6863 38 22 38H106C109.314 38 112 40.6863 112 44V94C112 97.3137 109.314 100 106 100H77C73.5 100 70.5 103.5 64 103.5C57.5 103.5 54.5 100 51 100H22C18.6863 100 16 97.3137 16 94V44Z"
+    fill="#3E3B78"
+  />
+
+  <!-- Lapisan halaman luar (ungu pastel lembut) -->
+  <path
+    d="M21 43C21 38 24 35 28 34L64 46L100 34C104 35 107 38 107 43V89C107 92 104.5 94.5 101.5 94.5H75C70 94.5 66.5 96.5 64 98C61.5 96.5 58 94.5 53 94.5H26.5C23.5 94.5 21 92 21 89V43Z"
+    fill="#B3AEF5"
+  />
+
+  <!-- Lapisan halaman tengah kiri & kanan -->
+  <path
+    d="M26 37C26 34 28.5 31.5 31.5 31.5C43 32 56 36.5 64 44.5V93C56 88 42 86.5 29.5 87.5C27.5 87.6 26 86 26 84V37Z"
+    fill="#DCD9FF"
+  />
+  <path
+    d="M102 37C102 34 99.5 31.5 96.5 31.5C85 32 72 36.5 64 44.5V93C72 88 86 86.5 98.5 87.5C100.5 87.6 102 86 102 84V37Z"
+    fill="#E8E6FF"
+  />
+
+  <!-- Pita pembatas buku kanan bawah (ungu-pink pastel serasi) -->
+  <path
+    d="M78 86.5L92.5 84.5C94 94 95 102.5 94 111.5C93.8 113.2 91.9 114 90.6 112.9L85.8 108.8L80.6 112.9C79.2 114 77.3 113 77.4 111.2C77.8 103 78.2 94.5 78 86.5Z"
+    fill="#8F7CF6"
+  />
+
+  <!-- Halaman depan kiri (putih lavender halus) -->
+  <path
+    d="M33 26.5C33 24.3 35.1 22.8 37.2 23.4C48.5 26.5 58.2 33 64 42.5V91.5C57.5 82.8 46.5 77.8 36 76.2C34.2 75.9 33 74.4 33 72.6V26.5Z"
+    fill="#F4F3FF"
+  />
+
+  <!-- Halaman depan kanan melengkung naik (putih bersih) -->
+  <path
+    d="M64 42.5C70.2 31.5 79.5 22.8 90.2 18.2C92.1 17.4 94.2 18.8 94.2 20.9V67.5C94.2 69.2 93.1 70.7 91.5 71.3C81.2 75.1 71.5 81.8 64 91.5V42.5Z"
+    fill="#FFFFFF"
+  />
+
+  <!-- Lipatan tengah halus -->
+  <path
+    d="M64 42.5V91.5"
+    stroke="#DCD9FF"
+    stroke-width="1.5"
+    stroke-linecap="round"
+  />
+</svg>

@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
+    "mcp": "node mcp/racik-mcp-server.mjs",
     "tauri": "tauri"
   },
   "dependencies": {
@@ -20,6 +21,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "docx": "^9.5.0",
+    "framer-motion": "^15.0.2",
     "jszip": "^3.10.1",
     "lucide-react": "^0.511.0",
     "pdfjs-dist": "^5.2.133",
