@@ -17,6 +17,15 @@
     <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-1F6B50?style=flat-square" alt="MIT License" /></a>
     <a href="https://saweria.co/Boerhan06"><img src="https://img.shields.io/badge/Donasi-Saweria-FAAD14?style=flat-square&logo=buymeacoffee&logoColor=black" alt="Donasi via Saweria" /></a>
   </p>
+
+  <p>
+    <a href="https://github.com/Boerhan06/racik/releases/latest">
+      <img src="https://img.shields.io/badge/Download_Racik_untuk_Windows_(.exe)-4C5BD4?style=for-the-badge&logo=windows&logoColor=white" alt="Download Racik untuk Windows (.exe)" />
+    </a>
+    <a href="https://github.com/Boerhan06/racik/releases">
+      <img src="https://img.shields.io/github/v/release/Boerhan06/racik?style=for-the-badge&color=1F6B50&label=Rilis_Terbaru" alt="Rilis Terbaru" />
+    </a>
+  </p>
 </div>
 
 ---
