@@ -2,6 +2,7 @@ import type {
   AnswerTemplate,
   JobApplication,
   MasterProfile,
+  VaultItem,
 } from "@/types";
 import { getStarterAnswerTemplates } from "@/lib/answers";
 import { createEmptyProfile } from "@/lib/parser";
@@ -12,6 +13,7 @@ const LS_KEYS = {
   profile: "racik_master_profile_v1",
   answers: "racik_answer_templates_v1",
   applications: "racik_job_applications_v1",
+  vault: "racik_personal_vault_v1",
 };
 
 export function isTauriRuntime(): boolean {
@@ -316,4 +318,108 @@ export async function deleteJobApplication(id: string): Promise<void> {
   const list = await loadJobApplications();
   const next = list.filter((x) => x.id !== id);
   localStorage.setItem(LS_KEYS.applications, JSON.stringify(next));
+}
+
+export async function loadVaultItems(): Promise<VaultItem[]> {
+  const db = await getDb();
+  if (db) {
+    const rows = await db.select<
+      Array<{
+        id: string;
+        title: string;
+        category: string;
+        period: string;
+        tags_json: string;
+        github_url: string;
+        live_url: string;
+        file_name: string;
+        content: string;
+        target_section: string;
+        created_at: string;
+        updated_at: string;
+      }>
+    >("SELECT * FROM vault_items ORDER BY updated_at DESC");
+
+    return rows.map((r) => ({
+      id: r.id,
+      title: r.title,
+      category: (r.category as VaultItem["category"]) || "catatan",
+      period: r.period || undefined,
+      tags: JSON.parse(r.tags_json || "[]"),
+      githubUrl: r.github_url || undefined,
+      liveUrl: r.live_url || undefined,
+      fileName: r.file_name || undefined,
+      content: r.content,
+      targetSection:
+        (r.target_section as VaultItem["targetSection"]) || "Proyek",
+      createdAt: r.created_at,
+      updatedAt: r.updated_at,
+    }));
+  }
+
+  try {
+    const raw = localStorage.getItem(LS_KEYS.vault);
+    if (raw) return JSON.parse(raw) as VaultItem[];
+  } catch {
+    // ignore corrupt localStorage
+  }
+  return [];
+}
+
+export async function saveVaultItem(item: VaultItem): Promise<void> {
+  const db = await getDb();
+  if (db) {
+    await db.execute(
+      `INSERT INTO vault_items (
+        id, title, category, period, tags_json, github_url, live_url,
+        file_name, content, target_section, created_at, updated_at
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+      ON CONFLICT(id) DO UPDATE SET
+        title = excluded.title,
+        category = excluded.category,
+        period = excluded.period,
+        tags_json = excluded.tags_json,
+        github_url = excluded.github_url,
+        live_url = excluded.live_url,
+        file_name = excluded.file_name,
+        content = excluded.content,
+        target_section = excluded.target_section,
+        updated_at = excluded.updated_at`,
+      [
+        item.id,
+        item.title,
+        item.category,
+        item.period ?? "",
+        JSON.stringify(item.tags),
+        item.githubUrl ?? "",
+        item.liveUrl ?? "",
+        item.fileName ?? "",
+        item.content,
+        item.targetSection ?? "Proyek",
+        item.createdAt,
+        item.updatedAt,
+      ]
+    );
+    return;
+  }
+
+  const list = await loadVaultItems();
+  const idx = list.findIndex((x) => x.id === item.id);
+  if (idx >= 0) {
+    list[idx] = item;
+  } else {
+    list.unshift(item);
+  }
+  localStorage.setItem(LS_KEYS.vault, JSON.stringify(list));
+}
+
+export async function deleteVaultItem(id: string): Promise<void> {
+  const db = await getDb();
+  if (db) {
+    await db.execute("DELETE FROM vault_items WHERE id = $1", [id]);
+    return;
+  }
+  const list = await loadVaultItems();
+  const next = list.filter((x) => x.id !== id);
+  localStorage.setItem(LS_KEYS.vault, JSON.stringify(next));
 }

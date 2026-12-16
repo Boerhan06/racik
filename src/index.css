@@ -50,9 +50,11 @@
   --space-6: 24px;
   --space-8: 32px;
 
-  /* Bayangan Lembut */
-  --shadow-soft: 0 10px 30px -14px rgba(35, 38, 58, 0.08), 0 2px 8px -2px rgba(35, 38, 58, 0.04);
-  --shadow-float: 0 20px 44px -18px rgba(35, 38, 58, 0.14), 0 4px 12px -4px rgba(35, 38, 58, 0.06);
+  /* Bayangan Lebih Gelap & Berlapis */
+  --shadow-control: 0 2px 6px -1px rgba(20, 23, 42, 0.14), 0 1px 3px -1px rgba(20, 23, 42, 0.10);
+  --shadow-soft: 0 12px 28px -10px rgba(20, 23, 42, 0.22), 0 4px 12px -3px rgba(20, 23, 42, 0.14), 0 1px 3px 0 rgba(20, 23, 42, 0.08);
+  --shadow-hover: 0 18px 36px -10px rgba(20, 23, 42, 0.28), 0 6px 16px -4px rgba(20, 23, 42, 0.18);
+  --shadow-float: 0 26px 56px -12px rgba(15, 18, 36, 0.38), 0 10px 24px -6px rgba(15, 18, 36, 0.22);
 }
 
 @layer base {
@@ -82,6 +84,28 @@
 }
 ::-webkit-scrollbar-thumb:hover {
   background: #c5cae0;
+}
+
+/* Skeleton shimmer efek kerangka loading */
+@keyframes racik-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    #e8eaf4 0%,
+    #f5f6fc 45%,
+    #dfe3f6 55%,
+    #e8eaf4 100%
+  );
+  background-size: 200% 100%;
+  animation: racik-shimmer 1.55s ease-in-out infinite;
 }
 
 /* Aturan cetak A4 khusus untuk ekspor PDF dari Live Preview */

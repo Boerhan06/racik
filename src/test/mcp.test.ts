@@ -57,7 +57,7 @@ describe("Racik MCP Server (JSON-RPC 2.0)", () => {
       },
       dataPath
     );
-    expect(profRes.result.content[0].text).toContain("Burhan Pratama");
+    expect(profRes.result.content[0].text).toContain("BURHAN ABDUR RAHMAN");
 
     const tailorRes = handleRpcRequest(
       {
@@ -74,7 +74,7 @@ describe("Racik MCP Server (JSON-RPC 2.0)", () => {
       dataPath
     );
     expect(tailorRes.result.content[0].text).toContain("Skor kecocokan JD:");
-    expect(tailorRes.result.content[0].text).toContain("Vitest");
+    expect(tailorRes.result.content[0].text).toContain("TypeScript");
 
     const ansRes = handleRpcRequest(
       {

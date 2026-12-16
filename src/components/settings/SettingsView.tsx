@@ -15,7 +15,9 @@ import { profileToMarkdown } from "@/lib/markdown";
 import { staggerContainer, staggerItem } from "@/lib/motion";
 import { createEmptyProfile } from "@/lib/parser";
 import { createSampleProfile } from "@/lib/sample-data";
+import { AppUpdaterCard } from "@/components/settings/AppUpdaterCard";
 import { McpConnectCard } from "@/components/settings/McpConnectCard";
+import { SaweriaDonateCard } from "@/components/settings/SaweriaDonateCard";
 import { Badge, Button, Card } from "@/components/ui/primitives";
 
 interface SettingsViewProps {
@@ -54,6 +56,16 @@ export function SettingsView({
       >
         Pengaturan
       </motion.h1>
+
+      {/* Auto-Update Aplikasi */}
+      <motion.div variants={staggerItem}>
+        <AppUpdaterCard onNotify={onNotify} />
+      </motion.div>
+
+      {/* Donasi Saweria & Lisensi MIT */}
+      <motion.div variants={staggerItem}>
+        <SaweriaDonateCard onNotify={onNotify} />
+      </motion.div>
 
       {/* Koneksi MCP ke AI Lain (Antigravity, Gemini, Claude, Cursor) */}
       <motion.div variants={staggerItem}>

@@ -1,0 +1,675 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  ArrowDownAZ,
+  ArrowUpDown,
+  Banknote,
+  Briefcase,
+  Building2,
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  ExternalLink,
+  MapPin,
+  Search,
+  Sparkles,
+  Target,
+  X,
+} from "lucide-react";
+import type { JobListing, JobSortMode } from "@/types";
+import {
+  fetchJobDetailText,
+  JOB_FIELD_PRESETS,
+  JOB_PORTAL_FILTERS,
+  JOB_SORT_OPTIONS,
+  JOB_TYPE_FILTERS,
+  JOBS_PER_PAGE,
+  openExternalJobUrl,
+  searchJobsRealtime,
+  sortJobListings,
+} from "@/lib/job-search";
+import {
+  CARD_HOVER,
+  CARD_TAP,
+  FADE_TRANSITION,
+  MODAL_TRANSITION,
+  popItemVariants,
+  SNAPPY_SPRING,
+} from "@/lib/motion";
+import { PastelBlobEmpty } from "@/components/ui/PastelBlob";
+import { Badge, Button, Card, Input } from "@/components/ui/primitives";
+import { ShelfSkeletonGrid } from "@/components/ui/Skeleton";
+
+interface JobsViewProps {
+  onApplyToEditor: (job: {
+    company: string;
+    role: string;
+    jdText: string;
+  }) => void;
+  onNotify: (msg: string) => void;
+}
+
+const SHELF_TINTS = [
+  "bg-[#EEF0FF]",
+  "bg-[#CFF1E3]/60",
+  "bg-[#FFE0CF]/60",
+  "bg-[#FFD9E6]/60",
+];
+
+export function JobsView({ onApplyToEditor, onNotify }: JobsViewProps) {
+  const [query, setQuery] = useState("Software Engineer AI");
+  const [location, setLocation] = useState("Indonesia");
+  const [jobType, setJobType] = useState("all");
+  const [portal, setPortal] = useState("all");
+  const [sortMode, setSortMode] = useState<JobSortMode>("linkedin_first");
+  const [sortOpen, setSortOpen] = useState(false);
+  const sortMenuRef = useRef<HTMLDivElement>(null);
+  const [loading, setLoading] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [jobs, setJobs] = useState<JobListing[]>([]);
+  const [warnings, setWarnings] = useState<string[]>([]);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [remotePage, setRemotePage] = useState(1);
+  const [hasMoreRemote, setHasMoreRemote] = useState(true);
+  const [activeJob, setActiveJob] = useState<JobListing | null>(null);
+  const [detailText, setDetailText] = useState("");
+  const [loadingDetail, setLoadingDetail] = useState(false);
+
+  const sortedJobs = useMemo(
+    () => sortJobListings(jobs, sortMode),
+    [jobs, sortMode]
+  );
+
+  useEffect(() => {
+    if (!sortOpen) return;
+    const handlePointerDown = (event: MouseEvent) => {
+      if (
+        sortMenuRef.current &&
+        !sortMenuRef.current.contains(event.target as Node)
+      ) {
+        setSortOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setSortOpen(false);
+    };
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [sortOpen]);
+
+  const activeSortLabel =
+    JOB_SORT_OPTIONS.find((opt) => opt.id === sortMode)?.label ??
+    "Prioritas LinkedIn";
+
+  const renderSortIcon = (id: JobSortMode, active: boolean) => {
+    const cls = `h-3.5 w-3.5 shrink-0 ${active ? "text-[#4C5BD4]" : "text-[#6B7089]"}`;
+    switch (id) {
+      case "newest":
+        return <Clock className={cls} strokeWidth={1.75} />;
+      case "salary_desc":
+        return <Banknote className={cls} strokeWidth={1.75} />;
+      case "company_az":
+        return <ArrowDownAZ className={cls} strokeWidth={1.75} />;
+      default:
+        return <Sparkles className={cls} strokeWidth={1.75} />;
+    }
+  };
+
+  const totalPages = Math.max(1, Math.ceil(sortedJobs.length / JOBS_PER_PAGE));
+  const pagedJobs = useMemo(() => {
+    const start = (currentPage - 1) * JOBS_PER_PAGE;
+    return sortedJobs.slice(start, start + JOBS_PER_PAGE);
+  }, [sortedJobs, currentPage]);
+
+  const handleSearch = async (customQuery?: string) => {
+    const q = (customQuery ?? query).trim();
+    if (!q) {
+      onNotify("Masukkan kata kunci pencarian.");
+      return;
+    }
+    setLoading(true);
+    setJobs([]);
+    setWarnings([]);
+    setCurrentPage(1);
+    setRemotePage(1);
+    try {
+      const res = await searchJobsRealtime({
+        query: q,
+        location: location.trim() || "Indonesia",
+        jobType,
+        portals: [portal],
+        page: 1,
+      });
+      setJobs(res.jobs);
+      setWarnings(res.warnings);
+      setHasMoreRemote(res.hasMore ?? res.jobs.length >= 10);
+      setActiveJob(null);
+      setDetailText("");
+      onNotify(`Ditemukan ${res.jobs.length} lowongan.`);
+    } catch (err) {
+      onNotify(
+        `Gagal mencari: ${err instanceof Error ? err.message : String(err)}`
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleNextPage = async () => {
+    if (currentPage < totalPages) {
+      setCurrentPage((p) => p + 1);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    if (!hasMoreRemote || loadingMore) return;
+
+    const nextRemote = remotePage + 1;
+    setLoadingMore(true);
+    try {
+      const res = await searchJobsRealtime({
+        query: query.trim(),
+        location: location.trim() || "Indonesia",
+        jobType,
+        portals: [portal],
+        page: nextRemote,
+      });
+      const existing = new Set(jobs.map((j) => j.url));
+      const fresh = res.jobs.filter((j) => !existing.has(j.url));
+      if (fresh.length === 0) {
+        setHasMoreRemote(false);
+        onNotify("Tidak ada lowongan tambahan.");
+      } else {
+        setJobs((prev) => [...prev, ...fresh]);
+        setRemotePage(nextRemote);
+        setCurrentPage((p) => p + 1);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        onNotify(`+${fresh.length} lowongan baru dimuat.`);
+      }
+    } catch (err) {
+      onNotify(
+        `Gagal memuat halaman berikutnya: ${err instanceof Error ? err.message : String(err)}`
+      );
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+
+  const handleOpenJobModal = async (job: JobListing) => {
+    setActiveJob(job);
+    setDetailText(job.snippet);
+    setLoadingDetail(true);
+    try {
+      const full = await fetchJobDetailText(job.url, job.source);
+      setDetailText(full);
+    } catch {
+      // tetap tampilkan snippet jika portal butuh login
+    } finally {
+      setLoadingDetail(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <h1 className="text-[28px] font-semibold tracking-tight text-[#23263A]">
+            Lowongan
+          </h1>
+          <Badge tone="lavender">IT · AI · Mekatronika</Badge>
+          {jobs.length > 0 && <Badge tone="mint">{jobs.length} hasil</Badge>}
+        </div>
+
+        {/* Custom Animated Sort Dropdown */}
+        <div ref={sortMenuRef} className="relative">
+          <motion.button
+            type="button"
+            aria-label="Urutkan lowongan"
+            aria-haspopup="listbox"
+            aria-expanded={sortOpen}
+            whileHover={{ scale: 1.01 }}
+            whileTap={{ scale: 0.98 }}
+            transition={SNAPPY_SPRING}
+            onClick={() => setSortOpen((prev) => !prev)}
+            className={`inline-flex h-10 items-center gap-2.5 rounded-[12px] border bg-white px-3.5 text-xs font-medium text-[#23263A] shadow-[var(--shadow-control)] transition-colors cursor-pointer ${
+              sortOpen
+                ? "border-[#AAB6FF] ring-3 ring-[#BFC8FF]/45"
+                : "border-[#E7E8F0] hover:border-[#C9D0F0]"
+            }`}
+          >
+            <span className="flex h-6 w-6 items-center justify-center rounded-[8px] bg-[#EEF0FF] text-[#4C5BD4]">
+              <ArrowUpDown className="h-3.5 w-3.5" strokeWidth={1.75} />
+            </span>
+            <span className="text-[#6B7089]">Urutkan:</span>
+            <span className="font-semibold text-[#23263A]">
+              {activeSortLabel}
+            </span>
+            <motion.span
+              animate={{ rotate: sortOpen ? 180 : 0 }}
+              transition={SNAPPY_SPRING}
+              className="ml-0.5 text-[#6B7089]"
+            >
+              <ChevronDown className="h-4 w-4" strokeWidth={1.75} />
+            </motion.span>
+          </motion.button>
+
+          <AnimatePresence>
+            {sortOpen && (
+              <motion.div
+                role="listbox"
+                aria-label="Pilihan urutan lowongan"
+                initial={{ opacity: 0, y: -6, scale: 0.97 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -6, scale: 0.97 }}
+                transition={SNAPPY_SPRING}
+                className="absolute right-0 z-40 mt-2 w-56 origin-top-right rounded-[16px] border border-[#E7E8F0] bg-white p-1.5 shadow-[var(--shadow-float)]"
+              >
+                {JOB_SORT_OPTIONS.map((opt) => {
+                  const active = sortMode === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      role="option"
+                      aria-selected={active}
+                      onClick={() => {
+                        setSortMode(opt.id);
+                        setCurrentPage(1);
+                        setSortOpen(false);
+                      }}
+                      className={`flex w-full items-center justify-between gap-2.5 rounded-[10px] px-3 py-2 text-left text-xs transition-colors cursor-pointer ${
+                        active
+                          ? "bg-[#EEF0FF] font-semibold text-[#4C5BD4]"
+                          : "font-medium text-[#23263A] hover:bg-[#F2F3F9]"
+                      }`}
+                    >
+                      <span className="flex items-center gap-2.5">
+                        {renderSortIcon(opt.id, active)}
+                        <span>{opt.label}</span>
+                      </span>
+                      {active && (
+                        <Check
+                          className="h-3.5 w-3.5 shrink-0 text-[#4C5BD4]"
+                          strokeWidth={2.25}
+                        />
+                      )}
+                    </button>
+                  );
+                })}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      </div>
+
+      {/* Bar Pencarian + Preset Bidang */}
+      <Card className="p-5 space-y-4">
+        <div className="grid gap-3 md:grid-cols-12">
+          <div className="relative md:col-span-6">
+            <Search
+              className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-[#9398B0]"
+              strokeWidth={1.5}
+            />
+            <Input
+              className="pl-10"
+              placeholder="Cari posisi (AI Engineer, Mekatronika, Backend)..."
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") void handleSearch();
+              }}
+            />
+          </div>
+          <div className="relative md:col-span-4">
+            <MapPin
+              className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-[#9398B0]"
+              strokeWidth={1.5}
+            />
+            <Input
+              className="pl-10"
+              placeholder="Lokasi (Indonesia, Jakarta, Remote)"
+              value={location}
+              onChange={(e) => setLocation(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") void handleSearch();
+              }}
+            />
+          </div>
+          <div className="md:col-span-2">
+            <Button
+              className="w-full"
+              disabled={loading}
+              onClick={() => void handleSearch()}
+            >
+              <Search className="h-4 w-4" strokeWidth={1.5} />
+              {loading ? "Mencari..." : "Cari"}
+            </Button>
+          </div>
+        </div>
+
+        {/* Preset & Filter Pills */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {JOB_FIELD_PRESETS.map((p) => (
+              <Button
+                key={p.id}
+                size="sm"
+                variant="soft"
+                onClick={() => {
+                  setQuery(p.query);
+                  void handleSearch(p.query);
+                }}
+              >
+                <Sparkles className="h-3 w-3" strokeWidth={1.5} />
+                {p.label}
+              </Button>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex rounded-full border border-[#E7E8F0] bg-[#F7F7FB] p-0.5">
+              {JOB_TYPE_FILTERS.map((t) => {
+                const active = jobType === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setJobType(t.id)}
+                    className={`relative rounded-full px-3 py-1 text-xs font-medium cursor-pointer ${
+                      active ? "text-[#23263A]" : "text-[#6B7089]"
+                    }`}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="job-type-pill"
+                        transition={SNAPPY_SPRING}
+                        className="absolute inset-0 rounded-full bg-[#BFC8FF]"
+                      />
+                    )}
+                    <span className="relative z-10">{t.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex rounded-full border border-[#E7E8F0] bg-[#F7F7FB] p-0.5">
+              {JOB_PORTAL_FILTERS.map((p) => {
+                const active = portal === p.id;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => setPortal(p.id)}
+                    className={`relative rounded-full px-3 py-1 text-xs font-medium cursor-pointer ${
+                      active ? "text-[#4C5BD4]" : "text-[#6B7089]"
+                    }`}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="job-portal-pill"
+                        transition={SNAPPY_SPRING}
+                        className="absolute inset-0 rounded-full bg-white shadow-[var(--shadow-control)]"
+                      />
+                    )}
+                    <span className="relative z-10">{p.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        {warnings.length > 0 && (
+          <div className="rounded-[12px] bg-[#FFF1C2] px-3.5 py-2 text-xs text-[#7A5B00]">
+            {warnings.join(" · ")}
+          </div>
+        )}
+      </Card>
+
+      {/* Grid Rak Toko Online (30 per halaman) + Skeleton Shimmer saat loading */}
+      {loading ? (
+        <ShelfSkeletonGrid
+          count={8}
+          gridClass="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+        />
+      ) : pagedJobs.length === 0 ? (
+        <Card className="p-12 text-center space-y-3">
+          <PastelBlobEmpty variant="documents" />
+          <p className="text-sm font-semibold text-[#23263A]">
+            Mulai cari lowongan
+          </p>
+          <p className="text-xs text-[#6B7089]">
+            Prioritas LinkedIn + Portal ID (Dealls, Kalibrr, JobStreet) + Remote Global.
+          </p>
+        </Card>
+      ) : (
+        <>
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <AnimatePresence mode="popLayout">
+              {pagedJobs.map((job, idx) => {
+                const tint = SHELF_TINTS[idx % SHELF_TINTS.length];
+                const initial = (job.company.trim()[0] || "R").toUpperCase();
+                return (
+                  <motion.div
+                    key={job.id}
+                    layout
+                    variants={popItemVariants}
+                    initial="initial"
+                    animate="animate"
+                    exit="exit"
+                    whileHover={CARD_HOVER}
+                    whileTap={CARD_TAP}
+                    transition={SNAPPY_SPRING}
+                  >
+                    <Card
+                      onClick={() => void handleOpenJobModal(job)}
+                      className="group flex h-full flex-col overflow-hidden cursor-pointer transition-all hover:border-[#AAB6FF] hover:shadow-[var(--shadow-hover)]"
+                    >
+                      <div
+                        className={`flex items-center justify-between px-4 py-4 ${tint}`}
+                      >
+                        <div className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-white text-sm font-bold text-[#23263A] shadow-[var(--shadow-control)]">
+                          {initial}
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <Badge
+                            tone={
+                              job.source === "LinkedIn"
+                                ? "lavender"
+                                : "neutral"
+                            }
+                          >
+                            {job.source}
+                          </Badge>
+                          <Badge
+                            tone={job.jobType === "Magang" ? "peach" : "mint"}
+                          >
+                            {job.jobType}
+                          </Badge>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-1 flex-col justify-between p-4 space-y-3">
+                        <div className="space-y-1.5">
+                          <h3 className="line-clamp-2 text-sm font-semibold leading-snug text-[#23263A] group-hover:text-[#4C5BD4] transition-colors">
+                            {job.title}
+                          </h3>
+                          <p className="flex items-center gap-1.5 truncate text-xs text-[#6B7089]">
+                            <Building2
+                              className="h-3.5 w-3.5 shrink-0"
+                              strokeWidth={1.5}
+                            />
+                            <span className="truncate">{job.company}</span>
+                          </p>
+                          <p className="flex items-center gap-1.5 truncate text-xs text-[#6B7089]">
+                            <MapPin
+                              className="h-3.5 w-3.5 shrink-0"
+                              strokeWidth={1.5}
+                            />
+                            <span className="truncate">{job.location}</span>
+                          </p>
+                        </div>
+
+                        <div className="flex items-center justify-between border-t border-[#E7E8F0] pt-3 text-[11px] text-[#9398B0]">
+                          <span className="truncate max-w-[140px]">
+                            {job.salary || job.postedAt}
+                          </span>
+                          <span className="font-semibold text-[#4C5BD4] shrink-0">
+                            Lihat detail →
+                          </span>
+                        </div>
+                      </div>
+                    </Card>
+                  </motion.div>
+                );
+              })}
+            </AnimatePresence>
+          </div>
+
+          {/* Pagination Bar (30 per halaman + Next muat lebih banyak) */}
+          <Card className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
+            <span className="text-xs text-[#6B7089]">
+              Menampilkan{" "}
+              <strong className="text-[#23263A]">
+                {(currentPage - 1) * JOBS_PER_PAGE + 1}–
+                {Math.min(currentPage * JOBS_PER_PAGE, sortedJobs.length)}
+              </strong>{" "}
+              dari <strong className="text-[#23263A]">{sortedJobs.length}</strong>{" "}
+              lowongan · Halaman {currentPage}
+            </span>
+
+            <div className="flex items-center gap-2">
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={currentPage <= 1}
+                onClick={() => {
+                  setCurrentPage((p) => Math.max(1, p - 1));
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+              >
+                <ChevronLeft className="h-4 w-4" strokeWidth={1.5} />
+                Sebelumnya
+              </Button>
+              <Button
+                size="sm"
+                disabled={
+                  loadingMore || (currentPage >= totalPages && !hasMoreRemote)
+                }
+                onClick={() => void handleNextPage()}
+              >
+                {loadingMore ? "Memuat..." : "Berikutnya"}
+                <ChevronRight className="h-4 w-4" strokeWidth={1.5} />
+              </Button>
+            </div>
+          </Card>
+        </>
+      )}
+
+      {/* Popup Detail Lowongan */}
+      <AnimatePresence mode="wait">
+        {activeJob && (
+          <motion.div
+            key="job-detail-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={FADE_TRANSITION}
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setActiveJob(null);
+            }}
+            className="no-print fixed inset-0 z-50 flex items-center justify-center bg-[#23263A]/35 p-4 backdrop-blur-[2px]"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 8 }}
+              transition={MODAL_TRANSITION}
+              className="w-full max-w-2xl"
+            >
+              <Card className="flex max-h-[85vh] flex-col overflow-hidden shadow-[var(--shadow-float)]">
+                <div className="flex items-start justify-between gap-4 border-b border-[#E7E8F0] px-6 py-5">
+                  <div className="space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge tone="lavender">{activeJob.source}</Badge>
+                      <Badge
+                        tone={activeJob.jobType === "Magang" ? "peach" : "mint"}
+                      >
+                        {activeJob.jobType}
+                      </Badge>
+                      {activeJob.salary && (
+                        <Badge tone="mint">{activeJob.salary}</Badge>
+                      )}
+                    </div>
+                    <h2 className="text-[20px] font-semibold text-[#23263A]">
+                      {activeJob.title}
+                    </h2>
+                    <p className="flex items-center gap-1.5 text-sm text-[#6B7089]">
+                      <Briefcase className="h-3.5 w-3.5" strokeWidth={1.5} />
+                      {activeJob.company} · {activeJob.location}
+                    </p>
+                  </div>
+
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    onClick={() => setActiveJob(null)}
+                    aria-label="Tutup"
+                  >
+                    <X className="h-4 w-4" strokeWidth={1.5} />
+                  </Button>
+                </div>
+
+                <div className="flex-1 overflow-y-auto px-6 py-5 whitespace-pre-wrap text-sm leading-relaxed text-[#23263A]">
+                  {loadingDetail
+                    ? "Memuat deskripsi lengkap..."
+                    : detailText || activeJob.snippet}
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E7E8F0] bg-[#FAFBFD] px-6 py-4">
+                  <Button
+                    variant="secondary"
+                    onClick={() => void openExternalJobUrl(activeJob.url)}
+                  >
+                    <ExternalLink className="h-4 w-4" strokeWidth={1.5} />
+                    Buka Link Asli
+                  </Button>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="ghost"
+                      onClick={() => setActiveJob(null)}
+                    >
+                      Tutup
+                    </Button>
+                    <Button
+                      onClick={() => {
+                        const target = activeJob;
+                        setActiveJob(null);
+                        onApplyToEditor({
+                          company: target.company,
+                          role: target.title,
+                          jdText: detailText || target.snippet,
+                        });
+                      }}
+                    >
+                      <Target className="h-4 w-4" strokeWidth={1.5} />
+                      Sesuaikan CV
+                    </Button>
+                  </div>
+                </div>
+              </Card>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}

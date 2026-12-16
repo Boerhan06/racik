@@ -5,61 +5,84 @@ import { nowIso } from "./utils";
 export function createSampleProfile(): MasterProfile {
   return {
     id: "master_default",
-    name: "Burhan Pratama",
+    name: "BURHAN ABDUR RAHMAN",
+    headline: "AI / Machine Learning & Full-Stack Engineering Undergraduate",
+    targetStatus: "Seeking Internship (2026)",
     contacts: [
-      "burhan.pratama@email.com",
+      "Purwakarta, Indonesia",
       "+62 812-3456-7890",
-      "Jakarta, Indonesia",
-      "linkedin.com/in/burhanpratama",
-      "github.com/burhanpratama",
+      "burhanadu@gmail.com",
+      "linkedin.com/in/burhan-ar",
+      "github.com/Boerhan06",
     ],
     sections: {
       Ringkasan: [
         createEntry("", [
-          "Software Engineer dengan pengalaman 3+ tahun membangun aplikasi web dan desktop menggunakan TypeScript, React, Node.js, dan SQLite. Terbiasa merancang arsitektur yang rapi, teruji, dan berfokus pada kecepatan pengguna.",
-        ]),
-      ],
-      Pengalaman: [
-        createEntry("Frontend Engineer — PT Nusantara Digital | 2024 – Sekarang", [
-          "Membangun ulang dashboard analitik internal menggunakan React, TypeScript, dan Tailwind CSS sehingga waktu muat halaman turun 42%.",
-          "Merancang komponen UI reusable bersama tim desain untuk mempercepat pengiriman fitur lintas 4 squad produk.",
-          "Mengintegrasikan REST API dan mekanisme caching lokal agar halaman laporan tetap responsif pada koneksi lambat.",
-          "Menulis unit test otomatis menggunakan Vitest untuk alur checkout dan validasi formulir kritikal.",
-        ]),
-        createEntry("Fullstack Developer — Studio Karya Mandiri | 2022 – 2024", [
-          "Mengembangkan aplikasi manajemen inventori berbasis Node.js, PostgreSQL, dan React untuk 15 cabang ritel.",
-          "Mengoptimalkan query SQL laporan bulanan dari 12 detik menjadi di bawah 800 ms melalui indexing dan agregasi.",
-          "Menyusun pipeline CI/CD di GitHub Actions untuk pengecekan tipe TypeScript dan deployment otomatis.",
-        ]),
-      ],
-      Proyek: [
-        createEntry("Racik — Aplikasi Desktop Peracik CV Offline (Tauri 2, React, SQLite)", [
-          "Membangun aplikasi desktop ringan berbasis Tauri 2 dan Rust dengan penyimpanan SQLite lokal 100% offline.",
-          "Mengimplementasikan ekstraktor multi-dokumen (.docx, .pdf, .md) dengan deduplikasi otomatis dan ekspor DOCX/PDF ramah ATS.",
-          "Merancang mesin ranking kata kunci deterministik untuk menyesuaikan CV terhadap Job Description tanpa halusinasi.",
-        ]),
-        createEntry("KasirKilat — Sistem POS Offline-First (TypeScript, IndexedDB, PWA)", [
-          "Membangun aplikasi kasir offline-first yang menyinkronkan transaksi ke server begitu koneksi internet kembali tersedia.",
-          "Menerapkan cetak struk termal dan laporan penjualan harian ekspor CSV.",
+          "Mechatronics and Artificial Intelligence undergraduate at Universitas Pendidikan Indonesia (Expected Graduation: 2028) experienced in building production web apps, deterministic software, and edge-AI pipelines with Python, React, TypeScript, and ESP32-S3. Seeking an AI/ML or Software Engineering Internship.",
         ]),
       ],
       Pendidikan: [
-        createEntry("S1 Teknik Informatika — Universitas Negeri Jakarta | 2018 – 2022", [
-          "IPK 3.74 / 4.00 — Fokus Rekayasa Perangkat Lunak dan Basis Data.",
-        ]),
+        createEntry(
+          "Universitas Pendidikan Indonesia, Purwakarta Campus — B.Sc. Mechatronics & AI | Aug 2024 – Present",
+          [
+            "Awarded Best Project App in Advanced Programming (Semester 3) and appointed Calculus Teaching Assistant for undergraduate cohorts.",
+          ]
+        ),
+      ],
+      Pengalaman: [
+        createEntry(
+          "Web Developer (Remote) — Logos Creative Agency, Jakarta | May 2026 – Oct 2026",
+          [
+            "Architected and deployed responsive client websites using React, TypeScript, and Technical SEO best practices, achieving Google Search Console indexing within 14 days.",
+            "Designed 25+ brand-consistent Instagram posts and edited 15 Reels in Figma, Illustrator, and Premiere Pro, accelerating campaign turnaround by 30%.",
+          ]
+        ),
+        createEntry(
+          "Calculus Teaching Assistant — Universitas Pendidikan Indonesia | Sep 2025 – Jan 2026",
+          [
+            "Guided undergraduate students through weekly Calculus tutorials and graded assignments, improving exam readiness across 2 classes.",
+          ]
+        ),
+      ],
+      Proyek: [
+        createEntry(
+          "VibraCheck — CNC Bearing Fault Classification (Python, Scikit-learn, FFT) | 2026",
+          [
+            "Engineered an FFT vibration feature-extraction and classification pipeline in Python and Scikit-learn, achieving 94% test accuracy with <15 ms inference latency.",
+          ]
+        ),
+        createEntry(
+          "Racik — Offline ATS CV & Job Tailoring Desktop App (Tauri 2, React, Rust, SQLite) | 2026",
+          [
+            "Built a 100% offline desktop application using Tauri 2, Rust, React, and SQLite with deterministic keyword ranking and ATS self-test gate covering 16 automated unit tests.",
+          ]
+        ),
+      ],
+      Organisasi: [
+        createEntry(
+          "President — Lembaga Dakwah Kampus (LDK) UPI Purwakarta | 2024 – Present",
+          [
+            "Led Kampung Ramadhan community outreach program with cross-division committees, serving ~2,000 beneficiaries across Purwakarta.",
+            "Directed Kuliah Kerja Dakwah (KKD) 5-day community service program coordinating logistics, partnerships, and volunteer operations.",
+          ]
+        ),
       ],
       Skill: [
         createEntry("", [
-          "Bahasa: TypeScript, JavaScript, SQL, Rust (dasar), Python",
-          "Frontend: React, Tailwind CSS, Vite, HTML/CSS, Accessibility",
-          "Backend & Desktop: Node.js, Tauri 2, PostgreSQL, SQLite, REST API",
-          "Tools: Git, GitHub Actions, Vitest, Docker, Figma",
+          "Languages: Python, TypeScript, JavaScript, Java, PHP, C++, SQL",
+          "AI & Data: Scikit-learn, PyTorch, OpenCV, Pandas, NumPy, FFT, TinyML (ESP32-S3)",
+          "Web & Desktop: React, Tailwind CSS, Laravel, Tauri 2, REST API, PostgreSQL, SQLite",
+          "Tools: Git, GitHub Actions, Docker, Linux, Figma, Google Search Console",
+        ]),
+      ],
+      Sertifikasi: [
+        createEntry("", [
+          "Programming Hub — Python, Java Advanced, PHP, Linux, Ethical Hacking (2026)",
         ]),
       ],
       Bahasa: [
         createEntry("", [
-          "Bahasa Indonesia (Aktif / Penutur Asli)",
-          "Bahasa Inggris (Profesional — baca dokumentasi & komunikasi teknis)",
+          "Indonesian (Native) · English (Professional Working Proficiency)",
         ]),
       ],
     },

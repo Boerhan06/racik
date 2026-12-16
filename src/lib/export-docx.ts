@@ -4,10 +4,12 @@ import {
   Document,
   Packer,
   Paragraph,
+  TabStopType,
   TextRun,
   convertMillimetersToTwip,
 } from "docx";
-import type { CvFontId, MasterProfile, TemplateId } from "@/types";
+import type { CvFontId, CvLanguage, MasterProfile, TemplateId } from "@/types";
+import { getLocalizedSectionTitle } from "./ats-audit";
 import { orderedSectionNames } from "./parser";
 import { getFontOption } from "./templates";
 
@@ -15,6 +17,7 @@ export interface DocxExportOptions {
   templateId?: TemplateId;
   accentHex?: string;
   fontId?: CvFontId;
+  language?: CvLanguage;
 }
 
 export async function generateDocxBytes(
@@ -27,14 +30,16 @@ export async function generateDocxBytes(
       : templateOrOptions;
 
   const templateId: TemplateId = opts.templateId ?? "classic";
+  const language: CvLanguage = opts.language ?? "en";
   const accentColor = (opts.accentHex ?? "#4C5BD4").replace("#", "");
   const isCentered = templateId === "classic" || templateId === "academic";
+  const isAcademic = templateId === "academic";
   const isCompact = templateId === "compact";
   const isMinimal = templateId === "minimal";
-  const fontFamily =
-    templateId === "academic"
-      ? "Georgia"
-      : getFontOption(opts.fontId).docxFont;
+  const fontFamily = isAcademic
+    ? "Georgia"
+    : getFontOption(opts.fontId).docxFont;
+  const rightTabPos = convertMillimetersToTwip(isCompact ? 178 : 170);
 
   const headingColor = "23263A";
   const bodySize = isCompact ? 19 : 20;
@@ -107,7 +112,7 @@ export async function generateDocxBytes(
             },
         children: [
           new TextRun({
-            text: sec.toUpperCase(),
+            text: getLocalizedSectionTitle(sec, language).toUpperCase(),
             bold: true,
             size: isCompact ? 20 : 22,
             font: fontFamily,
@@ -119,21 +124,50 @@ export async function generateDocxBytes(
 
     for (const entry of entries) {
       if (entry.title) {
-        children.push(
-          new Paragraph({
-            spacing: { before: isCompact ? 60 : 90, after: 30 },
-            keepNext: true,
-            children: [
-              new TextRun({
-                text: entry.title,
-                bold: true,
-                size: bodySize + 1,
-                font: fontFamily,
-                color: headingColor,
-              }),
-            ],
-          })
-        );
+        const pipeIdx = entry.title.lastIndexOf("|");
+        if (isAcademic && pipeIdx > 0) {
+          const leftPart = entry.title.slice(0, pipeIdx).trim();
+          const rightPart = entry.title.slice(pipeIdx + 1).trim();
+          children.push(
+            new Paragraph({
+              spacing: { before: 80, after: 25 },
+              keepNext: true,
+              tabStops: [{ type: TabStopType.RIGHT, position: rightTabPos }],
+              children: [
+                new TextRun({
+                  text: leftPart,
+                  bold: true,
+                  size: bodySize + 1,
+                  font: fontFamily,
+                  color: "000000",
+                }),
+                new TextRun({
+                  text: `\t${rightPart}`,
+                  italics: true,
+                  size: bodySize,
+                  font: fontFamily,
+                  color: "222222",
+                }),
+              ],
+            })
+          );
+        } else {
+          children.push(
+            new Paragraph({
+              spacing: { before: isCompact ? 60 : 90, after: 30 },
+              keepNext: true,
+              children: [
+                new TextRun({
+                  text: entry.title,
+                  bold: true,
+                  size: bodySize + 1,
+                  font: fontFamily,
+                  color: headingColor,
+                }),
+              ],
+            })
+          );
+        }
       }
 
       if (sec === "Ringkasan") {

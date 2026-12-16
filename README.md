@@ -14,6 +14,8 @@
     <img src="https://img.shields.io/badge/Framer_Motion-12-0055FF?style=flat-square&logo=framer&logoColor=white" alt="Framer Motion" />
     <img src="https://img.shields.io/badge/SQLite-Lokal-003B57?style=flat-square&logo=sqlite&logoColor=white" alt="SQLite" />
     <img src="https://img.shields.io/badge/MCP-JSON--RPC_2.0-4C5BD4?style=flat-square" alt="MCP Server" />
+    <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-1F6B50?style=flat-square" alt="MIT License" /></a>
+    <a href="https://saweria.co/Boerhan06"><img src="https://img.shields.io/badge/Donasi-Saweria-FAAD14?style=flat-square&logo=buymeacoffee&logoColor=black" alt="Donasi via Saweria" /></a>
   </p>
 </div>
 
@@ -222,3 +224,17 @@ npm run mcp
 - [ ] Dukungan OCR offline untuk membaca PDF hasil scan/gambar
 - [ ] Multi-profile (misalnya profil terpisah untuk Frontend vs Data Engineering)
 - [ ] Ekstensi browser untuk menangkap teks JD langsung dari portal lowongan
+
+---
+
+## Dukung Pengembangan (Saweria)
+
+Racik dibuat **100% gratis, offline, dan open-source** tanpa iklan maupun langganan. Jika Racik membantumu merapikan CV dan melamar kerja lebih cepat, kamu bisa mendukung pengembangannya lewat Saweria:
+
+[![Traktir via Saweria](https://img.shields.io/badge/Traktir_Kopi_via_Saweria-FAAD14?style=for-the-badge&logo=buymeacoffee&logoColor=black)](https://saweria.co/Boerhan06)
+
+---
+
+## Lisensi
+
+Proyek ini dirilis di bawah lisensi **[MIT License](./LICENSE)** — bebas digunakan, dimodifikasi, dan dibagikan dengan tetap menyertakan atribusi lisensi.

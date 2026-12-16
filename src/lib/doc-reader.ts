@@ -2,6 +2,7 @@ import JSZip from "jszip";
 import type { ExtractionResult, MasterProfile } from "@/types";
 import { BULLET_RE, detectSection, parseLines } from "./parser";
 import { mergeProfiles } from "./merger";
+import { normalizeExtractedText } from "./sanitizer";
 
 export interface RawDocumentInput {
   name: string;
@@ -61,7 +62,7 @@ export async function readDocxLines(
       const full = textParts.join("");
       const splitLines = full.split("\n");
       splitLines.forEach((rawPart, idx) => {
-        const part = rawPart.replace(/\s+/g, " ").trim();
+        const part = normalizeExtractedText(rawPart);
         if (!part) return;
         if (isList && idx === 0 && !BULLET_RE.test(part)) {
           lines.push(`• ${part}`);
@@ -115,28 +116,49 @@ export async function readPdfLines(
     const page = await pdf.getPage(pageNum);
     const content = await page.getTextContent();
 
-    // Kelompokkan item teks berdasarkan koordinat Y (baris)
-    const rowMap = new Map<number, Array<{ x: number; str: string }>>();
+    // Kelompokkan item teks berdasarkan koordinat Y (baris) dengan lebar & ukuran font
+    const rowMap = new Map<
+      number,
+      Array<{ x: number; width: number; fontSize: number; str: string }>
+    >();
     for (const item of content.items) {
       if (!("str" in item)) continue;
-      const str = item.str.trim();
-      if (!str) continue;
+      if (!item.str) continue;
       const transform = item.transform as number[];
+      const fontSize = Math.abs(transform[0] ?? 10) || 10;
       const x = transform[4] ?? 0;
       const y = Math.round((transform[5] ?? 0) / 3) * 3;
+      const width =
+        typeof item.width === "number"
+          ? item.width
+          : item.str.length * fontSize * 0.5;
       const row = rowMap.get(y) ?? [];
-      row.push({ x, str });
+      row.push({ x, width, fontSize, str: item.str });
       rowMap.set(y, row);
     }
 
     const sortedYs = [...rowMap.keys()].sort((a, b) => b - a);
     for (const y of sortedYs) {
       const items = rowMap.get(y)!.sort((a, b) => a.x - b.x);
-      const line = items
-        .map((it) => it.str)
-        .join(" ")
-        .replace(/\s+/g, " ")
-        .trim();
+      let lineBuf = "";
+      let prevEnd = 0;
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i];
+        if (i > 0) {
+          const gap = it.x - prevEnd;
+          // Sisipkan spasi HANYA jika jarak horizontal lebih besar dari kerning huruf
+          if (
+            gap > it.fontSize * 0.22 &&
+            !lineBuf.endsWith(" ") &&
+            !it.str.startsWith(" ")
+          ) {
+            lineBuf += " ";
+          }
+        }
+        lineBuf += it.str;
+        prevEnd = it.x + it.width;
+      }
+      const line = normalizeExtractedText(lineBuf);
       if (line) rawLines.push(line);
     }
   }

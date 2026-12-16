@@ -1,4 +1,5 @@
 import type { BulletItem, MasterProfile, ProfileEntry } from "@/types";
+import { normalizeContactItem, normalizeExtractedText } from "./sanitizer";
 import { createId, nowIso } from "./utils";
 
 export const SECTION_KEYS: Record<string, string[]> = {
@@ -215,10 +216,12 @@ export function createEntry(title = "", bullets: string[] = []): ProfileEntry {
 }
 
 function addUniqueText(list: string[], item: string): void {
-  const n = norm(item);
+  const cleaned = normalizeContactItem(item);
+  if (!cleaned) return;
+  const n = norm(cleaned);
   if (!n) return;
   if (!list.some((x) => norm(x) === n)) {
-    list.push(item);
+    list.push(cleaned);
   }
 }
 
@@ -280,7 +283,7 @@ export function parseLines(lines: string[]): MasterProfile {
   let cur: ProfileEntry | null = null;
 
   for (const rawLine of lines) {
-    const line = rawLine.trim();
+    const line = normalizeExtractedText(rawLine);
     if (!line) continue;
 
     const detected = detectSection(line);

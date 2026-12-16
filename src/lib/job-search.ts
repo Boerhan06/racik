@@ -1,0 +1,357 @@
+import type { JobListing, JobSearchResponse, JobSortMode } from "@/types";
+import { isTauriRuntime } from "@/db/repository";
+
+export const JOBS_PER_PAGE = 30;
+
+export const JOB_FIELD_PRESETS = [
+  { id: "it", label: "Software & IT", query: "Software Engineer Frontend Backend" },
+  { id: "ai", label: "AI & ML", query: "AI Engineer Machine Learning" },
+  { id: "mekatronika", label: "Mekatronika & IoT", query: "Mechatronics Robotics Embedded" },
+  { id: "data", label: "Data & Cloud", query: "Data Engineer DevOps Cloud" },
+] as const;
+
+export const JOB_PORTAL_FILTERS = [
+  { id: "all", label: "Semua" },
+  { id: "linkedin", label: "LinkedIn" },
+  { id: "indonesia", label: "Portal ID" },
+  { id: "remote", label: "Remote Global" },
+] as const;
+
+export const JOB_TYPE_FILTERS = [
+  { id: "all", label: "Semua" },
+  { id: "fulltime", label: "Kerja" },
+  { id: "intern", label: "Magang" },
+] as const;
+
+export const JOB_SORT_OPTIONS: Array<{ id: JobSortMode; label: string }> = [
+  { id: "linkedin_first", label: "Prioritas LinkedIn" },
+  { id: "newest", label: "Terbaru" },
+  { id: "salary_desc", label: "Gaji Terbesar" },
+  { id: "company_az", label: "Perusahaan A–Z" },
+];
+
+const SOURCE_PRIORITY: Record<string, number> = {
+  LinkedIn: 1,
+  JobStreet: 2,
+  Kalibrr: 3,
+  Glints: 4,
+  Dealls: 5,
+  "Loker.id": 6,
+  Himalayas: 7,
+  Remotive: 8,
+  Jobicy: 9,
+  "Working Nomads": 10,
+  RemoteOK: 11,
+};
+
+export function sortJobListings(
+  jobs: JobListing[],
+  mode: JobSortMode
+): JobListing[] {
+  const copy = [...jobs];
+  if (mode === "newest") {
+    return copy.sort((a, b) => (b.postedTs ?? 0) - (a.postedTs ?? 0));
+  }
+  if (mode === "salary_desc") {
+    return copy.sort((a, b) => {
+      const diff = (b.salaryMax ?? 0) - (a.salaryMax ?? 0);
+      if (diff !== 0) return diff;
+      return (b.postedTs ?? 0) - (a.postedTs ?? 0);
+    });
+  }
+  if (mode === "company_az") {
+    return copy.sort((a, b) => a.company.localeCompare(b.company));
+  }
+  // Default: Prioritas LinkedIn -> Portal ID -> Remote Global, lalu terbaru
+  return copy.sort((a, b) => {
+    const pa = SOURCE_PRIORITY[a.source] ?? 99;
+    const pb = SOURCE_PRIORITY[b.source] ?? 99;
+    if (pa !== pb) return pa - pb;
+    return (b.postedTs ?? 0) - (a.postedTs ?? 0);
+  });
+}
+
+function isRestrictedLocation(locRaw: string, targetLocation: string): boolean {
+  const targetLoc = targetLocation.trim().toLowerCase();
+  if (!targetLoc || targetLoc.includes("us") || targetLoc.includes("global")) {
+    return false;
+  }
+  const locLower = locRaw.toLowerCase();
+  const restricted = [
+    "us only",
+    "usa only",
+    "united states",
+    "uk only",
+    "canada only",
+    "europe only",
+    "eu only",
+    "north america",
+    "latam",
+    "emea",
+  ];
+  return restricted.some((r) => locLower.includes(r));
+}
+
+function cleanSnippet(html: string): string {
+  return html
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 260);
+}
+
+function toTimestamp(dateStr?: string): number {
+  if (!dateStr) return Math.floor(Date.now() / 1000) - 86400;
+  const parsed = Date.parse(dateStr);
+  return Number.isNaN(parsed)
+    ? Math.floor(Date.now() / 1000) - 86400
+    : Math.floor(parsed / 1000);
+}
+
+function expandQueryTerms(query: string): string[] {
+  const base = query
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((w) => w.length >= 2);
+  const out = new Set<string>(base);
+  for (const t of base) {
+    if (t === "ai") {
+      ["artificial", "intelligence", "machine", "learning", "llm", "nlp", "ml", "vision", "pytorch", "tensorflow"].forEach((s) => out.add(s));
+    } else if (t === "meka" || t === "mekatronika" || t === "mechatronics") {
+      ["mekatronika", "mechatronics", "robotics", "robotika", "embedded", "iot", "automation", "plc", "firmware", "hardware"].forEach((s) => out.add(s));
+    } else if (t === "admin" || t === "administrasi") {
+      ["admin", "administrator", "administrasi", "administration", "operations", "assistant", "coordinator", "office", "clerk"].forEach((s) => out.add(s));
+    } else if (t === "data") {
+      ["data", "analytics", "analyst", "scientist", "sql", "etl", "bigquery", "tableau"].forEach((s) => out.add(s));
+    }
+  }
+  return Array.from(out);
+}
+
+function matchesQueryStrict(haystack: string, query: string): boolean {
+  const terms = expandQueryTerms(query);
+  if (terms.length === 0) return true;
+  const words = haystack
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+  return terms.some((term) =>
+    term.length <= 3
+      ? words.some((w) => w === term)
+      : words.some((w) => w.startsWith(term))
+  );
+}
+
+function expandApiQuery(query: string): string {
+  const q = query.trim().toLowerCase();
+  if (q === "meka" || q === "mekatronika") return "mechatronics";
+  if (q === "ai") return "AI Machine Learning";
+  return query.trim();
+}
+
+export async function searchJobsRealtime(params: {
+  query: string;
+  location: string;
+  jobType: string;
+  portals: string[];
+  page?: number;
+}): Promise<JobSearchResponse> {
+  const page = params.page ?? 1;
+
+  if (isTauriRuntime()) {
+    const { invoke } = await import("@tauri-apps/api/core");
+    return invoke<JobSearchResponse>("search_jobs", {
+      query: params.query,
+      location: params.location,
+      jobType: params.jobType,
+      portals: params.portals,
+      page,
+    });
+  }
+
+  // Fallback Browser Dev: agregasi paralel dari public JSON APIs (Remotive, Himalayas, Jobicy, RemoteOK)
+  const warnings = [
+    "Prioritas LinkedIn & Portal ID (Dealls, Kalibrr, JobStreet) aktif penuh di aplikasi desktop Tauri (.exe).",
+  ];
+  const apiQ = expandApiQuery(params.query);
+  const firstTerm =
+    apiQ
+      .toLowerCase()
+      .split(/\s+/)
+      .find((t) => t.length >= 2) || "engineer";
+
+  const results = await Promise.allSettled([
+    // 1. Remotive
+    fetch(
+      `https://remotive.com/api/remote-jobs?search=${encodeURIComponent(apiQ)}&limit=30`
+    ).then((r) => (r.ok ? r.json() : null)),
+    // 2. Himalayas
+    fetch(
+      `https://himalayas.app/jobs/api?limit=40&offset=${(page - 1) * 40}`
+    ).then((r) => (r.ok ? r.json() : null)),
+    // 3. Jobicy
+    fetch(
+      `https://jobicy.com/api/v2/remote-jobs?count=30&tag=${encodeURIComponent(firstTerm)}`
+    ).then((r) => (r.ok ? r.json() : null)),
+    // 4. RemoteOK
+    page === 1
+      ? fetch("https://remoteok.com/api").then((r) => (r.ok ? r.json() : null))
+      : Promise.resolve(null),
+  ]);
+
+  const jobs: JobListing[] = [];
+  const seenUrls = new Set<string>();
+
+  const pushUnique = (job: JobListing) => {
+    if (!job.url || seenUrls.has(job.url)) return;
+    if (isRestrictedLocation(job.location, params.location)) return;
+    if (params.jobType === "intern" && job.jobType !== "Magang") return;
+    seenUrls.add(job.url);
+    jobs.push(job);
+  };
+
+  // Parse Remotive
+  if (results[0].status === "fulfilled" && results[0].value?.jobs) {
+    for (const item of results[0].value.jobs as Array<Record<string, unknown>>) {
+      const title = String(item.title ?? "").trim();
+      if (!title) continue;
+      const cat = String(item.category ?? "");
+      const tags = Array.isArray(item.tags) ? item.tags.join(" ") : "";
+      if (!matchesQueryStrict(`${title} ${cat} ${tags}`, params.query)) continue;
+      const isIntern = title.toLowerCase().includes("intern");
+      const sal = String(item.salary ?? "").trim() || null;
+      const dateStr = String(item.publication_date ?? "").slice(0, 10);
+      pushUnique({
+        id: `rem_${String(item.id ?? jobs.length)}`,
+        title,
+        company: String(item.company_name ?? "Remote"),
+        location: String(item.candidate_required_location || "Worldwide"),
+        source: "Remotive",
+        jobType: isIntern ? "Magang" : "Remote",
+        postedAt: dateStr || "Terbaru",
+        postedTs: toTimestamp(dateStr),
+        url: String(item.url ?? ""),
+        snippet: cleanSnippet(String(item.description ?? "")),
+        salary: sal,
+        salaryMax: 0,
+      });
+    }
+  }
+
+  // Parse Himalayas
+  if (results[1].status === "fulfilled" && results[1].value?.jobs) {
+    for (const item of results[1].value.jobs as Array<Record<string, unknown>>) {
+      const title = String(item.title ?? "").trim();
+      if (!title) continue;
+      const company = String(item.companyName ?? "Remote");
+      const cats = Array.isArray(item.categories)
+        ? item.categories.join(" ")
+        : "";
+      const desc = cleanSnippet(String(item.description ?? ""));
+      if (!matchesQueryStrict(`${title} ${cats} ${company}`, params.query)) continue;
+      const isIntern = title.toLowerCase().includes("intern");
+      const minS = Number(item.minSalary ?? 0);
+      const maxS = Number(item.maxSalary ?? 0);
+      const locs = Array.isArray(item.locationRestrictions)
+        ? item.locationRestrictions.join(", ")
+        : "";
+      pushUnique({
+        id: `him_p${page}_${jobs.length}`,
+        title,
+        company,
+        location: locs || "Worldwide",
+        source: "Himalayas",
+        jobType: isIntern ? "Magang" : "Remote",
+        postedAt: "Terbaru",
+        postedTs: Number(item.pubDate ?? Math.floor(Date.now() / 1000)),
+        url: String(item.applicationLink ?? item.guid ?? ""),
+        snippet: desc,
+        salary: maxS > 0 ? `$${minS.toLocaleString()} - $${maxS.toLocaleString()}/yr` : null,
+        salaryMax: maxS,
+      });
+    }
+  }
+
+  // Parse Jobicy
+  if (results[2].status === "fulfilled" && results[2].value?.jobs) {
+    for (const item of results[2].value.jobs as Array<Record<string, unknown>>) {
+      const title = String(item.jobTitle ?? "").trim();
+      if (!title) continue;
+      const industry = Array.isArray(item.jobIndustry)
+        ? item.jobIndustry.join(" ")
+        : "";
+      const excerpt = cleanSnippet(String(item.jobExcerpt ?? ""));
+      if (!matchesQueryStrict(`${title} ${industry} ${excerpt}`, params.query)) continue;
+      const isIntern = title.toLowerCase().includes("intern");
+      const minS = Number(item.annualSalaryMin ?? 0);
+      const maxS = Number(item.annualSalaryMax ?? 0);
+      const dateStr = String(item.pubDate ?? "").slice(0, 10);
+      pushUnique({
+        id: `jby_${String(item.id ?? jobs.length)}`,
+        title,
+        company: String(item.companyName ?? "Remote"),
+        location: String(item.jobGeo || "Worldwide"),
+        source: "Jobicy",
+        jobType: isIntern ? "Magang" : "Remote",
+        postedAt: dateStr || "Terbaru",
+        postedTs: toTimestamp(dateStr),
+        url: String(item.url ?? ""),
+        snippet: cleanSnippet(String(item.jobExcerpt ?? "")),
+        salary: maxS > 0 ? `$${minS.toLocaleString()} - $${maxS.toLocaleString()}/yr` : null,
+        salaryMax: maxS,
+      });
+    }
+  }
+
+  // Parse RemoteOK
+  if (results[3].status === "fulfilled" && Array.isArray(results[3].value)) {
+    for (const item of (results[3].value as Array<Record<string, unknown>>).slice(1)) {
+      const title = String(item.position ?? "").trim();
+      if (!title) continue;
+      const company = String(item.company ?? "Remote");
+      const tags = Array.isArray(item.tags) ? item.tags.join(" ") : "";
+      if (!matchesQueryStrict(`${title} ${tags} ${company}`, params.query)) continue;
+      const isIntern = title.toLowerCase().includes("intern");
+      const minS = Number(item.salary_min ?? 0);
+      const maxS = Number(item.salary_max ?? 0);
+      const url = String(item.url ?? "");
+      const dateStr = String(item.date ?? "").slice(0, 10);
+      pushUnique({
+        id: `rok_${String(item.id ?? jobs.length)}`,
+        title,
+        company,
+        location: String(item.location || "Worldwide"),
+        source: "RemoteOK",
+        jobType: isIntern ? "Magang" : "Remote",
+        postedAt: dateStr || "Terbaru",
+        postedTs: Number(item.epoch ?? toTimestamp(dateStr)),
+        url: url.startsWith("http") ? url : `https://remoteok.com${url}`,
+        snippet: cleanSnippet(String(item.description ?? "")),
+        salary: maxS > 0 ? `$${minS.toLocaleString()} - $${maxS.toLocaleString()}/yr` : null,
+        salaryMax: maxS,
+      });
+    }
+  }
+
+  return { jobs, warnings, hasMore: jobs.length >= 10 };
+}
+
+export async function fetchJobDetailText(
+  url: string,
+  source: string
+): Promise<string> {
+  if (isTauriRuntime()) {
+    const { invoke } = await import("@tauri-apps/api/core");
+    return invoke<string>("fetch_job_detail", { url, source });
+  }
+  throw new Error("Detail penuh tersedia di aplikasi desktop Tauri.");
+}
+
+export async function openExternalJobUrl(url: string): Promise<void> {
+  if (isTauriRuntime()) {
+    const { invoke } = await import("@tauri-apps/api/core");
+    await invoke("open_external_url", { url });
+    return;
+  }
+  window.open(url, "_blank", "noopener,noreferrer");
+}

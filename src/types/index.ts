@@ -20,10 +20,13 @@ export type TemplateId =
 
 export type CvFontId = "jakarta" | "inter" | "serif" | "calibri";
 
+export type CvLanguage = "en" | "id";
+
 export interface CvStyleConfig {
   templateId: TemplateId;
   accentHex: string;
   fontId: CvFontId;
+  language?: CvLanguage;
 }
 
 export interface BulletItem {
@@ -35,12 +38,18 @@ export interface ProfileEntry {
   id: string;
   title: string;
   bullets: BulletItem[];
+  roleInTeam?: string;
+  teamSize?: number;
+  liveUrl?: string;
 }
 
 export interface MasterProfile {
   id: string;
   name: string;
+  headline?: string;
+  targetStatus?: string;
   contacts: string[];
+  languages?: string[];
   sections: Record<string, ProfileEntry[]>;
   updatedAt: string;
 }
@@ -108,4 +117,49 @@ export interface ActiveJobDraft {
   maxProjects: number;
   templateId: TemplateId;
   excludedIds: string[];
+}
+
+export interface JobListing {
+  id: string;
+  title: string;
+  company: string;
+  location: string;
+  source: string;
+  jobType: string;
+  postedAt: string;
+  postedTs?: number;
+  url: string;
+  snippet: string;
+  salary?: string | null;
+  salaryMax?: number;
+}
+
+export type JobSortMode = "linkedin_first" | "newest" | "salary_desc" | "company_az";
+
+export interface JobSearchResponse {
+  jobs: JobListing[];
+  warnings: string[];
+  hasMore?: boolean;
+}
+
+export type VaultCategory =
+  | "cv_lama"
+  | "proyek"
+  | "portofolio"
+  | "github"
+  | "catatan";
+
+export interface VaultItem {
+  id: string;
+  title: string;
+  category: VaultCategory;
+  period?: string;
+  tags: string[];
+  githubUrl?: string;
+  liveUrl?: string;
+  fileName?: string;
+  content: string;
+  targetSection?: "Proyek" | "Pengalaman" | "Organisasi" | "Sertifikasi" | "Prestasi" | "Ringkasan";
+  createdAt: string;
+  updatedAt: string;
 }

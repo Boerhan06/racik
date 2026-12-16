@@ -3,8 +3,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import {
+  Archive,
+  Briefcase,
   FileEdit,
   FileUp,
+  Heart,
   Home,
   LayoutTemplate,
   MessageSquareText,
@@ -16,31 +19,44 @@ import type {
   CvStyleConfig,
   JobApplication,
   MasterProfile,
+  VaultItem,
 } from "@/types";
 import {
   deleteAnswerTemplate,
   deleteJobApplication,
+  deleteVaultItem,
+  isTauriRuntime,
   loadAnswerTemplates,
   loadJobApplications,
   loadMasterProfile,
+  loadVaultItems,
   saveAnswerTemplate,
   saveJobApplication,
   saveMasterProfile,
+  saveVaultItem,
 } from "@/db/repository";
 import { FADE_TRANSITION, pageVariants, SNAPPY_SPRING } from "@/lib/motion";
 import { createEmptyProfile } from "@/lib/parser";
 import { tailorProfile } from "@/lib/tailor";
+import { applyVaultItemToProfile } from "@/lib/vault";
 import { AnswersView } from "@/components/answers/AnswersView";
 import { EditorView } from "@/components/editor/EditorView";
 import { ExportModal } from "@/components/export/ExportModal";
 import { HomeView } from "@/components/home/HomeView";
 import { ImportView } from "@/components/import/ImportView";
+import { JobsView } from "@/components/jobs/JobsView";
 import { SettingsView } from "@/components/settings/SettingsView";
+import { SaweriaDonateModal } from "@/components/settings/SaweriaDonateCard";
 import { TemplatesView } from "@/components/templates/TemplatesView";
+import { VaultView } from "@/components/vault/VaultView";
+import { TitleBar } from "@/components/layout/TitleBar";
 import { RacikLogo } from "@/components/ui/RacikLogo";
+import { AppLoadingSkeleton } from "@/components/ui/Skeleton";
 
 type ScreenId =
   | "home"
+  | "jobs"
+  | "vault"
   | "import"
   | "editor"
   | "templates"
@@ -53,6 +69,8 @@ const SIDEBAR_NAV: Array<{
   icon: typeof Home;
 }> = [
   { id: "home", label: "Beranda", icon: Home },
+  { id: "jobs", label: "Lowongan", icon: Briefcase },
+  { id: "vault", label: "Brankas", icon: Archive },
   { id: "import", label: "Dokumen", icon: FileUp },
   { id: "editor", label: "Editor", icon: FileEdit },
   { id: "templates", label: "Template", icon: LayoutTemplate },
@@ -65,14 +83,17 @@ export default function App() {
   const [profile, setProfile] = useState<MasterProfile>(createEmptyProfile);
   const [answers, setAnswers] = useState<AnswerTemplate[]>([]);
   const [applications, setApplications] = useState<JobApplication[]>([]);
+  const [vaultItems, setVaultItems] = useState<VaultItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<string | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
+  const [donateOpen, setDonateOpen] = useState(false);
 
   const [styleConfig, setStyleConfig] = useState<CvStyleConfig>({
-    templateId: "modern",
-    accentHex: "#4C5BD4",
-    fontId: "jakarta",
+    templateId: "academic",
+    accentHex: "#334155",
+    fontId: "serif",
+    language: "en",
   });
 
   const [jobDraft, setJobDraft] = useState<ActiveJobDraft>({
@@ -82,7 +103,7 @@ export default function App() {
     jdText: "",
     maxBullets: 0,
     maxProjects: 0,
-    templateId: "modern",
+    templateId: "academic",
     excludedIds: [],
   });
 
@@ -90,15 +111,17 @@ export default function App() {
     let active = true;
     (async () => {
       try {
-        const [p, a, h] = await Promise.all([
+        const [p, a, h, v] = await Promise.all([
           loadMasterProfile(),
           loadAnswerTemplates(),
           loadJobApplications(),
+          loadVaultItems(),
         ]);
         if (!active) return;
         setProfile(p);
         setAnswers(a);
         setApplications(h);
+        setVaultItems(v);
       } finally {
         if (active) setLoading(false);
       }
@@ -158,6 +181,32 @@ export default function App() {
     notify("Versi CV dihapus.");
   };
 
+  const handleSaveVaultItem = async (item: VaultItem) => {
+    await saveVaultItem(item);
+    setVaultItems((prev) => {
+      const idx = prev.findIndex((x) => x.id === item.id);
+      if (idx >= 0) {
+        const copy = [...prev];
+        copy[idx] = item;
+        return copy;
+      }
+      return [item, ...prev];
+    });
+  };
+
+  const handleDeleteVaultItem = async (id: string) => {
+    await deleteVaultItem(id);
+    setVaultItems((prev) => prev.filter((x) => x.id !== id));
+    notify("Data Brankas dihapus.");
+  };
+
+  const handleApplyVaultItemToCv = (item: VaultItem) => {
+    const updated = applyVaultItemToProfile(profile, item);
+    handleProfileChange(updated);
+    setScreen("editor");
+    notify(`"${item.title}" masuk ke Master CV.`);
+  };
+
   const handleOpenApplication = (app: JobApplication) => {
     setJobDraft({
       id: app.id,
@@ -206,11 +255,33 @@ export default function App() {
     );
   }, [profile.name, jobDraft.company, jobDraft.role]);
 
+  const isDesktop = isTauriRuntime();
+  const activeScreenLabel =
+    SIDEBAR_NAV.find((item) => item.id === screen)?.label ?? "Beranda";
+  const titleContextLabel = jobDraft.company
+    ? `${jobDraft.company}${jobDraft.role ? ` — ${jobDraft.role}` : ""}`
+    : profile.name || undefined;
+
   return (
     <MotionConfig reducedMotion="user">
-      <div className="flex min-h-screen bg-[var(--bg-app)] text-[var(--text-primary)]">
-        {/* Sidebar Kiri Ramping */}
-        <aside className="no-print sticky top-0 flex h-screen w-[84px] lg:w-[208px] shrink-0 flex-col justify-between border-r border-[#E7E8F0] bg-white px-3 py-6">
+      <div
+        className={`flex flex-col bg-[var(--bg-app)] text-[var(--text-primary)] ${
+          isDesktop ? "h-screen overflow-hidden" : "min-h-screen"
+        }`}
+      >
+        {/* Custom Frameless Titlebar khusus Desktop (.exe) */}
+        <TitleBar
+          activeScreenLabel={activeScreenLabel}
+          contextLabel={titleContextLabel}
+        />
+
+        <div className="flex min-h-0 flex-1">
+          {/* Sidebar Kiri Ramping */}
+          <aside
+            className={`no-print flex w-[84px] lg:w-[208px] shrink-0 flex-col justify-between border-r border-[#E7E8F0] bg-white px-3 py-6 ${
+              isDesktop ? "h-full overflow-y-auto" : "sticky top-0 h-screen"
+            }`}
+          >
           <div className="space-y-8">
             {/* Logo Racik */}
             <motion.button
@@ -269,22 +340,41 @@ export default function App() {
             </nav>
           </div>
 
-          {/* Status Offline Ringkas */}
-          <div className="hidden lg:flex items-center gap-2 rounded-full bg-[#F7F7FB] px-3 py-2 text-[11px] font-medium text-[#6B7089]">
-            <motion.span
-              animate={{ opacity: [1, 0.45, 1] }}
-              transition={{ duration: 2.6, repeat: Infinity, ease: "easeInOut" }}
-              className="h-2 w-2 rounded-full bg-[#1F6B50]"
-            />
-            <span>Offline · Lokal</span>
+          {/* Footer Sidebar: Donasi Saweria + Status Offline */}
+          <div className="space-y-2">
+            <motion.button
+              type="button"
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.97 }}
+              transition={SNAPPY_SPRING}
+              onClick={() => setDonateOpen(true)}
+              className="flex w-full items-center justify-center lg:justify-start gap-2.5 rounded-[12px] bg-[#FFF1C2]/75 px-3 py-2 text-xs font-semibold text-[#7A5B00] shadow-[var(--shadow-control)] transition-colors hover:bg-[#FFF1C2] cursor-pointer"
+              title="Dukung Racik via Saweria"
+            >
+              <Heart className="h-3.5 w-3.5 shrink-0 fill-[#D97706] text-[#D97706]" />
+              <span className="hidden lg:inline">Dukung (Saweria)</span>
+            </motion.button>
+
+            <div className="hidden lg:flex items-center gap-2 rounded-full bg-[#F7F7FB] px-3 py-2 text-[11px] font-medium text-[#6B7089]">
+              <motion.span
+                animate={{ opacity: [1, 0.45, 1] }}
+                transition={{ duration: 2.6, repeat: Infinity, ease: "easeInOut" }}
+                className="h-2 w-2 rounded-full bg-[#1F6B50]"
+              />
+              <span>Offline · Lokal</span>
+            </div>
           </div>
         </aside>
 
         {/* Main Canvas dengan AnimatePresence transisi layar */}
-        <main className="flex-1 overflow-x-hidden px-5 py-6 sm:px-8 sm:py-8">
+        <main
+          className={`flex-1 overflow-x-hidden px-5 py-6 sm:px-8 sm:py-8 ${
+            isDesktop ? "h-full overflow-y-auto" : ""
+          }`}
+        >
           {loading ? (
-            <div className="flex h-64 items-center justify-center text-sm text-[#6B7089]">
-              Memuat Racik...
+            <div className="mx-auto max-w-[1360px]">
+              <AppLoadingSkeleton />
             </div>
           ) : (
             <div className="mx-auto max-w-[1360px]">
@@ -324,6 +414,33 @@ export default function App() {
                         handleProfileChange(sample);
                         notify("Contoh dimuat.");
                       }}
+                    />
+                  )}
+
+                  {screen === "jobs" && (
+                    <JobsView
+                      onApplyToEditor={(job) => {
+                        setJobDraft((prev) => ({
+                          ...prev,
+                          id: null,
+                          company: job.company,
+                          role: job.role,
+                          jdText: job.jdText,
+                        }));
+                        setScreen("editor");
+                        notify(`JD ${job.company} dimuat ke Editor.`);
+                      }}
+                      onNotify={notify}
+                    />
+                  )}
+
+                  {screen === "vault" && (
+                    <VaultView
+                      items={vaultItems}
+                      onSaveItem={handleSaveVaultItem}
+                      onDeleteItem={handleDeleteVaultItem}
+                      onApplyItemToCv={handleApplyVaultItemToCv}
+                      onNotify={notify}
                     />
                   )}
 
@@ -397,8 +514,9 @@ export default function App() {
             </div>
           )}
         </main>
+        </div>
 
-        {/* Modal Export dengan AnimatePresence */}
+        {/* Modal Export dengan AnimatePresence & ATS Self-Test Gate */}
         <ExportModal
           open={exportOpen}
           onClose={() => setExportOpen(false)}
@@ -406,7 +524,18 @@ export default function App() {
           templateId={styleConfig.templateId}
           accentHex={styleConfig.accentHex}
           fontId={styleConfig.fontId}
+          language={styleConfig.language ?? "en"}
+          onLanguageChange={(language) =>
+            setStyleConfig((prev) => ({ ...prev, language }))
+          }
           defaultFileName={defaultExportName}
+          onNotify={notify}
+        />
+
+        {/* Modal Donasi Saweria */}
+        <SaweriaDonateModal
+          open={donateOpen}
+          onClose={() => setDonateOpen(false)}
           onNotify={notify}
         />
 

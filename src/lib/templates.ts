@@ -9,16 +9,22 @@ export interface TemplateMeta {
 
 export const CV_TEMPLATES: TemplateMeta[] = [
   {
+    id: "academic",
+    name: "Harvard ATS Serif",
+    tagline: "Struktur standar Harvard: Georgia serif, 1 kolom, tanggal rata kanan.",
+    badge: "Standar ATS",
+  },
+  {
     id: "classic",
     name: "Klasik ATS",
     tagline: "Header rata tengah, garis tegas, aman untuk semua ATS.",
-    badge: "Paling populer",
+    badge: "Populer",
   },
   {
     id: "modern",
     name: "Modern Bersih",
     tagline: "Header rata kiri dengan garis aksen lembut dan ruang lega.",
-    badge: "Rekomendasi",
+    badge: "Modern",
   },
   {
     id: "minimal",
@@ -37,12 +43,6 @@ export const CV_TEMPLATES: TemplateMeta[] = [
     name: "Ringkas 1 Halaman",
     tagline: "Spasi lebih rapat agar banyak pengalaman muat rapi.",
     badge: "Padat",
-  },
-  {
-    id: "academic",
-    name: "Akademik Rapi",
-    tagline: "Nuansa klasik formal untuk riset, beasiswa, dan publikasi.",
-    badge: "Formal",
   },
 ];
 

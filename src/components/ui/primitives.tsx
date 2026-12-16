@@ -16,9 +16,9 @@ const buttonVariants = cva(
     variants: {
       variant: {
         primary:
-          "bg-[#BFC8FF] text-[#23263A] hover:bg-[#AAB6FF] shadow-[0_6px_18px_-10px_rgba(76,91,212,0.45)]",
+          "bg-[#BFC8FF] text-[#23263A] hover:bg-[#AAB6FF] shadow-[0_8px_20px_-6px_rgba(35,44,118,0.45),0_2px_6px_-1px_rgba(20,23,42,0.18)]",
         secondary:
-          "bg-white text-[#23263A] border border-[#E7E8F0] hover:bg-[#F2F3F9] hover:border-[#D7DAEA]",
+          "bg-white text-[#23263A] border border-[#E7E8F0] shadow-[var(--shadow-control)] hover:bg-[#F2F3F9] hover:border-[#D7DAEA]",
         ghost: "text-[#6B7089] hover:bg-[#F2F3F9] hover:text-[#23263A]",
         soft: "bg-[#EEF0FF] text-[#4C5BD4] hover:bg-[#E1E5FF]",
         danger: "bg-[#F9C6CF]/55 text-[#8A1F3A] hover:bg-[#F9C6CF]/85",
@@ -69,7 +69,7 @@ export function Input({
   return (
     <input
       className={cn(
-        "flex h-10 w-full rounded-[12px] border border-[#E7E8F0] bg-white px-3.5 py-2 text-sm text-[#23263A] placeholder:text-[#9398B0] transition-colors focus:border-[#AAB6FF] focus:outline-none focus:ring-3 focus:ring-[#BFC8FF]/45 disabled:bg-[#F2F3F9]",
+        "flex h-10 w-full rounded-[12px] border border-[#E7E8F0] bg-white px-3.5 py-2 text-sm text-[#23263A] placeholder:text-[#9398B0] shadow-[0_1px_3px_0_rgba(20,23,42,0.08)] transition-colors focus:border-[#AAB6FF] focus:outline-none focus:ring-3 focus:ring-[#BFC8FF]/45 disabled:bg-[#F2F3F9]",
         className
       )}
       {...props}
@@ -84,7 +84,7 @@ export function Textarea({
   return (
     <textarea
       className={cn(
-        "flex w-full rounded-[12px] border border-[#E7E8F0] bg-white px-3.5 py-2.5 text-sm text-[#23263A] placeholder:text-[#9398B0] transition-colors focus:border-[#AAB6FF] focus:outline-none focus:ring-3 focus:ring-[#BFC8FF]/45 disabled:bg-[#F2F3F9]",
+        "flex w-full rounded-[12px] border border-[#E7E8F0] bg-white px-3.5 py-2.5 text-sm text-[#23263A] placeholder:text-[#9398B0] shadow-[0_1px_3px_0_rgba(20,23,42,0.08)] transition-colors focus:border-[#AAB6FF] focus:outline-none focus:ring-3 focus:ring-[#BFC8FF]/45 disabled:bg-[#F2F3F9]",
         className
       )}
       {...props}
@@ -96,7 +96,7 @@ export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
       className={cn(
-        "rounded-[16px] border border-[#E7E8F0] bg-white shadow-[var(--shadow-soft)]",
+        "rounded-[16px] border border-[#E7E8F0] bg-white shadow-[var(--shadow-soft)] transition-shadow duration-200",
         className
       )}
       {...props}
@@ -167,7 +167,7 @@ export function Toggle({
         <motion.span
           layout
           transition={SNAPPY_SPRING}
-          className="inline-block h-4 w-4 rounded-full bg-white shadow-xs"
+          className="inline-block h-4 w-4 rounded-full bg-white shadow-[0_2px_5px_rgba(20,23,42,0.28)]"
         />
       </motion.button>
       {label && <span className="text-sm text-[#23263A]">{label}</span>}

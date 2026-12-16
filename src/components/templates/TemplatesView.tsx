@@ -162,10 +162,10 @@ export function TemplatesView({
               transition={SNAPPY_SPRING}
             >
               <Card
-                className={`flex h-full flex-col overflow-hidden transition-colors ${
+                className={`flex h-full flex-col overflow-hidden transition-all ${
                   active
                     ? "ring-2 ring-[#4C5BD4] shadow-[var(--shadow-float)]"
-                    : "hover:border-[#C9D0F0]"
+                    : "hover:border-[#C9D0F0] hover:shadow-[var(--shadow-hover)]"
                 }`}
               >
                 <button
@@ -175,12 +175,13 @@ export function TemplatesView({
                   }
                   className="relative h-64 overflow-hidden bg-[#F2F3F9] p-4 text-left cursor-pointer"
                 >
-                  <div className="h-full overflow-hidden rounded-[10px] border border-[#E7E8F0] bg-white shadow-xs">
+                  <div className="h-full overflow-hidden rounded-[10px] border border-[#E7E8F0] bg-white shadow-[var(--shadow-control)]">
                     <CvPreview
                       profile={profile}
                       templateId={tpl.id}
                       accentHex={styleConfig.accentHex}
                       fontId={styleConfig.fontId}
+                      language={styleConfig.language ?? "en"}
                       mini
                     />
                   </div>

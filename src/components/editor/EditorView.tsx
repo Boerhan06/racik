@@ -11,6 +11,7 @@ import {
   FolderKanban,
   GraduationCap,
   GripVertical,
+  Highlighter,
   Languages,
   Palette,
   Plus,
@@ -31,6 +32,10 @@ import type {
   MasterProfile,
   ProfileEntry,
 } from "@/types";
+import {
+  analyzeBulletFormula,
+  FORMULA_META,
+} from "@/lib/bullet-formula";
 import {
   FADE_TRANSITION,
   popItemVariants,
@@ -80,6 +85,13 @@ const FLAT_SECTIONS = new Set<string>([
   "Bahasa",
 ]);
 
+const FORMULA_GUIDED_SECTIONS = new Set<string>([
+  "Pengalaman",
+  "Proyek",
+  "Organisasi",
+  "Prestasi",
+]);
+
 interface EditorViewProps {
   profile: MasterProfile;
   onProfileChange: (next: MasterProfile) => void;
@@ -109,6 +121,7 @@ export function EditorView({
   );
   const [newContact, setNewContact] = useState("");
   const [zoom, setZoom] = useState(100);
+  const [showFormula, setShowFormula] = useState(true);
   const [jdOpen, setJdOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [dragState, setDragState] = useState<{
@@ -403,12 +416,45 @@ export function EditorView({
                     Nama Lengkap
                   </label>
                   <Input
-                    placeholder="Burhan Pratama"
+                    placeholder="Burhan Abdur Rahman"
                     value={profile.name}
                     onChange={(e) =>
                       onProfileChange({ ...profile, name: e.target.value })
                     }
                   />
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-[#6B7089]">
+                      Headline
+                    </label>
+                    <Input
+                      placeholder="AI / Machine Learning Engineer"
+                      value={profile.headline ?? ""}
+                      onChange={(e) =>
+                        onProfileChange({
+                          ...profile,
+                          headline: e.target.value,
+                        })
+                      }
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-[#6B7089]">
+                      Status Target
+                    </label>
+                    <Input
+                      placeholder="Seeking AI/ML Internship"
+                      value={profile.targetStatus ?? ""}
+                      onChange={(e) =>
+                        onProfileChange({
+                          ...profile,
+                          targetStatus: e.target.value,
+                        })
+                      }
+                    />
+                  </div>
                 </div>
 
                 <div className="space-y-2">
@@ -658,7 +704,13 @@ export function EditorView({
                                                     : 2
                                                 }
                                                 value={b.text}
-                                                placeholder="Tulis poin..."
+                                                placeholder={
+                                                  FORMULA_GUIDED_SECTIONS.has(
+                                                    activeSec
+                                                  )
+                                                    ? "Rumus: Kata Kerja + Tools + Tugas + Dampak + Angka..."
+                                                    : "Tulis poin..."
+                                                }
                                                 onChange={(e) =>
                                                   updateBullet(
                                                     entry.id,
@@ -666,8 +718,53 @@ export function EditorView({
                                                     e.target.value
                                                   )
                                                 }
-                                                className="border-0 bg-transparent p-0 focus:ring-0"
+                                                className="border-0 bg-transparent p-0 shadow-none focus:ring-0"
                                               />
+                                              {FORMULA_GUIDED_SECTIONS.has(
+                                                activeSec
+                                              ) &&
+                                                b.text.trim().length > 0 && (() => {
+                                                  const f =
+                                                    analyzeBulletFormula(b.text);
+                                                  return (
+                                                    <div className="flex flex-wrap items-center gap-1 pt-1 border-t border-[#F2F3F9]">
+                                                      {FORMULA_META.map((m) => {
+                                                        const ok = f.flags[m.id];
+                                                        return (
+                                                          <span
+                                                            key={m.id}
+                                                            title={m.hint}
+                                                            className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium transition-colors ${
+                                                              ok
+                                                                ? m.chipClass
+                                                                : "border-[#E7E8F0] bg-[#F7F7FB] text-[#9398B0]"
+                                                            }`}
+                                                          >
+                                                            <span
+                                                              className={`h-1.5 w-1.5 rounded-full ${
+                                                                ok
+                                                                  ? m.dotClass
+                                                                  : "bg-[#CBD0E4]"
+                                                              }`}
+                                                            />
+                                                            {m.shortLabel}
+                                                          </span>
+                                                        );
+                                                      })}
+                                                      <span
+                                                        className={`ml-auto text-[10px] font-semibold ${
+                                                          f.score >= 4
+                                                            ? "text-[#166534]"
+                                                            : f.score >= 2
+                                                              ? "text-[#854D0E]"
+                                                              : "text-[#991B1B]"
+                                                        }`}
+                                                      >
+                                                        {f.score}/5
+                                                      </span>
+                                                    </div>
+                                                  );
+                                                })()}
                                             </div>
                                             <Button
                                               size="icon"
@@ -749,6 +846,15 @@ export function EditorView({
           <div className="flex flex-wrap items-center gap-1.5">
             <Button
               size="sm"
+              variant={showFormula ? "soft" : "secondary"}
+              onClick={() => setShowFormula((v) => !v)}
+              title="Sorot Rumus 5 Warna (tidak ikut tercetak di PDF)"
+            >
+              <Highlighter className="h-3.5 w-3.5" strokeWidth={1.5} />
+              5 Warna
+            </Button>
+            <Button
+              size="sm"
               variant={draft.jdText.trim() ? "soft" : "secondary"}
               onClick={() => setJdOpen(true)}
             >
@@ -770,6 +876,35 @@ export function EditorView({
             </Button>
           </div>
         </Card>
+
+        {/* Legend Rumus 5 Warna */}
+        <AnimatePresence>
+          {showFormula && (
+            <motion.div
+              initial={{ opacity: 0, y: -4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={FADE_TRANSITION}
+              className="no-print flex flex-wrap items-center justify-between gap-1.5 rounded-[12px] border border-[#E7E8F0] bg-white px-3 py-2 shadow-[var(--shadow-control)]"
+            >
+              <div className="flex flex-wrap items-center gap-1.5">
+                {FORMULA_META.map((m) => (
+                  <span
+                    key={m.id}
+                    title={m.hint}
+                    className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium ${m.chipClass}`}
+                  >
+                    <span className={`h-1.5 w-1.5 rounded-full ${m.dotClass}`} />
+                    {m.label}
+                  </span>
+                ))}
+              </div>
+              <span className="text-[10px] text-[#9398B0]">
+                Hilang saat ekspor PDF
+              </span>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Kanvas A4 */}
         <div
@@ -797,6 +932,8 @@ export function EditorView({
               templateId={styleConfig.templateId}
               accentHex={styleConfig.accentHex}
               fontId={styleConfig.fontId}
+              language={styleConfig.language ?? "en"}
+              highlightFormula={showFormula}
               className="max-w-none"
             />
           </motion.div>

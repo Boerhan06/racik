@@ -1,13 +1,37 @@
-import type { CvFontId, MasterProfile, TemplateId } from "@/types";
+import type { CvFontId, CvLanguage, MasterProfile, TemplateId } from "@/types";
+import { getLocalizedSectionTitle } from "@/lib/ats-audit";
+import {
+  analyzeBulletFormula,
+  FORMULA_META,
+  type FormulaPart,
+} from "@/lib/bullet-formula";
 import { orderedSectionNames } from "@/lib/parser";
 import { getFontOption } from "@/lib/templates";
 import { cn } from "@/lib/utils";
+
+const FORMULA_HIGHLIGHT_MAP: Record<FormulaPart, string> = {
+  verb: FORMULA_META[0].highlightClass,
+  tools: FORMULA_META[1].highlightClass,
+  task: FORMULA_META[2].highlightClass,
+  impact: FORMULA_META[3].highlightClass,
+  metric: FORMULA_META[4].highlightClass,
+  plain: "",
+};
+
+const FORMULA_SECTIONS = new Set([
+  "Pengalaman",
+  "Proyek",
+  "Organisasi",
+  "Prestasi",
+]);
 
 interface CvPreviewProps {
   profile: MasterProfile;
   templateId: TemplateId;
   accentHex?: string;
   fontId?: CvFontId;
+  language?: CvLanguage;
+  highlightFormula?: boolean;
   className?: string;
   mini?: boolean;
 }
@@ -15,20 +39,22 @@ interface CvPreviewProps {
 export function CvPreview({
   profile,
   templateId,
-  accentHex = "#4C5BD4",
-  fontId = "jakarta",
+  accentHex = "#334155",
+  fontId = "serif",
+  language = "en",
+  highlightFormula = false,
   className,
   mini = false,
 }: CvPreviewProps) {
   const sections = orderedSectionNames(profile);
-  const isCentered = templateId === "classic" || templateId === "academic";
+  const isAcademic = templateId === "academic";
+  const isCentered = templateId === "classic" || isAcademic;
   const isMinimal = templateId === "minimal";
   const isStructured = templateId === "structured";
-  const isCompact = templateId === "compact";
-  const fontFamily =
-    templateId === "academic"
-      ? 'Georgia, "Times New Roman", serif'
-      : getFontOption(fontId).cssFamily;
+  const isCompact = templateId === "compact" || isAcademic;
+  const fontFamily = isAcademic
+    ? 'Georgia, "Times New Roman", serif'
+    : getFontOption(fontId).cssFamily;
 
   return (
     <div
@@ -76,6 +102,19 @@ export function CvPreview({
         >
           {profile.name || "NAMA LENGKAP"}
         </h1>
+        {(profile.headline || profile.targetStatus) && (
+          <p
+            className={cn(
+              "font-medium",
+              isAcademic ? "text-[#374151] italic" : "text-[#4C5BD4]",
+              mini ? "text-[6.5px]" : "mt-0.5 text-[11.5px]"
+            )}
+          >
+            {[profile.headline, profile.targetStatus]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+        )}
         {profile.contacts.length > 0 && (
           <p
             className={cn(
@@ -112,26 +151,69 @@ export function CvPreview({
                     !isMinimal && "border-b pb-0.5"
                   )}
                   style={{
-                    color: templateId === "classic" ? "#23263A" : accentHex,
-                    borderColor:
-                      templateId === "classic" ? "#C9CDDF" : `${accentHex}55`,
+                    color:
+                      templateId === "classic" || isAcademic
+                        ? "#111827"
+                        : accentHex,
+                    borderColor: isAcademic
+                      ? "#1F2937"
+                      : templateId === "classic"
+                        ? "#C9CDDF"
+                        : `${accentHex}55`,
                   }}
                 >
-                  {sec}
+                  {getLocalizedSectionTitle(sec, language)}
                 </h2>
 
                 <div className={cn(mini ? "space-y-1" : isCompact ? "space-y-1.5" : "space-y-2.5")}>
-                  {entries.map((entry) => (
+                  {entries.map((entry) => {
+                    const pipeIdx = entry.title.lastIndexOf("|");
+                    const splitAcademic = isAcademic && pipeIdx > 0;
+                    const rawLeft = splitAcademic
+                      ? entry.title.slice(0, pipeIdx).trim()
+                      : entry.title;
+                    const rightMeta = splitAcademic
+                      ? entry.title.slice(pipeIdx + 1).trim()
+                      : "";
+                    const dashIdx = splitAcademic ? rawLeft.indexOf(" — ") : -1;
+                    const leftPrimary =
+                      dashIdx > 0 ? rawLeft.slice(0, dashIdx).trim() : rawLeft;
+                    const leftSub =
+                      dashIdx > 0 ? rawLeft.slice(dashIdx + 3).trim() : "";
+
+                    return (
                     <div key={entry.id}>
                       {entry.title && (
-                        <h3
-                          className={cn(
-                            "font-semibold text-[#23263A]",
-                            mini ? "text-[7px]" : isCompact ? "text-[12px]" : "text-[13px]"
+                        <div className="flex items-baseline justify-between gap-2">
+                          <h3
+                            className={cn(
+                              "font-semibold text-[#111827]",
+                              mini
+                                ? "text-[7px]"
+                                : isCompact
+                                  ? "text-[12px]"
+                                  : "text-[13px]"
+                            )}
+                          >
+                            {leftPrimary}
+                            {leftSub && (
+                              <span className="font-normal text-[#374151]">
+                                {" — "}
+                                {leftSub}
+                              </span>
+                            )}
+                          </h3>
+                          {rightMeta && (
+                            <span
+                              className={cn(
+                                "shrink-0 italic text-[#4B5563]",
+                                mini ? "text-[6px]" : "text-[11px]"
+                              )}
+                            >
+                              {rightMeta}
+                            </span>
                           )}
-                        >
-                          {entry.title}
-                        </h3>
+                        </div>
                       )}
 
                       {sec === "Ringkasan" ? (
@@ -193,13 +275,37 @@ export function CvPreview({
                                 : "mt-1 space-y-0.5 pl-4 text-[12.5px] leading-relaxed"
                           )}
                         >
-                          {entry.bullets.map((b) => (
-                            <li key={b.id}>{b.text}</li>
-                          ))}
+                          {entry.bullets.map((b) => {
+                            if (
+                              highlightFormula &&
+                              !mini &&
+                              FORMULA_SECTIONS.has(sec)
+                            ) {
+                              const analysis = analyzeBulletFormula(b.text);
+                              return (
+                                <li key={b.id}>
+                                  {analysis.segments.map((seg, sIdx) =>
+                                    seg.part === "plain" ? (
+                                      <span key={sIdx}>{seg.text}</span>
+                                    ) : (
+                                      <mark
+                                        key={sIdx}
+                                        className={FORMULA_HIGHLIGHT_MAP[seg.part]}
+                                      >
+                                        {seg.text}
+                                      </mark>
+                                    )
+                                  )}
+                                </li>
+                              );
+                            }
+                            return <li key={b.id}>{b.text}</li>;
+                          })}
                         </ul>
                       )}
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </section>
             );

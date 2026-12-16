@@ -164,13 +164,13 @@ export function HomeView({
               whileTap={CARD_TAP}
               transition={SNAPPY_SPRING}
             >
-              <Card className="group flex h-full flex-col overflow-hidden transition-colors hover:border-[#C9D0F0]">
+              <Card className="group flex h-full flex-col overflow-hidden transition-all hover:border-[#C9D0F0] hover:shadow-[var(--shadow-hover)]">
                 <button
                   type="button"
                   onClick={onOpenMasterInEditor}
                   className="relative h-52 overflow-hidden bg-[#F2F3F9] p-3 text-left cursor-pointer"
                 >
-                  <div className="h-full overflow-hidden rounded-[10px] border border-[#E7E8F0] bg-white shadow-xs">
+                  <div className="h-full overflow-hidden rounded-[10px] border border-[#E7E8F0] bg-white shadow-[var(--shadow-control)]">
                     <CvPreview
                       profile={profile}
                       templateId={styleConfig.templateId}
@@ -221,13 +221,13 @@ export function HomeView({
                   whileTap={CARD_TAP}
                   transition={SNAPPY_SPRING}
                 >
-                  <Card className="group flex h-full flex-col overflow-hidden transition-colors hover:border-[#C9D0F0]">
+                  <Card className="group flex h-full flex-col overflow-hidden transition-all hover:border-[#C9D0F0] hover:shadow-[var(--shadow-hover)]">
                     <button
                       type="button"
                       onClick={() => onOpenApplication(app)}
                       className="relative h-52 overflow-hidden bg-[#F2F3F9] p-3 text-left cursor-pointer"
                     >
-                      <div className="h-full overflow-hidden rounded-[10px] border border-[#E7E8F0] bg-white shadow-xs">
+                      <div className="h-full overflow-hidden rounded-[10px] border border-[#E7E8F0] bg-white shadow-[var(--shadow-control)]">
                         <CvPreview
                           profile={app.tailoredSnapshot}
                           templateId={app.templateId}
