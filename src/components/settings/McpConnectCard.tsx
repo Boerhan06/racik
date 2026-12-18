@@ -44,10 +44,10 @@ export function McpConnectCard({
 }: McpConnectCardProps) {
   const [client, setClient] = useState<McpClientId>("antigravity");
   const [serverPath, setServerPath] = useState(
-    "D:/Projek/2026/kerhan-yok/mcp/racik-mcp-server.mjs"
+    "<folder-racik>/mcp/racik-mcp-server.mjs"
   );
   const [dataPath, setDataPath] = useState(
-    "C:/Users/Burhan/.racik/racik-mcp-data.json"
+    "~/.racik/racik-mcp-data.json"
   );
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [showTools, setShowTools] = useState(false);

@@ -25,6 +25,66 @@ const FORMULA_SECTIONS = new Set([
   "Prestasi",
 ]);
 
+// Catatan desain: Semua hyperlink menggunakan teks hitam (#111827) agar konsisten ATS & elegan.
+const LINK_TOKEN_RE =
+  /(\[[^\]]+\]\((?:https?:\/\/|mailto:)[^)]+\)|https?:\/\/[^\s|]+|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}|(?:www\.)?(?:linkedin\.com|github\.com|gitlab\.com|vercel\.app|netlify\.app|behance\.net|dribbble\.com|kaggle\.com|coursera\.org|udemy\.com|credly\.com|dicoding\.com)\/[^\s|,;)]+)/gi;
+
+function toHref(token: string): string {
+  if (/^https?:\/\//i.test(token) || /^mailto:/i.test(token)) return token;
+  if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(token)) return `mailto:${token}`;
+  return `https://${token}`;
+}
+
+function LinkifiedText({
+  text,
+  disableLinks = false,
+}: {
+  text: string;
+  disableLinks?: boolean;
+}) {
+  const parts: Array<{ value: string; href?: string }> = [];
+  let lastIndex = 0;
+  LINK_TOKEN_RE.lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = LINK_TOKEN_RE.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push({ value: text.slice(lastIndex, match.index) });
+    }
+    const raw = match[0];
+    const mdMatch = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(raw);
+    parts.push({
+      value: mdMatch ? mdMatch[1] : raw,
+      href: mdMatch ? toHref(mdMatch[2]) : toHref(raw),
+    });
+    lastIndex = match.index + raw.length;
+  }
+  if (lastIndex < text.length) {
+    parts.push({ value: text.slice(lastIndex) });
+  }
+  if (disableLinks) {
+    return <>{parts.map((p) => p.value).join("")}</>;
+  }
+  return (
+    <>
+      {parts.map((p, idx) =>
+        p.href ? (
+          <a
+            key={idx}
+            href={p.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[#111827] underline decoration-[#9CA3AF] underline-offset-2 hover:decoration-[#111827]"
+          >
+            {p.value}
+          </a>
+        ) : (
+          <span key={idx}>{p.value}</span>
+        )
+      )}
+    </>
+  );
+}
+
 interface CvPreviewProps {
   profile: MasterProfile;
   templateId: TemplateId;
@@ -122,7 +182,12 @@ export function CvPreview({
               mini ? "mt-0.5 text-[6px]" : "mt-1 text-[11.5px] leading-relaxed"
             )}
           >
-            {profile.contacts.join("  |  ")}
+            {profile.contacts.map((c, idx) => (
+              <span key={idx}>
+                {idx > 0 && "  |  "}
+                <LinkifiedText text={c} disableLinks={mini} />
+              </span>
+            ))}
           </p>
         )}
       </header>
@@ -210,7 +275,7 @@ export function CvPreview({
                                 mini ? "text-[6px]" : "text-[11px]"
                               )}
                             >
-                              {rightMeta}
+                              <LinkifiedText text={rightMeta} disableLinks={mini} />
                             </span>
                           )}
                         </div>
@@ -219,7 +284,7 @@ export function CvPreview({
                       {sec === "Ringkasan" ? (
                         <div
                           className={cn(
-                            "text-[#2D3148]",
+                            "text-justify text-[#2D3148]",
                             mini
                               ? "space-y-0.5 text-[6.5px]"
                               : isCompact
@@ -234,7 +299,7 @@ export function CvPreview({
                       ) : sec === "Skill" ? (
                         <div
                           className={cn(
-                            "text-[#2D3148]",
+                            "text-justify text-[#2D3148]",
                             mini
                               ? "space-y-0.5 text-[6.5px]"
                               : isCompact
@@ -267,7 +332,7 @@ export function CvPreview({
                       ) : (
                         <ul
                           className={cn(
-                            "list-disc text-[#2D3148]",
+                            "list-disc text-justify text-[#2D3148]",
                             mini
                               ? "mt-0.5 space-y-0.5 pl-2.5 text-[6.5px]"
                               : isCompact
@@ -299,7 +364,11 @@ export function CvPreview({
                                 </li>
                               );
                             }
-                            return <li key={b.id}>{b.text}</li>;
+                            return (
+                              <li key={b.id}>
+                                <LinkifiedText text={b.text} disableLinks={mini} />
+                              </li>
+                            );
                           })}
                         </ul>
                       )}

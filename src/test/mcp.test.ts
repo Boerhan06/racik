@@ -57,7 +57,7 @@ describe("Racik MCP Server (JSON-RPC 2.0)", () => {
       },
       dataPath
     );
-    expect(profRes.result.content[0].text).toContain("BURHAN ABDUR RAHMAN");
+    expect(profRes.result.content[0].text).toContain("Nadia Putri Pratama");
 
     const tailorRes = handleRpcRequest(
       {

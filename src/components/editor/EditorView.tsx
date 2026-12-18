@@ -416,7 +416,7 @@ export function EditorView({
                     Nama Lengkap
                   </label>
                   <Input
-                    placeholder="Burhan Abdur Rahman"
+                    placeholder="Nama Lengkap"
                     value={profile.name}
                     onChange={(e) =>
                       onProfileChange({ ...profile, name: e.target.value })

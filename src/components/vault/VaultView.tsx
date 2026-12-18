@@ -320,7 +320,7 @@ export function VaultView({
             />
             <Input
               className="pl-10"
-              placeholder="Username / URL GitHub (mis. Boerhan06)"
+              placeholder="Username / URL GitHub (mis. username-kamu)"
               value={githubInput}
               onChange={(e) => setGithubInput(e.target.value)}
               onKeyDown={(e) => {
@@ -659,7 +659,7 @@ export function VaultView({
                       Link GitHub (Referensi CV)
                     </label>
                     <Input
-                      placeholder="https://github.com/Boerhan06/nama-repo"
+                      placeholder="https://github.com/username/nama-repo"
                       value={form.githubUrl}
                       onChange={(e) =>
                         setForm({ ...form, githubUrl: e.target.value })

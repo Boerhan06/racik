@@ -110,7 +110,7 @@ describe("Tailoring Deterministik & Zero Fabrication", () => {
   it("mengurutkan bullet berdasarkan relevansi JD tanpa mengubah teks asli", () => {
     const sample = createSampleProfile();
     const jd =
-      "Dibutuhkan Creative Web & Content Specialist dengan keahlian Figma, Illustrator, Premiere Pro, dan Instagram Reels.";
+      "Dibutuhkan Web Developer dengan keahlian SEO, semantic HTML, Google Search, dan metadata.";
     const originalBullets = new Set(
       sample.sections["Pengalaman"][0].bullets.map((b) => b.text)
     );
@@ -119,8 +119,8 @@ describe("Tailoring Deterministik & Zero Fabrication", () => {
     const tailoredBullets = res.profile.sections["Pengalaman"][0].bullets;
 
     expect(tailoredBullets).toHaveLength(2);
-    // Bullet Figma/Illustrator/Premiere Pro harus naik ke urutan pertama
-    expect(tailoredBullets[0].text.toLowerCase()).toContain("figma");
+    // Bullet SEO harus naik ke urutan pertama
+    expect(tailoredBullets[0].text.toLowerCase()).toContain("seo");
     // Nol fabrikasi: semua bullet harus persis berasal dari Master Profile
     for (const b of tailoredBullets) {
       expect(originalBullets.has(b.text)).toBe(true);
