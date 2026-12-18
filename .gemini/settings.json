@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "racik": {
+      "command": "node",
+      "args": [
+        "D:/Projek/2026/kerhan-yok/mcp/racik-mcp-server.mjs",
+        "--data",
+        "C:/Users/Burhan/.racik/racik-mcp-data.json"
+      ]
+    }
+  }
+}
