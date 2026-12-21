@@ -17,6 +17,7 @@
     <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-1F6B50?style=flat-square" alt="MIT License" /></a>
     <a href="https://saweria.co/Boerhan06"><img src="https://img.shields.io/badge/Donasi-Saweria-FAAD14?style=flat-square&logo=buymeacoffee&logoColor=black" alt="Donasi via Saweria" /></a>
   </p>
+  
 
   <p>
     <a href="https://github.com/Boerhan06/racik/releases/latest">
