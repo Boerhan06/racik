@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 /**
  * Racik MCP Server (Model Context Protocol — JSON-RPC 2.0 over stdio)
  *

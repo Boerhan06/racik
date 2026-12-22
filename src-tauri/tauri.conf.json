@@ -39,7 +39,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEE2NjYxNkNCNEMwMjk1ODQKUldTRWxRSk15eFptcG9sVi9SVFlyWGZNK0pZZDVWbDF3cjF3UUVzQ3JLb3NyZi9SZWI5Umh2Uk4K",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDg1OTQxOEU5MERBNkE1MzEKUldReHBhWU42UmlVaFZSVEZZRW5tMy9QQ29oT09TeGpDOGlEWGp2ZjdZUW95ZDlXVXBYOFhUelUK",
       "endpoints": [
         "https://github.com/Boerhan06/racik/releases/latest/download/latest.json"
       ]
