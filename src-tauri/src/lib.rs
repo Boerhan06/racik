@@ -1,4 +1,6 @@
+mod auth;
 mod jobs;
+mod ocr;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -8,9 +10,11 @@ pub fn run() {
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_sql::Builder::default().build())
         .invoke_handler(tauri::generate_handler![
+            auth::oauth_wait_callback,
             jobs::search_jobs,
             jobs::fetch_job_detail,
-            jobs::open_external_url
+            jobs::open_external_url,
+            ocr::ocr_image_bytes
         ]);
 
     #[cfg(desktop)]

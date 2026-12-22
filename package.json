@@ -1,7 +1,7 @@
 {
   "name": "racik",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "MIT",
   "description": "Racik — Aplikasi desktop offline untuk merapikan Master Profile, meracik CV sesuai JD tanpa halusinasi, dan mengelola Bank Jawaban.",
   "type": "module",
@@ -15,6 +15,7 @@
     "tauri": "tauri"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.121.0",
     "@tauri-apps/api": "^2.5.0",
     "@tauri-apps/plugin-dialog": "^2.2.2",
     "@tauri-apps/plugin-fs": "^2.2.1",

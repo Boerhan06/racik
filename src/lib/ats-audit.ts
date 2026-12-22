@@ -1,4 +1,4 @@
-import type { CvLanguage, MasterProfile } from "@/types";
+import type { CvLanguage, MasterProfile, TemplateId } from "@/types";
 import { ENTRY_SECTIONS, norm } from "./parser";
 import { isValidEmail, isValidPhone, parseDateRange } from "./sanitizer";
 
@@ -59,8 +59,17 @@ export function getLocalizedSectionTitle(
 }
 
 const BROKEN_SPACE_RE = /\b[A-Z]\s+[A-Z]{3,}\b|\b(?:19|20)\d\s+\d\b|\s+@/;
+const MARKDOWN_LINK_RE = /\[([^\]]+)\]\((?:https?:\/\/|mailto:)[^)]+\)/gi;
 const UNFILLED_PLACEHOLDER_RE = /\[[^\]]{1,40}\]/;
 const NUMBER_TOKEN_RE = /[~+]?\d[\d.,]*%?\+?/g;
+
+/**
+ * Mengubah link Markdown valid `[Label](https://...)` menjadi teks tampilannya saja
+ * agar tidak memicu false-positive placeholder `[ ]` maupun menggelembungkan estimasi panjang baris.
+ */
+export function stripMarkdownLinks(text: string): string {
+  return text.replace(MARKDOWN_LINK_RE, "$1");
+}
 
 /**
  * Claim Guard: memverifikasi bahwa CV hasil tailoring/generate tidak menambah klaim,
@@ -140,8 +149,8 @@ export function findUnevidencedSkills(profile: MasterProfile): string[] {
     "Organisasi",
   ]) {
     for (const e of profile.sections[sec] ?? []) {
-      if (e.title) evidenceParts.push(e.title);
-      for (const b of e.bullets) evidenceParts.push(b.text);
+      if (e.title) evidenceParts.push(stripMarkdownLinks(e.title));
+      for (const b of e.bullets) evidenceParts.push(stripMarkdownLinks(b.text));
     }
   }
   const evidenceText = evidenceParts.join(" ").toLowerCase();
@@ -174,7 +183,10 @@ export function findUnevidencedSkills(profile: MasterProfile): string[] {
   return unevidenced;
 }
 
-export function runAtsAudit(profile: MasterProfile): AtsAuditResult {
+export function runAtsAudit(
+  profile: MasterProfile,
+  templateId: TemplateId = "classic"
+): AtsAuditResult {
   const errors: AtsIssue[] = [];
   const warnings: AtsIssue[] = [];
   let idx = 0;
@@ -195,7 +207,7 @@ export function runAtsAudit(profile: MasterProfile): AtsAuditResult {
   if (!profile.name.trim()) {
     addError("Kontak", "Nama lengkap belum diisi.");
   }
-  if (UNFILLED_PLACEHOLDER_RE.test(profile.name)) {
+  if (UNFILLED_PLACEHOLDER_RE.test(stripMarkdownLinks(profile.name))) {
     addError("Placeholder", "Nama masih berisi placeholder [ ].");
   }
   const hasEmail = profile.contacts.some((c) => isValidEmail(c));
@@ -207,7 +219,7 @@ export function runAtsAudit(profile: MasterProfile): AtsAuditResult {
     addWarning("Kontak", "Nomor telepon/WhatsApp belum dicantumkan.");
   }
   for (const c of profile.contacts) {
-    if (UNFILLED_PLACEHOLDER_RE.test(c)) {
+    if (UNFILLED_PLACEHOLDER_RE.test(stripMarkdownLinks(c))) {
       addError("Placeholder", `Kontak masih berisi placeholder belum diisi: "${c}".`);
     }
   }
@@ -230,6 +242,11 @@ export function runAtsAudit(profile: MasterProfile): AtsAuditResult {
   let totalLinesEstimate = 4;
   let bulletsWithoutMetrics = 0;
 
+  const charsPerLine =
+    templateId === "academic" ? 104 : templateId === "compact" ? 98 : 92;
+  const linesPerPage =
+    templateId === "academic" ? 72 : templateId === "compact" ? 64 : 52;
+
   for (const [sec, entries] of Object.entries(profile.sections)) {
     if (!entries || entries.length === 0) continue;
     totalLinesEstimate += 2;
@@ -239,17 +256,18 @@ export function runAtsAudit(profile: MasterProfile): AtsAuditResult {
       const nonEmptyBullets = entry.bullets.filter((b) => b.text.trim());
 
       if (title) {
+        const visibleTitle = stripMarkdownLinks(title);
         totalLinesEstimate += 1.4;
-        if (UNFILLED_PLACEHOLDER_RE.test(title)) {
+        if (UNFILLED_PLACEHOLDER_RE.test(visibleTitle)) {
           addError(
             "Placeholder",
-            `Placeholder [ ] belum diisi di ${sec}: "${title.slice(0, 45)}".`
+            `Placeholder [ ] belum diisi di ${sec}: "${visibleTitle.slice(0, 45)}".`
           );
         }
-        if (BROKEN_SPACE_RE.test(title)) {
+        if (BROKEN_SPACE_RE.test(visibleTitle)) {
           addError(
             "Teks Rusak",
-            `Pola spasi rusak terdeteksi di ${sec}: "${title.slice(0, 45)}".`
+            `Pola spasi rusak terdeteksi di ${sec}: "${visibleTitle.slice(0, 45)}".`
           );
         }
 
@@ -293,45 +311,49 @@ export function runAtsAudit(profile: MasterProfile): AtsAuditResult {
 
       for (const b of nonEmptyBullets) {
         const txt = b.text.trim();
-        totalLinesEstimate += Math.max(1, Math.ceil(txt.length / 92));
+        const visibleTxt = stripMarkdownLinks(txt);
+        totalLinesEstimate += Math.max(
+          1,
+          Math.ceil(visibleTxt.length / charsPerLine)
+        );
 
-        if (UNFILLED_PLACEHOLDER_RE.test(txt)) {
+        if (UNFILLED_PLACEHOLDER_RE.test(visibleTxt)) {
           addError(
             "Placeholder",
-            `Placeholder [ ] wajib diisi atau dihapus di ${sec}: "${txt.slice(0, 45)}...".`
+            `Placeholder [ ] wajib diisi atau dihapus di ${sec}: "${visibleTxt.slice(0, 45)}...".`
           );
         }
 
-        if (BROKEN_SPACE_RE.test(txt)) {
+        if (BROKEN_SPACE_RE.test(visibleTxt)) {
           addError(
             "Teks Rusak",
-            `Pola spasi/OCR rusak di ${sec}: "${txt.slice(0, 45)}...".`
+            `Pola spasi/OCR rusak di ${sec}: "${visibleTxt.slice(0, 45)}...".`
           );
         }
 
-        const key = norm(txt);
+        const key = norm(visibleTxt);
         if (key.length >= 16) {
           if (seenBullets.has(key)) {
             addWarning(
               "Duplikasi",
-              `Poin duplikat ditemukan di ${sec}: "${txt.slice(0, 40)}...".`
+              `Poin duplikat ditemukan di ${sec}: "${visibleTxt.slice(0, 40)}...".`
             );
           } else {
             seenBullets.add(key);
           }
         }
 
-        if (sec !== "Ringkasan" && txt.length > 210) {
+        if (sec !== "Ringkasan" && visibleTxt.length > 210) {
           addWarning(
             "Panjang Poin",
-            `Poin di ${sec} terlalu panjang (>2 baris): "${txt.slice(0, 40)}...".`
+            `Poin di ${sec} terlalu panjang (>2 baris): "${visibleTxt.slice(0, 40)}...".`
           );
         }
 
         // Metric Linter untuk Pengalaman & Proyek
         if (
           (sec === "Pengalaman" || sec === "Proyek") &&
-          !/\d/.test(txt)
+          !/\d/.test(visibleTxt)
         ) {
           bulletsWithoutMetrics += 1;
         }
@@ -355,8 +377,8 @@ export function runAtsAudit(profile: MasterProfile): AtsAuditResult {
     );
   }
 
-  // 5. Estimasi halaman (A4 standar ~50 baris efektif)
-  const estimatedPages = Math.max(1, Math.ceil(totalLinesEstimate / 50));
+  // 5. Estimasi halaman disesuaikan kepadatan margin & font per template
+  const estimatedPages = Math.max(1, Math.ceil(totalLinesEstimate / linesPerPage));
   if (estimatedPages > 1) {
     addWarning(
       "Halaman",

@@ -135,4 +135,40 @@ describe("ATS Self-Test Gate & Bahasa Tunggal", () => {
     expect(audit.errors.some((e) => e.category === "Placeholder")).toBe(true);
     expect(audit.warnings.some((w) => w.category === "Bukti Skill")).toBe(true);
   });
+
+  it("mengabaikan hyperlink Markdown valid [label](https://...) pada cek Placeholder & estimasi halaman per template", () => {
+    const profile = createEmptyProfile();
+    profile.name = "Burhan Abdur Rahman";
+    profile.contacts = ["burhanadu@gmail.com", "+62 895-0190-1000"];
+    profile.sections["Sertifikasi"] = [
+      createEntry("", [
+        "[Programming Hub — Java Advanced Certification](https://drive.google.com/file/d/1ow1ICxo0C49aX4bfQZiWuRq68DtEXGav/view?usp=drive_link)",
+        "[Programming Hub — Linux Certification](https://drive.google.com/file/d/1zi1Cao0m6H7UV7v72mZGQfVhs9sDMmEb/view?usp=sharing)",
+      ]),
+    ];
+    profile.sections["Proyek"] = [
+      createEntry("Racik | github.com/Boerhan06/racik", [
+        "Built offline ATS CV app with 15 unit tests and 5-tool local MCP server.",
+      ]),
+    ];
+
+    const audit = runAtsAudit(profile, "academic");
+    expect(audit.passed).toBe(true);
+    expect(audit.errors).toHaveLength(0);
+    expect(audit.estimatedPages).toBe(1);
+
+    // Template academic harus muat lebih banyak baris per halaman daripada classic
+    const dense = structuredClone(profile);
+    dense.sections["Proyek"] = Array.from({ length: 12 }, (_, i) =>
+      createEntry(`Project ${i + 1}`, [
+        `Built module ${i + 1} processing 1,000 requests per second.`,
+        `Reduced latency by 25% across ${i + 2} services.`,
+      ])
+    );
+    const classicAudit = runAtsAudit(dense, "classic");
+    const academicAudit = runAtsAudit(dense, "academic");
+    expect(classicAudit.estimatedPages).toBeGreaterThanOrEqual(
+      academicAudit.estimatedPages
+    );
+  });
 });

@@ -1,29 +1,31 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Download, RefreshCw, Sparkles } from "lucide-react";
 import { isTauriRuntime } from "@/db/repository";
+import {
+  checkForAppUpdate,
+  downloadAndInstallAppUpdate,
+  FALLBACK_APP_VERSION,
+  getCurrentAppVersion,
+  type AppUpdateState,
+} from "@/lib/updater";
 import { SNAPPY_SPRING } from "@/lib/motion";
 import { Badge, Button, Card } from "@/components/ui/primitives";
-
-const APP_VERSION = "0.1.0";
-
-type UpdateState =
-  | { status: "idle" }
-  | { status: "checking" }
-  | { status: "uptodate" }
-  | { status: "available"; version: string; notes?: string }
-  | { status: "downloading"; version: string; progress: number }
-  | { status: "error"; message: string };
 
 interface AppUpdaterCardProps {
   onNotify: (msg: string) => void;
 }
 
 export function AppUpdaterCard({ onNotify }: AppUpdaterCardProps) {
-  const [state, setState] = useState<UpdateState>({ status: "idle" });
+  const [appVersion, setAppVersion] = useState(FALLBACK_APP_VERSION);
+  const [state, setState] = useState<AppUpdateState>({ status: "idle" });
   const inTauri = isTauriRuntime();
+
+  useEffect(() => {
+    void getCurrentAppVersion().then(setAppVersion);
+  }, []);
 
   const handleCheckUpdate = async () => {
     if (!inTauri) {
@@ -33,19 +35,18 @@ export function AppUpdaterCard({ onNotify }: AppUpdaterCardProps) {
 
     setState({ status: "checking" });
     try {
-      const { check } = await import("@tauri-apps/plugin-updater");
-      const update = await check();
-      if (!update) {
+      const res = await checkForAppUpdate();
+      if (!res.available) {
         setState({ status: "uptodate" });
         onNotify("Racik sudah versi terbaru.");
         return;
       }
       setState({
         status: "available",
-        version: update.version,
-        notes: update.body ?? undefined,
+        version: res.version,
+        notes: res.notes,
       });
-      onNotify(`Versi ${update.version} tersedia.`);
+      onNotify(`Versi ${res.version} tersedia.`);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       setState({ status: "error", message: msg });
@@ -59,38 +60,16 @@ export function AppUpdaterCard({ onNotify }: AppUpdaterCardProps) {
     setState({ status: "downloading", version: targetVersion, progress: 0 });
 
     try {
-      const { check } = await import("@tauri-apps/plugin-updater");
-      const { relaunch } = await import("@tauri-apps/plugin-process");
-      const update = await check();
-      if (!update) {
-        setState({ status: "uptodate" });
-        return;
-      }
-
-      let downloaded = 0;
-      let total = 0;
-      await update.downloadAndInstall((event) => {
-        if (event.event === "Started") {
-          total = event.data.contentLength ?? 0;
-        } else if (event.event === "Progress") {
-          downloaded += event.data.chunkLength;
-          const pct =
-            total > 0 ? Math.min(100, Math.round((downloaded / total) * 100)) : 50;
-          setState({
-            status: "downloading",
-            version: targetVersion,
-            progress: pct,
-          });
-        } else if (event.event === "Finished") {
-          setState({
-            status: "downloading",
-            version: targetVersion,
-            progress: 100,
-          });
-        }
+      const ok = await downloadAndInstallAppUpdate((pct) => {
+        setState({
+          status: "downloading",
+          version: targetVersion,
+          progress: pct,
+        });
       });
-
-      await relaunch();
+      if (!ok) {
+        setState({ status: "uptodate" });
+      }
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       setState({ status: "error", message: msg });
@@ -105,7 +84,7 @@ export function AppUpdaterCard({ onNotify }: AppUpdaterCardProps) {
           <h2 className="text-[18px] font-semibold text-[#23263A]">
             Pembaruan Aplikasi
           </h2>
-          <Badge tone="lavender">v{APP_VERSION}</Badge>
+          <Badge tone="lavender">v{appVersion}</Badge>
           {state.status === "uptodate" && <Badge tone="mint">Terbaru</Badge>}
           {state.status === "available" && (
             <Badge tone="mint">v{state.version} tersedia</Badge>

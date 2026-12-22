@@ -60,7 +60,10 @@ export function ExportModal({
     }
   }, [open, defaultFileName]);
 
-  const audit = useMemo(() => runAtsAudit(profile), [profile]);
+  const audit = useMemo(
+    () => runAtsAudit(profile, templateId),
+    [profile, templateId]
+  );
   const blocked = !audit.passed && !overrideGate;
 
   const templateMeta =

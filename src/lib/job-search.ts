@@ -8,6 +8,7 @@ export const JOB_FIELD_PRESETS = [
   { id: "ai", label: "AI & ML", query: "AI Engineer Machine Learning" },
   { id: "mekatronika", label: "Mekatronika & IoT", query: "Mechatronics Robotics Embedded" },
   { id: "data", label: "Data & Cloud", query: "Data Engineer DevOps Cloud" },
+  { id: "beasiswa", label: "Beasiswa & Magang", query: "Beasiswa" },
 ] as const;
 
 export const JOB_PORTAL_FILTERS = [
@@ -15,17 +16,19 @@ export const JOB_PORTAL_FILTERS = [
   { id: "linkedin", label: "LinkedIn" },
   { id: "indonesia", label: "Portal ID" },
   { id: "remote", label: "Remote Global" },
+  { id: "beasiswa", label: "Beasiswa & Magang" },
 ] as const;
 
 export const JOB_TYPE_FILTERS = [
   { id: "all", label: "Semua" },
   { id: "fulltime", label: "Kerja" },
   { id: "intern", label: "Magang" },
+  { id: "scholarship", label: "Beasiswa" },
 ] as const;
 
 export const JOB_SORT_OPTIONS: Array<{ id: JobSortMode; label: string }> = [
+  { id: "newest", label: "Terbaru (Semua Portal)" },
   { id: "linkedin_first", label: "Prioritas LinkedIn" },
-  { id: "newest", label: "Terbaru" },
   { id: "salary_desc", label: "Gaji Terbesar" },
   { id: "company_az", label: "Perusahaan A–Z" },
 ];
@@ -36,12 +39,15 @@ const SOURCE_PRIORITY: Record<string, number> = {
   Kalibrr: 3,
   Glints: 4,
   Dealls: 5,
-  "Loker.id": 6,
-  Himalayas: 7,
-  Remotive: 8,
-  Jobicy: 9,
-  "Working Nomads": 10,
-  RemoteOK: 11,
+  "Beasiswa.id": 6,
+  OpportunitiesForYouth: 7,
+  YouthOp: 8,
+  Arbeitnow: 9,
+  Himalayas: 10,
+  Remotive: 11,
+  Jobicy: 12,
+  "Working Nomads": 13,
+  RemoteOK: 14,
 };
 
 export function sortJobListings(

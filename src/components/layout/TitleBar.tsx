@@ -1,16 +1,28 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Copy, Minus, Square, X } from "lucide-react";
+import { Cloud, Copy, Download, LogOut, Minus, Square, X } from "lucide-react";
 import { isTauriRuntime } from "@/db/repository";
+import type { AppUpdateState } from "@/lib/updater";
 import { RacikLogo } from "@/components/ui/RacikLogo";
 
 interface TitleBarProps {
   activeScreenLabel: string;
   contextLabel?: string;
+  userEmail?: string | null;
+  onSignOut?: () => void;
+  updateState?: AppUpdateState;
+  onInstallUpdate?: () => void;
 }
 
-export function TitleBar({ activeScreenLabel, contextLabel }: TitleBarProps) {
+export function TitleBar({
+  activeScreenLabel,
+  contextLabel,
+  userEmail,
+  onSignOut,
+  updateState,
+  onInstallUpdate,
+}: TitleBarProps) {
   const isDesktop = isTauriRuntime();
   const [maximized, setMaximized] = useState(false);
 
@@ -79,16 +91,54 @@ export function TitleBar({ activeScreenLabel, contextLabel }: TitleBarProps) {
         )}
       </div>
 
-      {/* Kanan: Badge status lokal + kontrol window Windows 11 */}
+      {/* Kanan: Tombol Update (jika ada versi baru) + Akun Google + kontrol window Windows 11 */}
       <div className="flex h-full items-center">
+        {updateState?.status === "available" && onInstallUpdate && (
+          <button
+            type="button"
+            onClick={onInstallUpdate}
+            className="mr-2 inline-flex items-center gap-1.5 rounded-full bg-[#4C5BD4] px-2.5 py-0.5 text-[11px] font-semibold text-white shadow-xs transition-colors hover:bg-[#3B49C2] cursor-pointer"
+            title={`Pasang pembaruan v${updateState.version}`}
+          >
+            <Download className="h-3 w-3" strokeWidth={2} />
+            Update v{updateState.version}
+          </button>
+        )}
+
+        {updateState?.status === "downloading" && (
+          <span className="mr-2 inline-flex items-center gap-1.5 rounded-full bg-[#EEF0FF] px-2.5 py-0.5 text-[11px] font-semibold text-[#4C5BD4]">
+            Mengunduh {updateState.progress}%
+          </span>
+        )}
+
         <div
           data-tauri-drag-region
-          className="hidden h-full items-center pr-3 md:flex"
+          className="hidden h-full items-center gap-2 pr-3 md:flex"
         >
-          <span className="pointer-events-none inline-flex items-center gap-1.5 rounded-full bg-[#CFF1E3]/70 px-2.5 py-0.5 text-[10px] font-semibold text-[#1F6B50]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#1F6B50]" />
-            Lokal · Offline
-          </span>
+          {userEmail ? (
+            <>
+              <span className="pointer-events-none inline-flex max-w-[180px] items-center gap-1.5 truncate rounded-full bg-[#EEF0FF] px-2.5 py-0.5 text-[10px] font-semibold text-[#4C5BD4]">
+                <Cloud className="h-3 w-3 shrink-0" />
+                <span className="truncate">{userEmail}</span>
+              </span>
+              {onSignOut && (
+                <button
+                  type="button"
+                  onClick={onSignOut}
+                  title="Keluar dari akun Google"
+                  className="inline-flex items-center gap-1 rounded-full border border-[#E7E8F0] bg-white px-2 py-0.5 text-[10px] font-medium text-[#6B7089] hover:border-[#FCA5A5] hover:text-[#B91C1C] cursor-pointer"
+                >
+                  <LogOut className="h-2.5 w-2.5" />
+                  Keluar
+                </button>
+              )}
+            </>
+          ) : (
+            <span className="pointer-events-none inline-flex items-center gap-1.5 rounded-full bg-[#CFF1E3]/70 px-2.5 py-0.5 text-[10px] font-semibold text-[#1F6B50]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#1F6B50]" />
+              Lokal · Offline
+            </span>
+          )}
         </div>
 
         <button

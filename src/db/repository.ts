@@ -6,6 +6,7 @@ import type {
 } from "@/types";
 import { getStarterAnswerTemplates } from "@/lib/answers";
 import { createEmptyProfile } from "@/lib/parser";
+import { getActiveUserId, getSupabaseClient } from "@/lib/supabase";
 import { nowIso } from "@/lib/utils";
 import { SQLITE_MIGRATIONS } from "./schema";
 
@@ -51,6 +52,33 @@ async function getDb(): Promise<SqlDatabase | null> {
 }
 
 export async function loadMasterProfile(): Promise<MasterProfile> {
+  const sb = getSupabaseClient();
+  const userId = getActiveUserId();
+  if (sb && userId) {
+    try {
+      const { data, error } = await sb
+        .from("master_profiles")
+        .select("*")
+        .eq("user_id", userId)
+        .eq("id", "master_default")
+        .maybeSingle();
+      if (!error && data) {
+        return {
+          id: data.id,
+          name: data.name ?? "",
+          contacts: Array.isArray(data.contacts_json) ? data.contacts_json : [],
+          sections:
+            data.sections_json && typeof data.sections_json === "object"
+              ? data.sections_json
+              : {},
+          updatedAt: data.updated_at ?? nowIso(),
+        };
+      }
+    } catch {
+      // fallback ke SQLite / localStorage lokal
+    }
+  }
+
   const db = await getDb();
   if (db) {
     const rows = await db.select<
@@ -92,6 +120,26 @@ export async function saveMasterProfile(profile: MasterProfile): Promise<void> {
     updatedAt: nowIso(),
   };
 
+  const sb = getSupabaseClient();
+  const userId = getActiveUserId();
+  if (sb && userId) {
+    try {
+      await sb.from("master_profiles").upsert(
+        {
+          user_id: userId,
+          id: updated.id,
+          name: updated.name,
+          contacts_json: updated.contacts,
+          sections_json: updated.sections,
+          updated_at: updated.updatedAt,
+        },
+        { onConflict: "user_id,id" }
+      );
+    } catch {
+      // tetap simpan ke lokal agar tidak hilang saat offline
+    }
+  }
+
   const db = await getDb();
   if (db) {
     await db.execute(
@@ -117,6 +165,38 @@ export async function saveMasterProfile(profile: MasterProfile): Promise<void> {
 }
 
 export async function loadAnswerTemplates(): Promise<AnswerTemplate[]> {
+  const sb = getSupabaseClient();
+  const userId = getActiveUserId();
+  if (sb && userId) {
+    try {
+      const { data, error } = await sb
+        .from("answer_templates")
+        .select("*")
+        .eq("user_id", userId)
+        .order("updated_at", { ascending: false });
+      if (!error && Array.isArray(data)) {
+        if (data.length === 0) {
+          const starters = getStarterAnswerTemplates();
+          for (const item of starters) {
+            await saveAnswerTemplate(item);
+          }
+          return starters;
+        }
+        return data.map((r) => ({
+          id: r.id,
+          question: r.question,
+          category: r.category ?? "Umum",
+          tags: Array.isArray(r.tags_json) ? r.tags_json : [],
+          body: r.body ?? "",
+          createdAt: r.created_at ?? nowIso(),
+          updatedAt: r.updated_at ?? nowIso(),
+        }));
+      }
+    } catch {
+      // fallback ke lokal
+    }
+  }
+
   const db = await getDb();
   if (db) {
     const rows = await db.select<
@@ -167,6 +247,28 @@ export async function loadAnswerTemplates(): Promise<AnswerTemplate[]> {
 export async function saveAnswerTemplate(
   template: AnswerTemplate
 ): Promise<void> {
+  const sb = getSupabaseClient();
+  const userId = getActiveUserId();
+  if (sb && userId) {
+    try {
+      await sb.from("answer_templates").upsert(
+        {
+          user_id: userId,
+          id: template.id,
+          question: template.question,
+          category: template.category,
+          tags_json: template.tags,
+          body: template.body,
+          created_at: template.createdAt,
+          updated_at: template.updatedAt,
+        },
+        { onConflict: "user_id,id" }
+      );
+    } catch {
+      // tetap simpan lokal
+    }
+  }
+
   const db = await getDb();
   if (db) {
     await db.execute(
@@ -202,6 +304,20 @@ export async function saveAnswerTemplate(
 }
 
 export async function deleteAnswerTemplate(id: string): Promise<void> {
+  const sb = getSupabaseClient();
+  const userId = getActiveUserId();
+  if (sb && userId) {
+    try {
+      await sb
+        .from("answer_templates")
+        .delete()
+        .eq("user_id", userId)
+        .eq("id", id);
+    } catch {
+      // abaikan jika offline
+    }
+  }
+
   const db = await getDb();
   if (db) {
     await db.execute("DELETE FROM answer_templates WHERE id = $1", [id]);
@@ -213,6 +329,37 @@ export async function deleteAnswerTemplate(id: string): Promise<void> {
 }
 
 export async function loadJobApplications(): Promise<JobApplication[]> {
+  const sb = getSupabaseClient();
+  const userId = getActiveUserId();
+  if (sb && userId) {
+    try {
+      const { data, error } = await sb
+        .from("job_applications")
+        .select("*")
+        .eq("user_id", userId)
+        .order("updated_at", { ascending: false });
+      if (!error && Array.isArray(data)) {
+        return data.map((r) => ({
+          id: r.id,
+          company: r.company,
+          role: r.role,
+          jdText: r.jd_text ?? "",
+          maxBullets: Number(r.max_bullets ?? 0),
+          maxProjects: Number(r.max_projects ?? 0),
+          templateId: (r.template_id as JobApplication["templateId"]) || "classic",
+          excludedIds: Array.isArray(r.excluded_ids_json) ? r.excluded_ids_json : [],
+          tailoredSnapshot: r.tailored_snapshot_json,
+          matchReport: r.match_report_json,
+          savedAnswers: Array.isArray(r.saved_answers_json) ? r.saved_answers_json : [],
+          createdAt: r.created_at ?? nowIso(),
+          updatedAt: r.updated_at ?? nowIso(),
+        }));
+      }
+    } catch {
+      // fallback ke lokal
+    }
+  }
+
   const db = await getDb();
   if (db) {
     const rows = await db.select<
@@ -260,6 +407,34 @@ export async function loadJobApplications(): Promise<JobApplication[]> {
 }
 
 export async function saveJobApplication(app: JobApplication): Promise<void> {
+  const sb = getSupabaseClient();
+  const userId = getActiveUserId();
+  if (sb && userId) {
+    try {
+      await sb.from("job_applications").upsert(
+        {
+          user_id: userId,
+          id: app.id,
+          company: app.company,
+          role: app.role,
+          jd_text: app.jdText,
+          max_bullets: app.maxBullets,
+          max_projects: app.maxProjects,
+          template_id: app.templateId,
+          excluded_ids_json: app.excludedIds,
+          tailored_snapshot_json: app.tailoredSnapshot,
+          match_report_json: app.matchReport,
+          saved_answers_json: app.savedAnswers,
+          created_at: app.createdAt,
+          updated_at: app.updatedAt,
+        },
+        { onConflict: "user_id,id" }
+      );
+    } catch {
+      // tetap simpan lokal
+    }
+  }
+
   const db = await getDb();
   if (db) {
     await db.execute(
@@ -310,6 +485,20 @@ export async function saveJobApplication(app: JobApplication): Promise<void> {
 }
 
 export async function deleteJobApplication(id: string): Promise<void> {
+  const sb = getSupabaseClient();
+  const userId = getActiveUserId();
+  if (sb && userId) {
+    try {
+      await sb
+        .from("job_applications")
+        .delete()
+        .eq("user_id", userId)
+        .eq("id", id);
+    } catch {
+      // abaikan jika offline
+    }
+  }
+
   const db = await getDb();
   if (db) {
     await db.execute("DELETE FROM job_applications WHERE id = $1", [id]);
@@ -321,6 +510,37 @@ export async function deleteJobApplication(id: string): Promise<void> {
 }
 
 export async function loadVaultItems(): Promise<VaultItem[]> {
+  const sb = getSupabaseClient();
+  const userId = getActiveUserId();
+  if (sb && userId) {
+    try {
+      const { data, error } = await sb
+        .from("vault_items")
+        .select("*")
+        .eq("user_id", userId)
+        .order("updated_at", { ascending: false });
+      if (!error && Array.isArray(data)) {
+        return data.map((r) => ({
+          id: r.id,
+          title: r.title,
+          category: (r.category as VaultItem["category"]) || "catatan",
+          period: r.period || undefined,
+          tags: Array.isArray(r.tags_json) ? r.tags_json : [],
+          githubUrl: r.github_url || undefined,
+          liveUrl: r.live_url || undefined,
+          fileName: r.file_name || undefined,
+          content: r.content ?? "",
+          targetSection:
+            (r.target_section as VaultItem["targetSection"]) || "Proyek",
+          createdAt: r.created_at ?? nowIso(),
+          updatedAt: r.updated_at ?? nowIso(),
+        }));
+      }
+    } catch {
+      // fallback ke lokal
+    }
+  }
+
   const db = await getDb();
   if (db) {
     const rows = await db.select<
@@ -367,6 +587,33 @@ export async function loadVaultItems(): Promise<VaultItem[]> {
 }
 
 export async function saveVaultItem(item: VaultItem): Promise<void> {
+  const sb = getSupabaseClient();
+  const userId = getActiveUserId();
+  if (sb && userId) {
+    try {
+      await sb.from("vault_items").upsert(
+        {
+          user_id: userId,
+          id: item.id,
+          title: item.title,
+          category: item.category,
+          period: item.period ?? "",
+          tags_json: item.tags,
+          github_url: item.githubUrl ?? "",
+          live_url: item.liveUrl ?? "",
+          file_name: item.fileName ?? "",
+          content: item.content,
+          target_section: item.targetSection ?? "Proyek",
+          created_at: item.createdAt,
+          updated_at: item.updatedAt,
+        },
+        { onConflict: "user_id,id" }
+      );
+    } catch {
+      // tetap simpan lokal
+    }
+  }
+
   const db = await getDb();
   if (db) {
     await db.execute(
@@ -414,6 +661,20 @@ export async function saveVaultItem(item: VaultItem): Promise<void> {
 }
 
 export async function deleteVaultItem(id: string): Promise<void> {
+  const sb = getSupabaseClient();
+  const userId = getActiveUserId();
+  if (sb && userId) {
+    try {
+      await sb
+        .from("vault_items")
+        .delete()
+        .eq("user_id", userId)
+        .eq("id", id);
+    } catch {
+      // abaikan jika offline
+    }
+  }
+
   const db = await getDb();
   if (db) {
     await db.execute("DELETE FROM vault_items WHERE id = $1", [id]);

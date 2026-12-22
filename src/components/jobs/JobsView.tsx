@@ -8,6 +8,7 @@ import {
   Banknote,
   Briefcase,
   Building2,
+  Camera,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -16,11 +17,18 @@ import {
   ExternalLink,
   MapPin,
   Search,
+  SlidersHorizontal,
   Sparkles,
   Target,
   X,
 } from "lucide-react";
-import type { JobListing, JobSortMode } from "@/types";
+import type {
+  AnswerTemplate,
+  JobListing,
+  JobSortMode,
+  MasterProfile,
+} from "@/types";
+import { JobCaptureModal } from "./JobCaptureModal";
 import {
   fetchJobDetailText,
   JOB_FIELD_PRESETS,
@@ -45,6 +53,8 @@ import { Badge, Button, Card, Input } from "@/components/ui/primitives";
 import { ShelfSkeletonGrid } from "@/components/ui/Skeleton";
 
 interface JobsViewProps {
+  profile: MasterProfile;
+  answers: AnswerTemplate[];
   onApplyToEditor: (job: {
     company: string;
     role: string;
@@ -60,14 +70,22 @@ const SHELF_TINTS = [
   "bg-[#FFD9E6]/60",
 ];
 
-export function JobsView({ onApplyToEditor, onNotify }: JobsViewProps) {
+export function JobsView({
+  profile,
+  answers,
+  onApplyToEditor,
+  onNotify,
+}: JobsViewProps) {
   const [query, setQuery] = useState("Software Engineer AI");
   const [location, setLocation] = useState("Indonesia");
   const [jobType, setJobType] = useState("all");
   const [portal, setPortal] = useState("all");
-  const [sortMode, setSortMode] = useState<JobSortMode>("linkedin_first");
+  const [sortMode, setSortMode] = useState<JobSortMode>("newest");
   const [sortOpen, setSortOpen] = useState(false);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [captureOpen, setCaptureOpen] = useState(false);
   const sortMenuRef = useRef<HTMLDivElement>(null);
+  const filterMenuRef = useRef<HTMLDivElement>(null);
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [jobs, setJobs] = useState<JobListing[]>([]);
@@ -85,17 +103,28 @@ export function JobsView({ onApplyToEditor, onNotify }: JobsViewProps) {
   );
 
   useEffect(() => {
-    if (!sortOpen) return;
+    if (!sortOpen && !filterOpen) return;
     const handlePointerDown = (event: MouseEvent) => {
       if (
+        sortOpen &&
         sortMenuRef.current &&
         !sortMenuRef.current.contains(event.target as Node)
       ) {
         setSortOpen(false);
       }
+      if (
+        filterOpen &&
+        filterMenuRef.current &&
+        !filterMenuRef.current.contains(event.target as Node)
+      ) {
+        setFilterOpen(false);
+      }
     };
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setSortOpen(false);
+      if (event.key === "Escape") {
+        setSortOpen(false);
+        setFilterOpen(false);
+      }
     };
     document.addEventListener("mousedown", handlePointerDown);
     document.addEventListener("keydown", handleKeyDown);
@@ -103,11 +132,18 @@ export function JobsView({ onApplyToEditor, onNotify }: JobsViewProps) {
       document.removeEventListener("mousedown", handlePointerDown);
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [sortOpen]);
+  }, [sortOpen, filterOpen]);
+
+  const activeFilterCount =
+    (jobType !== "all" ? 1 : 0) + (portal !== "all" ? 1 : 0);
+  const activeTypeLabel =
+    JOB_TYPE_FILTERS.find((t) => t.id === jobType)?.label ?? "Semua";
+  const activePortalLabel =
+    JOB_PORTAL_FILTERS.find((p) => p.id === portal)?.label ?? "Semua";
 
   const activeSortLabel =
     JOB_SORT_OPTIONS.find((opt) => opt.id === sortMode)?.label ??
-    "Prioritas LinkedIn";
+    "Terbaru (Semua Portal)";
 
   const renderSortIcon = (id: JobSortMode, active: boolean) => {
     const cls = `h-3.5 w-3.5 shrink-0 ${active ? "text-[#4C5BD4]" : "text-[#6B7089]"}`;
@@ -163,12 +199,7 @@ export function JobsView({ onApplyToEditor, onNotify }: JobsViewProps) {
     }
   };
 
-  const handleNextPage = async () => {
-    if (currentPage < totalPages) {
-      setCurrentPage((p) => p + 1);
-      window.scrollTo({ top: 0, behavior: "smooth" });
-      return;
-    }
+  const handleLoadMoreRemote = async (advancePage = false) => {
     if (!hasMoreRemote || loadingMore) return;
 
     const nextRemote = remotePage + 1;
@@ -189,8 +220,10 @@ export function JobsView({ onApplyToEditor, onNotify }: JobsViewProps) {
       } else {
         setJobs((prev) => [...prev, ...fresh]);
         setRemotePage(nextRemote);
-        setCurrentPage((p) => p + 1);
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        if (advancePage) {
+          setCurrentPage((p) => p + 1);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
         onNotify(`+${fresh.length} lowongan baru dimuat.`);
       }
     } catch (err) {
@@ -200,6 +233,15 @@ export function JobsView({ onApplyToEditor, onNotify }: JobsViewProps) {
     } finally {
       setLoadingMore(false);
     }
+  };
+
+  const handleNextPage = async () => {
+    if (currentPage < totalPages) {
+      setCurrentPage((p) => p + 1);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    await handleLoadMoreRemote(true);
   };
 
   const handleOpenJobModal = async (job: JobListing) => {
@@ -224,12 +266,22 @@ export function JobsView({ onApplyToEditor, onNotify }: JobsViewProps) {
           <h1 className="text-[28px] font-semibold tracking-tight text-[#23263A]">
             Lowongan
           </h1>
-          <Badge tone="lavender">IT · AI · Mekatronika</Badge>
+          <Badge tone="lavender">Kerja · Magang · Beasiswa</Badge>
           {jobs.length > 0 && <Badge tone="mint">{jobs.length} hasil</Badge>}
         </div>
 
-        {/* Custom Animated Sort Dropdown */}
-        <div ref={sortMenuRef} className="relative">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Button
+            size="sm"
+            variant="soft"
+            onClick={() => setCaptureOpen(true)}
+          >
+            <Camera className="h-3.5 w-3.5" strokeWidth={1.75} />
+            Tangkap SS / Teks
+          </Button>
+
+          {/* Custom Animated Sort Dropdown */}
+          <div ref={sortMenuRef} className="relative">
           <motion.button
             type="button"
             aria-label="Urutkan lowongan"
@@ -307,6 +359,7 @@ export function JobsView({ onApplyToEditor, onNotify }: JobsViewProps) {
               </motion.div>
             )}
           </AnimatePresence>
+          </div>
         </div>
       </div>
 
@@ -374,56 +427,139 @@ export function JobsView({ onApplyToEditor, onNotify }: JobsViewProps) {
             ))}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex rounded-full border border-[#E7E8F0] bg-[#F7F7FB] p-0.5">
-              {JOB_TYPE_FILTERS.map((t) => {
-                const active = jobType === t.id;
-                return (
-                  <button
-                    key={t.id}
-                    type="button"
-                    onClick={() => setJobType(t.id)}
-                    className={`relative rounded-full px-3 py-1 text-xs font-medium cursor-pointer ${
-                      active ? "text-[#23263A]" : "text-[#6B7089]"
-                    }`}
-                  >
-                    {active && (
-                      <motion.span
-                        layoutId="job-type-pill"
-                        transition={SNAPPY_SPRING}
-                        className="absolute inset-0 rounded-full bg-[#BFC8FF]"
-                      />
-                    )}
-                    <span className="relative z-10">{t.label}</span>
-                  </button>
-                );
-              })}
-            </div>
+          <div ref={filterMenuRef} className="relative">
+            <button
+              type="button"
+              aria-haspopup="menu"
+              aria-expanded={filterOpen}
+              onClick={() => setFilterOpen((o) => !o)}
+              className={`inline-flex items-center gap-2 rounded-full border bg-white px-3.5 py-1.5 text-xs font-medium text-[#23263A] shadow-[var(--shadow-control)] transition-colors cursor-pointer ${
+                filterOpen || activeFilterCount > 0
+                  ? "border-[#AAB6FF] bg-[#F7F8FF] text-[#4C5BD4]"
+                  : "border-[#E7E8F0] hover:border-[#C9D0F0]"
+              }`}
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" strokeWidth={1.75} />
+              <span>
+                Filter
+                {activeFilterCount > 0
+                  ? `: ${[
+                      jobType !== "all" ? activeTypeLabel : null,
+                      portal !== "all" ? activePortalLabel : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}`
+                  : ""}
+              </span>
+              {activeFilterCount > 0 && (
+                <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-[#4C5BD4] px-1 text-[10px] font-semibold text-white">
+                  {activeFilterCount}
+                </span>
+              )}
+              <motion.span
+                animate={{ rotate: filterOpen ? 180 : 0 }}
+                transition={SNAPPY_SPRING}
+                className="text-[#6B7089]"
+              >
+                <ChevronDown className="h-3.5 w-3.5" strokeWidth={1.75} />
+              </motion.span>
+            </button>
 
-            <div className="flex rounded-full border border-[#E7E8F0] bg-[#F7F7FB] p-0.5">
-              {JOB_PORTAL_FILTERS.map((p) => {
-                const active = portal === p.id;
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => setPortal(p.id)}
-                    className={`relative rounded-full px-3 py-1 text-xs font-medium cursor-pointer ${
-                      active ? "text-[#4C5BD4]" : "text-[#6B7089]"
-                    }`}
-                  >
-                    {active && (
-                      <motion.span
-                        layoutId="job-portal-pill"
-                        transition={SNAPPY_SPRING}
-                        className="absolute inset-0 rounded-full bg-white shadow-[var(--shadow-control)]"
-                      />
-                    )}
-                    <span className="relative z-10">{p.label}</span>
-                  </button>
-                );
-              })}
-            </div>
+            <AnimatePresence>
+              {filterOpen && (
+                <motion.div
+                  role="menu"
+                  aria-label="Filter tipe dan portal lowongan"
+                  initial={{ opacity: 0, y: -6, scale: 0.97 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -6, scale: 0.97 }}
+                  transition={SNAPPY_SPRING}
+                  className="absolute right-0 z-40 mt-2 w-60 origin-top-right rounded-[16px] border border-[#E7E8F0] bg-white p-2 shadow-[var(--shadow-float)] space-y-2"
+                >
+                  <div>
+                    <div className="flex items-center justify-between px-2.5 py-1">
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-[#9398B0]">
+                        Tipe Lowongan
+                      </span>
+                      {activeFilterCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setJobType("all");
+                            setPortal("all");
+                          }}
+                          className="text-[11px] font-medium text-[#4C5BD4] hover:underline cursor-pointer"
+                        >
+                          Reset
+                        </button>
+                      )}
+                    </div>
+                    <div className="space-y-0.5">
+                      {JOB_TYPE_FILTERS.map((t) => {
+                        const active = jobType === t.id;
+                        return (
+                          <button
+                            key={t.id}
+                            type="button"
+                            role="menuitemradio"
+                            aria-checked={active}
+                            onClick={() => setJobType(t.id)}
+                            className={`flex w-full items-center justify-between rounded-[10px] px-2.5 py-1.5 text-left text-xs transition-colors cursor-pointer ${
+                              active
+                                ? "bg-[#EEF0FF] font-semibold text-[#4C5BD4]"
+                                : "font-medium text-[#23263A] hover:bg-[#F2F3F9]"
+                            }`}
+                          >
+                            <span>{t.label}</span>
+                            {active && (
+                              <Check
+                                className="h-3.5 w-3.5 text-[#4C5BD4]"
+                                strokeWidth={2.25}
+                              />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="border-t border-[#ECEEF5] pt-2">
+                    <div className="px-2.5 py-1">
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-[#9398B0]">
+                        Portal Sumber
+                      </span>
+                    </div>
+                    <div className="space-y-0.5">
+                      {JOB_PORTAL_FILTERS.map((p) => {
+                        const active = portal === p.id;
+                        return (
+                          <button
+                            key={p.id}
+                            type="button"
+                            role="menuitemradio"
+                            aria-checked={active}
+                            onClick={() => setPortal(p.id)}
+                            className={`flex w-full items-center justify-between rounded-[10px] px-2.5 py-1.5 text-left text-xs transition-colors cursor-pointer ${
+                              active
+                                ? "bg-[#EEF0FF] font-semibold text-[#4C5BD4]"
+                                : "font-medium text-[#23263A] hover:bg-[#F2F3F9]"
+                            }`}
+                          >
+                            <span>{p.label}</span>
+                            {active && (
+                              <Check
+                                className="h-3.5 w-3.5 text-[#4C5BD4]"
+                                strokeWidth={2.25}
+                              />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
         </div>
 
@@ -546,7 +682,17 @@ export function JobsView({ onApplyToEditor, onNotify }: JobsViewProps) {
               lowongan · Halaman {currentPage}
             </span>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {hasMoreRemote && (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={loadingMore}
+                  onClick={() => void handleLoadMoreRemote(false)}
+                >
+                  {loadingMore ? "Memuat..." : "+ Muat Lebih Banyak"}
+                </Button>
+              )}
               <Button
                 size="sm"
                 variant="secondary"
@@ -670,6 +816,16 @@ export function JobsView({ onApplyToEditor, onNotify }: JobsViewProps) {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* Modal Tangkap Lowongan & Isian Form (SS / Copas / PDF) */}
+      <JobCaptureModal
+        open={captureOpen}
+        onClose={() => setCaptureOpen(false)}
+        profile={profile}
+        answers={answers}
+        onApplyToEditor={onApplyToEditor}
+        onNotify={onNotify}
+      />
     </div>
   );
 }

@@ -11,6 +11,10 @@ src-tauri/target/
 *.db-shm
 *.db-wal
 
+# Environment secrets
+.env
+.env.local
+
 # OS / Editor
 .DS_Store
 Thumbs.db

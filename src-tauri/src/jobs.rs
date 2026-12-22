@@ -146,28 +146,100 @@ fn matches_query(haystack: &str, query: &str) -> bool {
     })
 }
 
+fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
+    let y = if m <= 2 { y - 1 } else { y };
+    let era = if y >= 0 { y } else { y - 399 } / 400;
+    let yoe = y - era * 400;
+    let doy = (153 * (m + if m > 2 { -3 } else { 9 }) + 2) / 5 + d - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    era * 146_097 + doe - 719_468
+}
+
+fn unix_ts_to_ymd(ts: i64) -> String {
+    let z = ts.div_euclid(86_400) + 719_468;
+    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
+    let y = yoe + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = mp + if mp < 10 { 3 } else { -9 };
+    let y = if m <= 2 { y + 1 } else { y };
+    format!("{y:04}-{m:02}-{d:02}")
+}
+
 fn parse_iso_ts(date_str: &str) -> i64 {
-    // Parse YYYY-MM-DD sederhana ke estimasi timestamp detik untuk sorting
-    let parts: Vec<&str> = date_str.get(0..10).unwrap_or("").split('-').collect();
+    // Parse YYYY-MM-DD (plus opsional THH:MM:SS / HH:MM:SS) ke Unix epoch UTC akurat
+    let trimmed = date_str.trim();
+    let parts: Vec<&str> = trimmed.get(0..10).unwrap_or("").split('-').collect();
     if parts.len() == 3 {
         if let (Ok(y), Ok(m), Ok(d)) = (
             parts[0].parse::<i64>(),
             parts[1].parse::<i64>(),
             parts[2].parse::<i64>(),
         ) {
-            return (y - 1970) * 31_536_000 + (m - 1) * 2_592_000 + d * 86_400;
+            if (1970..=2100).contains(&y) && (1..=12).contains(&m) && (1..=31).contains(&d) {
+                let mut ts = days_from_civil(y, m, d) * 86_400;
+                if let Some(time_part) = trimmed.get(11..19) {
+                    let tparts: Vec<&str> = time_part.split(':').collect();
+                    if tparts.len() == 3 {
+                        if let (Ok(hh), Ok(mm), Ok(ss)) = (
+                            tparts[0].parse::<i64>(),
+                            tparts[1].parse::<i64>(),
+                            tparts[2].parse::<i64>(),
+                        ) {
+                            ts += hh * 3_600 + mm * 60 + ss;
+                        }
+                    }
+                }
+                return ts;
+            }
         }
     }
     now_ts() - 86_400
 }
 
-// 1. PRIORITAS UTAMA: LinkedIn (paginated start=0, 25, 50...) dengan auto-retry 429 & fallback
-async fn scrape_linkedin(
+fn parse_relative_ts(text: &str) -> Option<i64> {
+    let lower = text.trim().to_lowercase();
+    if lower.is_empty() {
+        return None;
+    }
+    let now = now_ts();
+    if lower.contains("baru saja") || lower.contains("just now") || lower.contains("today") || lower.contains("hari ini") {
+        return Some(now);
+    }
+    let num: i64 = lower
+        .split(|c: char| !c.is_ascii_digit())
+        .find(|s| !s.is_empty())
+        .and_then(|s| s.parse::<i64>().ok())?;
+
+    if lower.contains("detik") || lower.contains("sec") {
+        Some(now - num)
+    } else if lower.contains("menit") || lower.contains("min") {
+        Some(now - num * 60)
+    } else if lower.contains("jam") || lower.contains("hour") || lower.contains("hr") {
+        Some(now - num * 3_600)
+    } else if lower.contains("hari") || lower.contains("day") {
+        Some(now - num * 86_400)
+    } else if lower.contains("minggu") || lower.contains("week") || lower.contains("wk") {
+        Some(now - num * 7 * 86_400)
+    } else if lower.contains("bulan") || lower.contains("month") || lower.contains("mo") {
+        Some(now - num * 30 * 86_400)
+    } else {
+        None
+    }
+}
+
+// 1. PRIORITAS UTAMA: LinkedIn (2 batch = hingga 50 item per page) dengan auto-retry 429 & fallback
+async fn scrape_linkedin_chunk(
     client: &reqwest::Client,
     query: &str,
     location: &str,
     job_type: &str,
+    start: u32,
     page: u32,
+    chunk_idx: u32,
 ) -> Result<Vec<JobListing>, String> {
     let f_jt = match job_type {
         "intern" => "&f_JT=I",
@@ -179,20 +251,19 @@ async fn scrape_linkedin(
     } else {
         location.trim()
     };
-    let start = page.saturating_sub(1) * 25;
     let guest_url = format!(
-        "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords={}&location={}{}&start={}",
+        "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords={}&location={}{}&sortBy=DD&start={}",
         urlencoding::encode(query),
         urlencoding::encode(loc),
         f_jt,
         start
     );
     let fallback_url = format!(
-        "https://www.linkedin.com/jobs/search?keywords={}&location={}{}&position=1&pageNum={}",
+        "https://www.linkedin.com/jobs/search?keywords={}&location={}{}&sortBy=DD&position=1&pageNum={}",
         urlencoding::encode(query),
         urlencoding::encode(loc),
         f_jt,
-        page.saturating_sub(1)
+        start / 25
     );
 
     let mut html_opt: Option<String> = None;
@@ -290,9 +361,12 @@ async fn scrape_linkedin(
             .map(|el| clean_text(&el.text().collect::<String>()))
             .filter(|s| !s.is_empty())
             .unwrap_or_else(|| "Baru saja".to_string());
-        let posted_ts = time_el
-            .and_then(|el| el.value().attr("datetime"))
-            .map(parse_iso_ts)
+        let posted_ts = parse_relative_ts(&posted)
+            .or_else(|| {
+                time_el
+                    .and_then(|el| el.value().attr("datetime"))
+                    .map(parse_iso_ts)
+            })
             .unwrap_or_else(|| now_ts() - (idx as i64) * 3600);
 
         let is_intern = title.to_lowercase().contains("intern")
@@ -300,7 +374,7 @@ async fn scrape_linkedin(
             || job_type == "intern";
 
         out.push(JobListing {
-            id: format!("li_p{page}_{idx}"),
+            id: format!("li_p{page}_c{chunk_idx}_{idx}"),
             title,
             company,
             location: loc_text,
@@ -316,6 +390,31 @@ async fn scrape_linkedin(
     }
 
     Ok(out)
+}
+
+async fn scrape_linkedin(
+    client: &reqwest::Client,
+    query: &str,
+    location: &str,
+    job_type: &str,
+    page: u32,
+) -> Result<Vec<JobListing>, String> {
+    let base_start = page.saturating_sub(1) * 50;
+    let mut combined =
+        scrape_linkedin_chunk(client, query, location, job_type, base_start, page, 0).await?;
+
+    if !combined.is_empty() {
+        let _ = tauri::async_runtime::spawn_blocking(|| {
+            std::thread::sleep(Duration::from_millis(350));
+        })
+        .await;
+        if let Ok(mut second) =
+            scrape_linkedin_chunk(client, query, location, job_type, base_start + 25, page, 1).await
+        {
+            combined.append(&mut second);
+        }
+    }
+    Ok(combined)
 }
 
 // 2. JobStreet Indonesia via Public SEEK JSON Search API (menghindari blokir 403 HTML)
@@ -335,7 +434,7 @@ async fn scrape_jobstreet(
         format!("&where={}", urlencoding::encode(location.trim()))
     };
     let url = format!(
-        "https://id.jobstreet.com/api/chalice-search/v4/search?siteKey=ID-Main&sourcesystem=houston&keywords={}{loc_param}&page={page}&pageSize=18{work_type}",
+        "https://id.jobstreet.com/api/chalice-search/v4/search?siteKey=ID-Main&sourcesystem=houston&sortmode=ListedDate&keywords={}{loc_param}&page={page}&pageSize=32{work_type}",
         urlencoding::encode(query)
     );
 
@@ -382,12 +481,8 @@ async fn scrape_jobstreet(
             .as_str()
             .map(|s| s.trim().to_string())
             .filter(|s| !s.is_empty());
-        let date_str = item["listingDate"]
-            .as_str()
-            .unwrap_or("")
-            .chars()
-            .take(10)
-            .collect::<String>();
+        let raw_date = item["listingDate"].as_str().unwrap_or("");
+        let date_str = raw_date.chars().take(10).collect::<String>();
         let teaser = item["teaser"]
             .as_str()
             .unwrap_or("Klik untuk melihat detail lowongan JobStreet.")
@@ -404,7 +499,7 @@ async fn scrape_jobstreet(
             source: "JobStreet".to_string(),
             job_type: if is_intern { "Magang" } else { "Full-time" }.to_string(),
             posted_at: if date_str.is_empty() { "Terbaru".to_string() } else { date_str.clone() },
-            posted_ts: parse_iso_ts(&date_str),
+            posted_ts: parse_iso_ts(raw_date),
             url: format!("https://id.jobstreet.com/id/job/{job_id}"),
             snippet: teaser.chars().take(240).collect(),
             salary,
@@ -421,9 +516,9 @@ async fn scrape_kalibrr(
     job_type: &str,
     page: u32,
 ) -> Result<Vec<JobListing>, String> {
-    let offset = page.saturating_sub(1) * 15;
+    let offset = page.saturating_sub(1) * 30;
     let url = format!(
-        "https://www.kalibrr.com/kjs/job_board/search?limit=15&offset={offset}&text={}&country=Indonesia",
+        "https://www.kalibrr.com/kjs/job_board/search?limit=30&offset={offset}&text={}&country=Indonesia",
         urlencoding::encode(query)
     );
     let res = client
@@ -461,12 +556,8 @@ async fn scrape_kalibrr(
             .as_str()
             .unwrap_or("Indonesia")
             .to_string();
-        let date_str = item["activation_date"]
-            .as_str()
-            .unwrap_or("")
-            .chars()
-            .take(10)
-            .collect::<String>();
+        let raw_date = item["activation_date"].as_str().unwrap_or("");
+        let date_str = raw_date.chars().take(10).collect::<String>();
         let sal_max = item["maximum_salary"].as_i64().unwrap_or(0);
         let sal_min = item["base_salary"].as_i64().unwrap_or(0);
         let salary = if sal_max > 0 {
@@ -483,7 +574,7 @@ async fn scrape_kalibrr(
             source: "Kalibrr".to_string(),
             job_type: if is_intern { "Magang" } else { "Full-time" }.to_string(),
             posted_at: if date_str.is_empty() { "Terbaru".to_string() } else { date_str.clone() },
-            posted_ts: parse_iso_ts(&date_str),
+            posted_ts: parse_iso_ts(raw_date),
             url,
             snippet: strip_html(item["description"].as_str().unwrap_or(""))
                 .chars()
@@ -510,7 +601,7 @@ async fn scrape_dealls(
         ""
     };
     let url = format!(
-        "https://api.sejutacita.id/v1/explore-job/job?page={page}&sortParam=mostRelevant&sortBy=asc&published=true&limit=18&search={}{emp_filter}",
+        "https://api.sejutacita.id/v1/explore-job/job?page={page}&sortParam=mostRelevant&sortBy=asc&published=true&limit=30&search={}{emp_filter}",
         urlencoding::encode(query)
     );
     let res = client
@@ -577,13 +668,11 @@ async fn scrape_dealls(
         } else {
             None
         };
-        let date_str = item["updatedAt"]
+        let raw_date = item["updatedAt"]
             .as_str()
             .or_else(|| item["createdAt"].as_str())
-            .unwrap_or("")
-            .chars()
-            .take(10)
-            .collect::<String>();
+            .unwrap_or("");
+        let date_str = raw_date.chars().take(10).collect::<String>();
 
         out.push(JobListing {
             id: format!("dealls_p{page}_{idx}"),
@@ -593,7 +682,7 @@ async fn scrape_dealls(
             source: "Dealls".to_string(),
             job_type: if is_intern { "Magang" } else { "Full-time" }.to_string(),
             posted_at: if date_str.is_empty() { "Terbaru".to_string() } else { date_str.clone() },
-            posted_ts: parse_iso_ts(&date_str),
+            posted_ts: parse_iso_ts(raw_date),
             url: job_url,
             snippet: "Lowongan terverifikasi dari Dealls Indonesia. Klik untuk membuka detail & melamar.".to_string(),
             salary,
@@ -611,8 +700,8 @@ async fn scrape_himalayas(
     job_type: &str,
     page: u32,
 ) -> Result<Vec<JobListing>, String> {
-    let offset = page.saturating_sub(1) * 20;
-    let url = format!("https://himalayas.app/jobs/api?limit=20&offset={offset}");
+    let offset = page.saturating_sub(1) * 50;
+    let url = format!("https://himalayas.app/jobs/api?limit=50&offset={offset}");
     let res = client
         .get(&url)
         .header(ACCEPT, "application/json")
@@ -708,7 +797,7 @@ async fn scrape_remotive(
     job_type: &str,
 ) -> Result<Vec<JobListing>, String> {
     let url = format!(
-        "https://remotive.com/api/remote-jobs?search={}&limit=20",
+        "https://remotive.com/api/remote-jobs?search={}&limit=50",
         urlencoding::encode(query)
     );
     let res = client
@@ -754,12 +843,8 @@ async fn scrape_remotive(
             .as_str()
             .map(|s| s.trim().to_string())
             .filter(|s| !s.is_empty());
-        let date_str = item["publication_date"]
-            .as_str()
-            .unwrap_or("")
-            .chars()
-            .take(10)
-            .collect::<String>();
+        let raw_date = item["publication_date"].as_str().unwrap_or("");
+        let date_str = raw_date.chars().take(10).collect::<String>();
 
         out.push(JobListing {
             id: format!("rem_{}", item["id"].as_i64().unwrap_or(0)),
@@ -769,7 +854,7 @@ async fn scrape_remotive(
             source: "Remotive".to_string(),
             job_type: if is_intern { "Magang" } else { "Remote" }.to_string(),
             posted_at: if date_str.is_empty() { "Terbaru".to_string() } else { date_str.clone() },
-            posted_ts: parse_iso_ts(&date_str),
+            posted_ts: parse_iso_ts(raw_date),
             url: item["url"].as_str().unwrap_or("").to_string(),
             snippet: strip_html(item["description"].as_str().unwrap_or(""))
                 .chars()
@@ -791,7 +876,7 @@ async fn scrape_jobicy(
 ) -> Result<Vec<JobListing>, String> {
     let first_word = query.split_whitespace().next().unwrap_or("engineer");
     let url = format!(
-        "https://jobicy.com/api/v2/remote-jobs?count=20&tag={}",
+        "https://jobicy.com/api/v2/remote-jobs?count=50&tag={}",
         urlencoding::encode(first_word)
     );
     let res = client
@@ -841,12 +926,8 @@ async fn scrape_jobicy(
         } else {
             None
         };
-        let date_str = item["pubDate"]
-            .as_str()
-            .unwrap_or("")
-            .chars()
-            .take(10)
-            .collect::<String>();
+        let raw_date = item["pubDate"].as_str().unwrap_or("");
+        let date_str = raw_date.chars().take(10).collect::<String>();
 
         out.push(JobListing {
             id: format!("jby_{}", item["id"].as_i64().unwrap_or(0)),
@@ -856,7 +937,7 @@ async fn scrape_jobicy(
             source: "Jobicy".to_string(),
             job_type: if is_intern { "Magang" } else { "Remote" }.to_string(),
             posted_at: if date_str.is_empty() { "Terbaru".to_string() } else { date_str.clone() },
-            posted_ts: parse_iso_ts(&date_str),
+            posted_ts: parse_iso_ts(raw_date),
             url: item["url"].as_str().unwrap_or("").to_string(),
             snippet: strip_html(item["jobExcerpt"].as_str().unwrap_or(""))
                 .chars()
@@ -952,9 +1033,416 @@ async fn scrape_remoteok(
             salary,
             salary_max: sal_max,
         });
-        if out.len() >= 15 {
+        if out.len() >= 40 {
             break;
         }
+    }
+    Ok(out)
+}
+
+// 9. Arbeitnow Public JSON API (Pekerjaan & Magang Tech/Remote)
+async fn scrape_arbeitnow(
+    client: &reqwest::Client,
+    query: &str,
+    location: &str,
+    job_type: &str,
+    page: u32,
+) -> Result<Vec<JobListing>, String> {
+    let url = format!("https://www.arbeitnow.com/api/job-board-api?page={page}");
+    let res = client
+        .get(&url)
+        .header(ACCEPT, "application/json")
+        .send()
+        .await
+        .map_err(|_| "Arbeitnow sementara tidak merespons.".to_string())?;
+    if !res.status().is_success() {
+        return Err(format!("Arbeitnow status {}", res.status()));
+    }
+    let json: serde_json::Value = res
+        .json()
+        .await
+        .map_err(|_| "Arbeitnow: gagal memparse JSON.".to_string())?;
+    let arr = json["data"].as_array().cloned().unwrap_or_default();
+
+    let mut out = Vec::new();
+    for (idx, item) in arr.into_iter().enumerate() {
+        let title = item["title"].as_str().unwrap_or("").trim().to_string();
+        if title.is_empty() {
+            continue;
+        }
+        let company = item["company_name"].as_str().unwrap_or("Company").to_string();
+        let tags = item["tags"]
+            .as_array()
+            .map(|a| a.iter().filter_map(|v| v.as_str()).collect::<Vec<_>>().join(" "))
+            .unwrap_or_default();
+        let job_types = item["job_types"]
+            .as_array()
+            .map(|a| a.iter().filter_map(|v| v.as_str()).collect::<Vec<_>>().join(" "))
+            .unwrap_or_default();
+        if !matches_query(&format!("{title} {tags} {company}"), query) {
+            continue;
+        }
+        let is_intern = title.to_lowercase().contains("intern")
+            || title.to_lowercase().contains("working student")
+            || job_types.to_lowercase().contains("intern")
+            || job_types.to_lowercase().contains("student");
+        if job_type == "intern" && !is_intern {
+            continue;
+        }
+        let remote = item["remote"].as_bool().unwrap_or(false);
+        let loc = item["location"]
+            .as_str()
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or(if remote { "Remote" } else { "Global" })
+            .to_string();
+        if !remote && is_restricted_region(&loc, location) {
+            continue;
+        }
+        let job_url = item["url"].as_str().unwrap_or("").to_string();
+        if job_url.is_empty() {
+            continue;
+        }
+        let ts = item["created_at"].as_i64().unwrap_or_else(now_ts);
+        let desc = strip_html(item["description"].as_str().unwrap_or(""));
+
+        out.push(JobListing {
+            id: format!("arb_p{page}_{idx}"),
+            title,
+            company,
+            location: if remote { format!("{loc} (Remote)") } else { loc },
+            source: "Arbeitnow".to_string(),
+            job_type: if is_intern {
+                "Magang"
+            } else if remote {
+                "Remote"
+            } else {
+                "Full-time"
+            }
+            .to_string(),
+            posted_at: unix_ts_to_ymd(ts),
+            posted_ts: ts,
+            url: job_url,
+            snippet: desc.chars().take(240).collect(),
+            salary: None,
+            salary_max: 0,
+        });
+        if out.len() >= 35 {
+            break;
+        }
+    }
+    Ok(out)
+}
+
+// 10. Working Nomads Public JSON API (Remote Tech & Magang Global)
+async fn scrape_working_nomads(
+    client: &reqwest::Client,
+    query: &str,
+    location: &str,
+    job_type: &str,
+) -> Result<Vec<JobListing>, String> {
+    let res = client
+        .get("https://www.workingnomads.com/api/exposed_jobs/")
+        .header(ACCEPT, "application/json")
+        .send()
+        .await
+        .map_err(|_| "Working Nomads sementara tidak merespons.".to_string())?;
+    if !res.status().is_success() {
+        return Err(format!("Working Nomads status {}", res.status()));
+    }
+    let arr: Vec<serde_json::Value> = res
+        .json()
+        .await
+        .map_err(|_| "Working Nomads: gagal memparse JSON.".to_string())?;
+
+    let mut out = Vec::new();
+    for (idx, item) in arr.into_iter().enumerate() {
+        let title = item["title"].as_str().unwrap_or("").trim().to_string();
+        if title.is_empty() {
+            continue;
+        }
+        let company = item["company_name"].as_str().unwrap_or("Remote").to_string();
+        let cat = item["category_name"].as_str().unwrap_or("");
+        let tags = item["tags"].as_str().unwrap_or("");
+        if !matches_query(&format!("{title} {cat} {tags} {company}"), query) {
+            continue;
+        }
+        let is_intern = title.to_lowercase().contains("intern")
+            || tags.to_lowercase().contains("intern");
+        if job_type == "intern" && !is_intern {
+            continue;
+        }
+        let loc = item["location"]
+            .as_str()
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or("Worldwide")
+            .to_string();
+        if is_restricted_region(&loc, location) {
+            continue;
+        }
+        let job_url = item["url"].as_str().unwrap_or("").to_string();
+        if job_url.is_empty() {
+            continue;
+        }
+        let raw_date = item["pub_date"].as_str().unwrap_or("");
+        let date_str = raw_date.chars().take(10).collect::<String>();
+        let desc = strip_html(item["description"].as_str().unwrap_or(""));
+
+        out.push(JobListing {
+            id: format!("wn_{idx}"),
+            title,
+            company,
+            location: loc,
+            source: "Working Nomads".to_string(),
+            job_type: if is_intern { "Magang" } else { "Remote" }.to_string(),
+            posted_at: if date_str.is_empty() { "Terbaru".to_string() } else { date_str },
+            posted_ts: parse_iso_ts(raw_date),
+            url: job_url,
+            snippet: desc.chars().take(240).collect(),
+            salary: None,
+            salary_max: 0,
+        });
+        if out.len() >= 35 {
+            break;
+        }
+    }
+    Ok(out)
+}
+
+fn is_generic_scholarship_query(query: &str) -> bool {
+    let q = query.trim().to_lowercase();
+    q.is_empty()
+        || q == "beasiswa"
+        || q == "scholarship"
+        || q == "magang"
+        || q == "intern"
+        || q == "beasiswa magang"
+        || q == "beasiswa & magang"
+}
+
+// 11. Beasiswa.id (WordPress REST API — Beasiswa Indonesia & Luar Negeri)
+async fn scrape_beasiswa_id(
+    client: &reqwest::Client,
+    query: &str,
+    page: u32,
+) -> Result<Vec<JobListing>, String> {
+    let search_param = if is_generic_scholarship_query(query) {
+        String::new()
+    } else {
+        format!("&search={}", urlencoding::encode(query.trim()))
+    };
+    let url = format!(
+        "https://beasiswa.id/wp-json/wp/v2/posts?per_page=25&page={page}{search_param}"
+    );
+    let res = client
+        .get(&url)
+        .header(ACCEPT, "application/json")
+        .send()
+        .await
+        .map_err(|_| "Beasiswa.id sementara tidak merespons.".to_string())?;
+    if !res.status().is_success() {
+        return Err(format!("Beasiswa.id status {}", res.status()));
+    }
+    let arr: Vec<serde_json::Value> = res
+        .json()
+        .await
+        .map_err(|_| "Beasiswa.id: gagal memparse JSON.".to_string())?;
+
+    let mut out = Vec::new();
+    for item in arr {
+        let title = strip_html(item["title"]["rendered"].as_str().unwrap_or(""));
+        if title.is_empty() {
+            continue;
+        }
+        let job_url = item["link"].as_str().unwrap_or("").to_string();
+        if job_url.is_empty() {
+            continue;
+        }
+        let raw_date = item["date_gmt"]
+            .as_str()
+            .or_else(|| item["date"].as_str())
+            .unwrap_or("");
+        let date_str = raw_date.chars().take(10).collect::<String>();
+        let excerpt = strip_html(item["excerpt"]["rendered"].as_str().unwrap_or(""));
+        let is_intern = title.to_lowercase().contains("magang")
+            || title.to_lowercase().contains("intern");
+
+        out.push(JobListing {
+            id: format!("bid_{}", item["id"].as_i64().unwrap_or(0)),
+            title,
+            company: "Beasiswa.id".to_string(),
+            location: "Indonesia / Global".to_string(),
+            source: "Beasiswa.id".to_string(),
+            job_type: if is_intern { "Magang" } else { "Beasiswa" }.to_string(),
+            posted_at: if date_str.is_empty() { "Terbaru".to_string() } else { date_str },
+            posted_ts: parse_iso_ts(raw_date),
+            url: job_url,
+            snippet: excerpt.chars().take(240).collect(),
+            salary: None,
+            salary_max: 0,
+        });
+    }
+    Ok(out)
+}
+
+// 12. Opportunities For Youth (WordPress REST API — Beasiswa, Fellowship & Magang Global)
+async fn scrape_opportunities_for_youth(
+    client: &reqwest::Client,
+    query: &str,
+    job_type: &str,
+    page: u32,
+) -> Result<Vec<JobListing>, String> {
+    let search_param = if is_generic_scholarship_query(query) {
+        if job_type == "intern" {
+            "&search=internship".to_string()
+        } else {
+            String::new()
+        }
+    } else {
+        format!("&search={}", urlencoding::encode(query.trim()))
+    };
+    let url = format!(
+        "https://opportunitiesforyouth.org/wp-json/wp/v2/posts?per_page=25&page={page}{search_param}"
+    );
+    let res = client
+        .get(&url)
+        .header(ACCEPT, "application/json")
+        .send()
+        .await
+        .map_err(|_| "OpportunitiesForYouth sementara tidak merespons.".to_string())?;
+    if !res.status().is_success() {
+        return Err(format!("OpportunitiesForYouth status {}", res.status()));
+    }
+    let arr: Vec<serde_json::Value> = res
+        .json()
+        .await
+        .map_err(|_| "OpportunitiesForYouth: gagal memparse JSON.".to_string())?;
+
+    let mut out = Vec::new();
+    for item in arr {
+        let title = strip_html(item["title"]["rendered"].as_str().unwrap_or(""));
+        if title.is_empty() {
+            continue;
+        }
+        let job_url = item["link"].as_str().unwrap_or("").to_string();
+        if job_url.is_empty() {
+            continue;
+        }
+        let raw_date = item["date_gmt"]
+            .as_str()
+            .or_else(|| item["date"].as_str())
+            .unwrap_or("");
+        let date_str = raw_date.chars().take(10).collect::<String>();
+        let excerpt = strip_html(item["excerpt"]["rendered"].as_str().unwrap_or(""));
+        let lower = title.to_lowercase();
+        let is_intern = lower.contains("intern") || lower.contains("trainee");
+        if job_type == "intern" && !is_intern {
+            continue;
+        }
+
+        out.push(JobListing {
+            id: format!("ofy_{}", item["id"].as_i64().unwrap_or(0)),
+            title,
+            company: "Opportunities For Youth".to_string(),
+            location: "Global / Internasional".to_string(),
+            source: "OpportunitiesForYouth".to_string(),
+            job_type: if is_intern { "Magang" } else { "Beasiswa" }.to_string(),
+            posted_at: if date_str.is_empty() { "Terbaru".to_string() } else { date_str },
+            posted_ts: parse_iso_ts(raw_date),
+            url: job_url,
+            snippet: excerpt.chars().take(240).collect(),
+            salary: None,
+            salary_max: 0,
+        });
+    }
+    Ok(out)
+}
+
+// 13. YouthOp (Public JSON API — Beasiswa, Grant, Fellowship & Magang Global)
+async fn scrape_youthop(
+    client: &reqwest::Client,
+    query: &str,
+    job_type: &str,
+    page: u32,
+) -> Result<Vec<JobListing>, String> {
+    let search_param = if is_generic_scholarship_query(query) {
+        if job_type == "intern" {
+            "&search=internship".to_string()
+        } else {
+            String::new()
+        }
+    } else {
+        format!("&search={}", urlencoding::encode(query.trim()))
+    };
+    let url = format!(
+        "https://www.youthop.com/wp-json/wp/v2/posts?per_page=25&page={page}{search_param}"
+    );
+    let res = client
+        .get(&url)
+        .header(ACCEPT, "application/json")
+        .send()
+        .await
+        .map_err(|_| "YouthOp sementara tidak merespons.".to_string())?;
+    if !res.status().is_success() {
+        return Err(format!("YouthOp status {}", res.status()));
+    }
+    let arr: Vec<serde_json::Value> = res
+        .json()
+        .await
+        .map_err(|_| "YouthOp: gagal memparse JSON.".to_string())?;
+
+    let mut out = Vec::new();
+    for (idx, item) in arr.into_iter().enumerate() {
+        let title_raw = item["title"]
+            .as_str()
+            .or_else(|| item["title"]["rendered"].as_str())
+            .unwrap_or("");
+        let title = strip_html(title_raw);
+        if title.is_empty() {
+            continue;
+        }
+        let id_num = item["id"].as_i64().unwrap_or(idx as i64);
+        let job_url = item["link"]
+            .as_str()
+            .filter(|s| !s.is_empty())
+            .map(String::from)
+            .unwrap_or_else(|| format!("https://www.youthop.com/?p={id_num}"));
+        let region = item["region"]
+            .as_str()
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or("Global")
+            .to_string();
+        let cat = item["category"].as_str().unwrap_or("Scholarship / Opportunity");
+        let deadline = item["deadline"].as_str().unwrap_or("").trim();
+        let lower = format!("{title} {cat}").to_lowercase();
+        let is_intern = lower.contains("intern") || lower.contains("fellowship");
+        if job_type == "intern" && !is_intern {
+            continue;
+        }
+        // YouthOp mengurutkan feed terbaru lebih dulu; pakai urutan fresh relatif jika tidak ada field date
+        let ts = item["date_gmt"]
+            .as_str()
+            .or_else(|| item["date"].as_str())
+            .map(parse_iso_ts)
+            .unwrap_or_else(|| now_ts() - (idx as i64) * 3_600);
+
+        out.push(JobListing {
+            id: format!("yop_{id_num}"),
+            title,
+            company: format!("YouthOp · {cat}"),
+            location: region,
+            source: "YouthOp".to_string(),
+            job_type: if is_intern { "Magang" } else { "Beasiswa" }.to_string(),
+            posted_at: if !deadline.is_empty() {
+                format!("Deadline: {deadline}")
+            } else {
+                unix_ts_to_ymd(ts)
+            },
+            posted_ts: ts,
+            url: job_url,
+            snippet: format!("Kategori: {cat}. Klik untuk membuka info pendaftaran lengkap di YouthOp."),
+            salary: None,
+            salary_max: 0,
+        });
     }
     Ok(out)
 }
@@ -973,63 +1461,144 @@ pub async fn search_jobs(
     let active: std::collections::HashSet<String> =
         portals.into_iter().map(|p| p.to_lowercase()).collect();
     let all = active.is_empty() || active.contains("all");
+    let only_scholarship = job_type == "scholarship" || active.contains("beasiswa") || active.contains("scholarship");
 
     let mut jobs = Vec::new();
     let mut warnings = Vec::new();
 
-    // 1. PRIORITAS UTAMA: LinkedIn selalu diambil lebih dulu
-    if all || active.contains("linkedin") {
-        match scrape_linkedin(&client, &api_query, &location, &job_type, page_num).await {
-            Ok(mut list) => jobs.append(&mut list),
-            Err(err) => warnings.push(err),
+    // Jalankan seluruh scraper aktif secara paralel agar cepat dan hasil langsung melimpah
+    let mut handles: Vec<tauri::async_runtime::JoinHandle<Result<Vec<JobListing>, String>>> =
+        Vec::new();
+
+    if !only_scholarship && (all || active.contains("linkedin")) {
+        let c = client.clone();
+        let q = api_query.clone();
+        let l = location.clone();
+        let jt = job_type.clone();
+        handles.push(tauri::async_runtime::spawn(async move {
+            scrape_linkedin(&c, &q, &l, &jt, page_num).await
+        }));
+    }
+    if !only_scholarship && (all || active.contains("dealls") || active.contains("indonesia")) {
+        let c = client.clone();
+        let q = api_query.clone();
+        let jt = job_type.clone();
+        handles.push(tauri::async_runtime::spawn(async move {
+            scrape_dealls(&c, &q, &jt, page_num).await
+        }));
+    }
+    if !only_scholarship && (all || active.contains("kalibrr") || active.contains("indonesia")) {
+        let c = client.clone();
+        let q = api_query.clone();
+        let jt = job_type.clone();
+        handles.push(tauri::async_runtime::spawn(async move {
+            scrape_kalibrr(&c, &q, &jt, page_num).await
+        }));
+    }
+    if !only_scholarship && (all || active.contains("jobstreet") || active.contains("indonesia")) {
+        let c = client.clone();
+        let q = api_query.clone();
+        let l = location.clone();
+        let jt = job_type.clone();
+        handles.push(tauri::async_runtime::spawn(async move {
+            scrape_jobstreet(&c, &q, &l, &jt, page_num).await
+        }));
+    }
+    if !only_scholarship && (all || active.contains("himalayas") || active.contains("remote")) {
+        let c = client.clone();
+        let q = query.clone();
+        let l = location.clone();
+        let jt = job_type.clone();
+        handles.push(tauri::async_runtime::spawn(async move {
+            scrape_himalayas(&c, &q, &l, &jt, page_num).await
+        }));
+    }
+    if !only_scholarship && (all || active.contains("arbeitnow") || active.contains("remote")) {
+        let c = client.clone();
+        let q = query.clone();
+        let l = location.clone();
+        let jt = job_type.clone();
+        handles.push(tauri::async_runtime::spawn(async move {
+            scrape_arbeitnow(&c, &q, &l, &jt, page_num).await
+        }));
+    }
+    if !only_scholarship && page_num == 1 && (all || active.contains("workingnomads") || active.contains("remote")) {
+        let c = client.clone();
+        let q = query.clone();
+        let l = location.clone();
+        let jt = job_type.clone();
+        handles.push(tauri::async_runtime::spawn(async move {
+            scrape_working_nomads(&c, &q, &l, &jt).await
+        }));
+    }
+    if !only_scholarship && page_num == 1 && (all || active.contains("remotive") || active.contains("remote")) {
+        let c = client.clone();
+        let q = api_query.clone();
+        let l = location.clone();
+        let jt = job_type.clone();
+        handles.push(tauri::async_runtime::spawn(async move {
+            scrape_remotive(&c, &q, &l, &jt).await
+        }));
+    }
+    if !only_scholarship && page_num == 1 && (all || active.contains("jobicy") || active.contains("remote")) {
+        let c = client.clone();
+        let q = api_query.clone();
+        let l = location.clone();
+        let jt = job_type.clone();
+        handles.push(tauri::async_runtime::spawn(async move {
+            scrape_jobicy(&c, &q, &l, &jt).await
+        }));
+    }
+    if !only_scholarship && page_num == 1 && (all || active.contains("remoteok") || active.contains("remote")) {
+        let c = client.clone();
+        let q = query.clone();
+        let l = location.clone();
+        let jt = job_type.clone();
+        handles.push(tauri::async_runtime::spawn(async move {
+            scrape_remoteok(&c, &q, &l, &jt).await
+        }));
+    }
+    // 3 Portal Beasiswa & Magang (Beasiswa.id, OpportunitiesForYouth, YouthOp)
+    let want_beasiswa = only_scholarship || all || job_type == "intern" || active.contains("beasiswa");
+    if want_beasiswa {
+        if job_type != "intern" {
+            let c = client.clone();
+            let q = query.clone();
+            handles.push(tauri::async_runtime::spawn(async move {
+                scrape_beasiswa_id(&c, &q, page_num).await
+            }));
+        }
+        let c2 = client.clone();
+        let q2 = query.clone();
+        let jt2 = job_type.clone();
+        handles.push(tauri::async_runtime::spawn(async move {
+            scrape_opportunities_for_youth(&c2, &q2, &jt2, page_num).await
+        }));
+        let c3 = client.clone();
+        let q3 = query.clone();
+        let jt3 = job_type.clone();
+        handles.push(tauri::async_runtime::spawn(async move {
+            scrape_youthop(&c3, &q3, &jt3, page_num).await
+        }));
+    }
+
+    let mut seen_urls = std::collections::HashSet::new();
+    for handle in handles {
+        match handle.await {
+            Ok(Ok(list)) => {
+                for job in list {
+                    if seen_urls.insert(job.url.clone()) {
+                        jobs.push(job);
+                    }
+                }
+            }
+            Ok(Err(err)) => warnings.push(err),
+            Err(_) => {}
         }
     }
 
-    // 2. Portal Indonesia (Dealls, Kalibrr, JobStreet)
-    if all || active.contains("dealls") || active.contains("indonesia") {
-        match scrape_dealls(&client, &api_query, &job_type, page_num).await {
-            Ok(mut list) => jobs.append(&mut list),
-            Err(err) => warnings.push(err),
-        }
-    }
-    if all || active.contains("kalibrr") || active.contains("indonesia") {
-        match scrape_kalibrr(&client, &api_query, &job_type, page_num).await {
-            Ok(mut list) => jobs.append(&mut list),
-            Err(err) => warnings.push(err),
-        }
-    }
-    if all || active.contains("jobstreet") || active.contains("indonesia") {
-        match scrape_jobstreet(&client, &api_query, &location, &job_type, page_num).await {
-            Ok(mut list) => jobs.append(&mut list),
-            Err(err) => warnings.push(err),
-        }
-    }
-
-    // 3. Portal Remote Global (Himalayas, Remotive, Jobicy, RemoteOK)
-    if all || active.contains("himalayas") || active.contains("remote") {
-        match scrape_himalayas(&client, &query, &location, &job_type, page_num).await {
-            Ok(mut list) => jobs.append(&mut list),
-            Err(err) => warnings.push(err),
-        }
-    }
-    if page_num == 1 && (all || active.contains("remotive") || active.contains("remote")) {
-        match scrape_remotive(&client, &api_query, &location, &job_type).await {
-            Ok(mut list) => jobs.append(&mut list),
-            Err(err) => warnings.push(err),
-        }
-    }
-    if page_num == 1 && (all || active.contains("jobicy") || active.contains("remote")) {
-        match scrape_jobicy(&client, &api_query, &location, &job_type).await {
-            Ok(mut list) => jobs.append(&mut list),
-            Err(err) => warnings.push(err),
-        }
-    }
-    if page_num == 1 && (all || active.contains("remoteok") || active.contains("remote")) {
-        match scrape_remoteok(&client, &query, &location, &job_type).await {
-            Ok(mut list) => jobs.append(&mut list),
-            Err(err) => warnings.push(err),
-        }
-    }
+    // Default urutan backend: paling terbaru lintas seluruh portal
+    jobs.sort_by(|a, b| b.posted_ts.cmp(&a.posted_ts));
 
     // Jika sudah banyak lowongan yang berhasil ditarik, hanya tampilkan peringatan LinkedIn (jika ada)
     // agar layar tidak penuh pesan teknis portal sekunder.

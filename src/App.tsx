@@ -5,14 +5,18 @@ import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import {
   Archive,
   Briefcase,
+  Cloud,
+  Download,
   FileEdit,
   FileUp,
   Heart,
   Home,
   LayoutTemplate,
+  LogOut,
   MessageSquareText,
   Settings,
 } from "lucide-react";
+import type { User } from "@supabase/supabase-js";
 import type {
   ActiveJobDraft,
   AnswerTemplate,
@@ -37,9 +41,20 @@ import {
 } from "@/db/repository";
 import { FADE_TRANSITION, pageVariants, SNAPPY_SPRING } from "@/lib/motion";
 import { createEmptyProfile } from "@/lib/parser";
+import {
+  getSupabaseClient,
+  setActiveAuthUser,
+  signOutGoogle,
+} from "@/lib/supabase";
 import { tailorProfile } from "@/lib/tailor";
+import {
+  checkForAppUpdate,
+  downloadAndInstallAppUpdate,
+  type AppUpdateState,
+} from "@/lib/updater";
 import { applyVaultItemToProfile } from "@/lib/vault";
 import { AnswersView } from "@/components/answers/AnswersView";
+import { LoginScreen } from "@/components/auth/LoginScreen";
 import { EditorView } from "@/components/editor/EditorView";
 import { ExportModal } from "@/components/export/ExportModal";
 import { HomeView } from "@/components/home/HomeView";
@@ -80,6 +95,11 @@ const SIDEBAR_NAV: Array<{
 
 export default function App() {
   const [screen, setScreen] = useState<ScreenId>("home");
+  const [authUser, setAuthUser] = useState<User | null>(null);
+  const [authChecking, setAuthChecking] = useState(true);
+  const [updateState, setUpdateState] = useState<AppUpdateState>({
+    status: "idle",
+  });
   const [profile, setProfile] = useState<MasterProfile>(createEmptyProfile);
   const [answers, setAnswers] = useState<AnswerTemplate[]>([]);
   const [applications, setApplications] = useState<JobApplication[]>([]);
@@ -107,8 +127,73 @@ export default function App() {
     excludedIds: [],
   });
 
+  // 1. Cek sesi login Google (Supabase Auth)
   useEffect(() => {
+    const sb = getSupabaseClient();
+    if (!sb) {
+      setActiveAuthUser(null);
+      setAuthUser(null);
+      setAuthChecking(false);
+      return;
+    }
+
+    let mounted = true;
+    sb.auth
+      .getSession()
+      .then(({ data }) => {
+        if (!mounted) return;
+        const user = data.session?.user ?? null;
+        setActiveAuthUser(user);
+        setAuthUser(user);
+      })
+      .finally(() => {
+        if (mounted) setAuthChecking(false);
+      });
+
+    const {
+      data: { subscription },
+    } = sb.auth.onAuthStateChange((_event, session) => {
+      const user = session?.user ?? null;
+      setActiveAuthUser(user);
+      setAuthUser(user);
+      setAuthChecking(false);
+    });
+
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  // 2. Cek pembaruan aplikasi otomatis saat desktop app dibuka
+  useEffect(() => {
+    if (!isTauriRuntime()) return;
     let active = true;
+    checkForAppUpdate()
+      .then((res) => {
+        if (!active || !res.available) return;
+        setUpdateState({
+          status: "available",
+          version: res.version,
+          notes: res.notes,
+        });
+      })
+      .catch(() => {
+        // abaikan jika offline atau pubkey belum diisi
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // 3. Muat data CV / Brankas / Bank Jawaban setelah user login
+  useEffect(() => {
+    if (!authUser) {
+      setLoading(false);
+      return;
+    }
+    let active = true;
+    setLoading(true);
     (async () => {
       try {
         const [p, a, h, v] = await Promise.all([
@@ -129,7 +214,38 @@ export default function App() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [authUser?.id]);
+
+  const handleInstallGlobalUpdate = async () => {
+    if (updateState.status !== "available") return;
+    const targetVersion = updateState.version;
+    setUpdateState({ status: "downloading", version: targetVersion, progress: 0 });
+    try {
+      const ok = await downloadAndInstallAppUpdate((pct) => {
+        setUpdateState({
+          status: "downloading",
+          version: targetVersion,
+          progress: pct,
+        });
+      });
+      if (!ok) {
+        setUpdateState({ status: "uptodate" });
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setUpdateState({ status: "error", message: msg });
+      notify("Gagal memasang pembaruan.");
+    }
+  };
+
+  const handleSignOut = async () => {
+    await signOutGoogle();
+    setAuthUser(null);
+    setProfile(createEmptyProfile());
+    setApplications([]);
+    setVaultItems([]);
+    notify("Berhasil keluar dari akun Google.");
+  };
 
   const notify = (message: string) => {
     setToast(message);
@@ -271,10 +387,31 @@ export default function App() {
       >
         {/* Custom Frameless Titlebar khusus Desktop (.exe) */}
         <TitleBar
-          activeScreenLabel={activeScreenLabel}
-          contextLabel={titleContextLabel}
+          activeScreenLabel={authUser ? activeScreenLabel : "Masuk"}
+          contextLabel={authUser ? titleContextLabel : undefined}
+          userEmail={authUser?.email}
+          onSignOut={authUser ? () => void handleSignOut() : undefined}
+          updateState={updateState}
+          onInstallUpdate={() => void handleInstallGlobalUpdate()}
         />
 
+        {authChecking ? (
+          <div className="flex flex-1 items-center justify-center p-8">
+            <div className="w-full max-w-[1000px]">
+              <AppLoadingSkeleton />
+            </div>
+          </div>
+        ) : !authUser ? (
+          <div className="flex min-h-0 flex-1 overflow-y-auto">
+            <LoginScreen
+              onSignedIn={(user) => {
+                setActiveAuthUser(user);
+                setAuthUser(user);
+                notify(`Selamat datang, ${user.email || "Pengguna"}!`);
+              }}
+            />
+          </div>
+        ) : (
         <div className="flex min-h-0 flex-1">
           {/* Sidebar Kiri Ramping */}
           <aside
@@ -340,8 +477,25 @@ export default function App() {
             </nav>
           </div>
 
-          {/* Footer Sidebar: Donasi Saweria + Status Offline */}
+          {/* Footer Sidebar: Update (jika ada) + Donasi Saweria + Status Cloud & Keluar */}
           <div className="space-y-2">
+            {updateState.status === "available" && (
+              <motion.button
+                type="button"
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.97 }}
+                transition={SNAPPY_SPRING}
+                onClick={() => void handleInstallGlobalUpdate()}
+                className="flex w-full items-center justify-center lg:justify-start gap-2 rounded-[12px] bg-[#4C5BD4] px-3 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#3B49C2] cursor-pointer"
+                title={`Pasang pembaruan v${updateState.version}`}
+              >
+                <Download className="h-3.5 w-3.5 shrink-0" />
+                <span className="hidden lg:inline">
+                  Update v{updateState.version}
+                </span>
+              </motion.button>
+            )}
+
             <motion.button
               type="button"
               whileHover={{ scale: 1.02 }}
@@ -355,13 +509,19 @@ export default function App() {
               <span className="hidden lg:inline">Dukung (Saweria)</span>
             </motion.button>
 
-            <div className="hidden lg:flex items-center gap-2 rounded-full bg-[#F7F7FB] px-3 py-2 text-[11px] font-medium text-[#6B7089]">
-              <motion.span
-                animate={{ opacity: [1, 0.45, 1] }}
-                transition={{ duration: 2.6, repeat: Infinity, ease: "easeInOut" }}
-                className="h-2 w-2 rounded-full bg-[#1F6B50]"
-              />
-              <span>Offline · Lokal</span>
+            <div className="flex items-center justify-between gap-2 rounded-full bg-[#F7F7FB] px-3 py-2 text-[11px] font-medium text-[#6B7089]">
+              <span className="hidden lg:inline-flex items-center gap-1.5 truncate">
+                <Cloud className="h-3.5 w-3.5 shrink-0 text-[#4C5BD4]" />
+                <span className="truncate">{authUser.email}</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => void handleSignOut()}
+                title="Keluar dari akun Google"
+                className="mx-auto lg:mx-0 inline-flex items-center gap-1 text-[#6B7089] hover:text-[#B91C1C] cursor-pointer"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+              </button>
             </div>
           </div>
         </aside>
@@ -419,6 +579,8 @@ export default function App() {
 
                   {screen === "jobs" && (
                     <JobsView
+                      profile={profile}
+                      answers={answers}
                       onApplyToEditor={(job) => {
                         setJobDraft((prev) => ({
                           ...prev,
@@ -515,6 +677,7 @@ export default function App() {
           )}
         </main>
         </div>
+        )}
 
         {/* Modal Export dengan AnimatePresence & ATS Self-Test Gate */}
         <ExportModal
