@@ -50,6 +50,21 @@ const SOURCE_PRIORITY: Record<string, number> = {
   RemoteOK: 14,
 };
 
+export function formatRelativePosted(
+  postedTs?: number,
+  fallback = "Terbaru"
+): string {
+  if (!postedTs || postedTs <= 0) return fallback;
+  const nowSec = Math.floor(Date.now() / 1000);
+  const diff = Math.max(0, nowSec - postedTs);
+  if (diff < 60) return "Baru saja";
+  if (diff < 3600) return `${Math.floor(diff / 60)} menit yang lalu`;
+  if (diff < 86400) return `${Math.floor(diff / 3600)} jam yang lalu`;
+  const days = Math.floor(diff / 86400);
+  if (days <= 7) return `${days} hari yang lalu`;
+  return fallback;
+}
+
 export function sortJobListings(
   jobs: JobListing[],
   mode: JobSortMode

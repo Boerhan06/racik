@@ -31,6 +31,7 @@ import type {
 import { JobCaptureModal } from "./JobCaptureModal";
 import {
   fetchJobDetailText,
+  formatRelativePosted,
   JOB_FIELD_PRESETS,
   JOB_PORTAL_FILTERS,
   JOB_SORT_OPTIONS,
@@ -613,8 +614,9 @@ export function JobsView({
                         <div className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-white text-sm font-bold text-[#23263A] shadow-[var(--shadow-control)]">
                           {initial}
                         </div>
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex min-w-0 items-center gap-1.5">
                           <Badge
+                            className="max-w-[115px] truncate"
                             tone={
                               job.source === "LinkedIn"
                                 ? "lavender"
@@ -624,6 +626,7 @@ export function JobsView({
                             {job.source}
                           </Badge>
                           <Badge
+                            className="shrink-0"
                             tone={job.jobType === "Magang" ? "peach" : "mint"}
                           >
                             {job.jobType}
@@ -654,7 +657,8 @@ export function JobsView({
 
                         <div className="flex items-center justify-between border-t border-[#E7E8F0] pt-3 text-[11px] text-[#9398B0]">
                           <span className="truncate max-w-[140px]">
-                            {job.salary || job.postedAt}
+                            {job.salary ||
+                              formatRelativePosted(job.postedTs, job.postedAt)}
                           </span>
                           <span className="font-semibold text-[#4C5BD4] shrink-0">
                             Lihat detail →
