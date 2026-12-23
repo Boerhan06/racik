@@ -1,6 +1,6 @@
 import { isTauriRuntime } from "@/db/repository";
 
-export const FALLBACK_APP_VERSION = "0.2.0";
+export const FALLBACK_APP_VERSION = "0.2.1";
 
 export type AppUpdateState =
   | { status: "idle" }

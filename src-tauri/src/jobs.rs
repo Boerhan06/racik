@@ -193,11 +193,11 @@ fn parse_iso_ts(date_str: &str) -> i64 {
                         }
                     }
                 }
-                return ts;
+                return ts.min(now_ts());
             }
         }
     }
-    now_ts() - 86_400
+    0
 }
 
 fn parse_relative_ts(text: &str) -> Option<i64> {
@@ -601,7 +601,7 @@ async fn scrape_dealls(
         ""
     };
     let url = format!(
-        "https://api.sejutacita.id/v1/explore-job/job?page={page}&sortParam=mostRelevant&sortBy=asc&published=true&limit=30&search={}{emp_filter}",
+        "https://api.sejutacita.id/v1/explore-job/job?page={page}&sortParam=createdAt&sortBy=desc&published=true&limit=30&search={}{emp_filter}",
         urlencoding::encode(query)
     );
     let res = client
@@ -769,7 +769,13 @@ async fn scrape_himalayas(
         } else {
             None
         };
-        let ts = item["pubDate"].as_i64().unwrap_or_else(now_ts);
+        let raw_ts = item["pubDate"].as_i64().unwrap_or(0);
+        let ts = if raw_ts > 0 { raw_ts.min(now_ts()) } else { 0 };
+        let posted_at = if ts > 0 {
+            unix_ts_to_ymd(ts)
+        } else {
+            "Tanpa tanggal".to_string()
+        };
 
         out.push(JobListing {
             id: format!("him_p{page}_{idx}"),
@@ -778,7 +784,7 @@ async fn scrape_himalayas(
             location: locs,
             source: "Himalayas".to_string(),
             job_type: if is_intern { "Magang" } else { "Remote" }.to_string(),
-            posted_at: "Terbaru".to_string(),
+            posted_at,
             posted_ts: ts,
             url,
             snippet: desc.chars().take(240).collect(),
@@ -1102,7 +1108,8 @@ async fn scrape_arbeitnow(
         if job_url.is_empty() {
             continue;
         }
-        let ts = item["created_at"].as_i64().unwrap_or_else(now_ts);
+        let raw_ts = item["created_at"].as_i64().unwrap_or(0);
+        let ts = if raw_ts > 0 { raw_ts.min(now_ts()) } else { 0 };
         let desc = strip_html(item["description"].as_str().unwrap_or(""));
 
         out.push(JobListing {
@@ -1119,7 +1126,7 @@ async fn scrape_arbeitnow(
                 "Full-time"
             }
             .to_string(),
-            posted_at: unix_ts_to_ymd(ts),
+            posted_at: if ts > 0 { unix_ts_to_ymd(ts) } else { "Tanpa tanggal".to_string() },
             posted_ts: ts,
             url: job_url,
             snippet: desc.chars().take(240).collect(),
@@ -1400,6 +1407,13 @@ async fn scrape_youthop(
         if title.is_empty() {
             continue;
         }
+        // Saring arsip lama (mis. "2019", "2020", "2021", "2022", "2023", "2024")
+        if ["2018", "2019", "2020", "2021", "2022", "2023", "2024"]
+            .iter()
+            .any(|yr| title.contains(yr))
+        {
+            continue;
+        }
         let id_num = item["id"].as_i64().unwrap_or(idx as i64);
         let job_url = item["link"]
             .as_str()
@@ -1418,12 +1432,12 @@ async fn scrape_youthop(
         if job_type == "intern" && !is_intern {
             continue;
         }
-        // YouthOp mengurutkan feed terbaru lebih dulu; pakai urutan fresh relatif jika tidak ada field date
+        // Jika YouthOp tidak mengirim field date, beri timestamp 0 agar tidak menyalip lowongan bertanggal asli
         let ts = item["date_gmt"]
             .as_str()
             .or_else(|| item["date"].as_str())
             .map(parse_iso_ts)
-            .unwrap_or_else(|| now_ts() - (idx as i64) * 3_600);
+            .unwrap_or(0);
 
         out.push(JobListing {
             id: format!("yop_{id_num}"),
@@ -1434,8 +1448,10 @@ async fn scrape_youthop(
             job_type: if is_intern { "Magang" } else { "Beasiswa" }.to_string(),
             posted_at: if !deadline.is_empty() {
                 format!("Deadline: {deadline}")
-            } else {
+            } else if ts > 0 {
                 unix_ts_to_ymd(ts)
+            } else {
+                "Info Beasiswa".to_string()
             },
             posted_ts: ts,
             url: job_url,
