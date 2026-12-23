@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import type {
   AnswerTemplate,
+  ApplicationStatus,
   JobListing,
   JobSortMode,
   MasterProfile,
@@ -63,6 +64,8 @@ interface JobsViewProps {
   starredJobs: StarredJob[];
   onToggleStar: (job: JobListing) => void;
   onUpdateStarCategory: (url: string, category: StarredJobCategory) => void;
+  onUpdateStarStatus: (url: string, status: ApplicationStatus) => void;
+  onUpdateStarNotes: (url: string, notes: string) => void;
   onApplyToEditor: (job: {
     company: string;
     role: string;
@@ -84,6 +87,8 @@ export function JobsView({
   starredJobs,
   onToggleStar,
   onUpdateStarCategory,
+  onUpdateStarStatus,
+  onUpdateStarNotes,
   onApplyToEditor,
   onNotify,
 }: JobsViewProps) {
@@ -312,7 +317,7 @@ export function JobsView({
                     : "text-[#6B7089]"
                 }`}
               />
-              <span>Dibintangi</span>
+              <span>Target Lamar</span>
               {starredJobs.length > 0 && (
                 <span className="rounded-full bg-[#FEF3C7] px-1.5 py-0.2 text-[10px] font-semibold text-[#B45309]">
                   {starredJobs.length}
@@ -422,6 +427,8 @@ export function JobsView({
           starredJobs={starredJobs}
           onToggleStar={onToggleStar}
           onUpdateCategory={onUpdateStarCategory}
+          onUpdateStatus={onUpdateStarStatus}
+          onUpdateNotes={onUpdateStarNotes}
           onOpenJob={(job) => void handleOpenJobModal(job)}
           onBackToExplore={() => setActiveLayer("explore")}
         />
@@ -700,13 +707,13 @@ export function JobsView({
                             type="button"
                             aria-label={
                               starredUrlSet.has(job.url)
-                                ? "Hapus bintang"
-                                : "Bintangi lowongan"
+                                ? "Hapus dari Target Lamar"
+                                : "Tambah ke Target Lamar"
                             }
                             title={
                               starredUrlSet.has(job.url)
-                                ? "Hapus bintang"
-                                : "Bintangi lowongan"
+                                ? "Hapus dari Target Lamar"
+                                : "Tambah ke Target Lamar"
                             }
                             onClick={(e) => {
                               e.stopPropagation();
@@ -897,8 +904,8 @@ export function JobsView({
                         strokeWidth={1.5}
                       />
                       {starredUrlSet.has(activeJob.url)
-                        ? "Dibintangi"
-                        : "Bintangi"}
+                        ? "Di Target Lamar"
+                        : "Target Lamar"}
                     </Button>
                   </div>
                   <div className="flex items-center gap-2">

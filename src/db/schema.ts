@@ -58,6 +58,15 @@ export const SQLITE_MIGRATIONS: string[] = [
     snippet TEXT NOT NULL DEFAULT '',
     salary TEXT,
     salary_max INTEGER NOT NULL DEFAULT 0,
-    starred_at TEXT NOT NULL
+    starred_at TEXT NOT NULL,
+    apply_status TEXT NOT NULL DEFAULT 'todo',
+    applied_at TEXT,
+    notes TEXT NOT NULL DEFAULT ''
   )`,
+];
+
+export const SQLITE_COLUMN_MIGRATIONS: string[] = [
+  "ALTER TABLE starred_jobs ADD COLUMN apply_status TEXT NOT NULL DEFAULT 'todo'",
+  "ALTER TABLE starred_jobs ADD COLUMN applied_at TEXT",
+  "ALTER TABLE starred_jobs ADD COLUMN notes TEXT NOT NULL DEFAULT ''",
 ];

@@ -1,4 +1,5 @@
 import type {
+  ApplicationStatus,
   JobListing,
   JobSearchResponse,
   JobSortMode,
@@ -66,11 +67,41 @@ export const STARRED_CATEGORIES: StarredJobCategory[] = [
   "Lainnya",
 ];
 
+export const APPLICATION_STATUS_OPTIONS: Array<{
+  id: ApplicationStatus;
+  label: string;
+  shortLabel: string;
+}> = [
+  { id: "todo", label: "Belum Dilamar", shortLabel: "Belum" },
+  { id: "applied", label: "Sudah Dilamar", shortLabel: "Dilamar" },
+  { id: "interview", label: "Wawancara / Tes", shortLabel: "Wawancara" },
+  { id: "offer", label: "Diterima / Offer", shortLabel: "Diterima" },
+  { id: "rejected", label: "Ditolak", shortLabel: "Ditolak" },
+];
+
+const STATUS_ORDER_TODO_FIRST: Record<ApplicationStatus, number> = {
+  todo: 0,
+  applied: 1,
+  interview: 2,
+  offer: 3,
+  rejected: 4,
+};
+
+const STATUS_ORDER_APPLIED_FIRST: Record<ApplicationStatus, number> = {
+  applied: 0,
+  interview: 1,
+  offer: 2,
+  rejected: 3,
+  todo: 4,
+};
+
 export const STARRED_SORT_OPTIONS: Array<{
   id: StarredSortMode;
   label: string;
 }> = [
-  { id: "starred_newest", label: "Baru Dibintangi" },
+  { id: "status_todo_first", label: "Belum Dilamar Dulu" },
+  { id: "status_applied_first", label: "Sudah Dilamar Dulu" },
+  { id: "starred_newest", label: "Baru Ditambahkan" },
   { id: "posted_newest", label: "Tanggal Lowongan Terbaru" },
   { id: "category_az", label: "Kategori A–Z" },
   { id: "company_az", label: "Perusahaan A–Z" },
@@ -119,6 +150,24 @@ export function sortStarredJobs(
   mode: StarredSortMode
 ): StarredJob[] {
   const copy = [...jobs];
+  if (mode === "status_todo_first") {
+    return copy.sort((a, b) => {
+      const sa = STATUS_ORDER_TODO_FIRST[a.applyStatus ?? "todo"] ?? 0;
+      const sb = STATUS_ORDER_TODO_FIRST[b.applyStatus ?? "todo"] ?? 0;
+      if (sa !== sb) return sa - sb;
+      return Date.parse(b.starredAt) - Date.parse(a.starredAt);
+    });
+  }
+  if (mode === "status_applied_first") {
+    return copy.sort((a, b) => {
+      const sa = STATUS_ORDER_APPLIED_FIRST[a.applyStatus ?? "todo"] ?? 4;
+      const sb = STATUS_ORDER_APPLIED_FIRST[b.applyStatus ?? "todo"] ?? 4;
+      if (sa !== sb) return sa - sb;
+      const ta = Date.parse(a.appliedAt || a.starredAt) || 0;
+      const tb = Date.parse(b.appliedAt || b.starredAt) || 0;
+      return tb - ta;
+    });
+  }
   if (mode === "posted_newest") {
     return copy.sort((a, b) => (b.postedTs ?? 0) - (a.postedTs ?? 0));
   }

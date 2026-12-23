@@ -20,6 +20,7 @@ import type { User } from "@supabase/supabase-js";
 import type {
   ActiveJobDraft,
   AnswerTemplate,
+  ApplicationStatus,
   CvStyleConfig,
   JobApplication,
   JobListing,
@@ -45,7 +46,10 @@ import {
   saveStarredJob,
   saveVaultItem,
 } from "@/db/repository";
-import { inferJobCategory } from "@/lib/job-search";
+import {
+  APPLICATION_STATUS_OPTIONS,
+  inferJobCategory,
+} from "@/lib/job-search";
 import { nowIso } from "@/lib/utils";
 import { FADE_TRANSITION, pageVariants, SNAPPY_SPRING } from "@/lib/motion";
 import { createEmptyProfile } from "@/lib/parser";
@@ -264,17 +268,20 @@ export default function App() {
     if (exists) {
       setStarredJobs((prev) => prev.filter((x) => x.url !== job.url));
       await deleteStarredJob(job.url);
-      notify(`Bintang dihapus dari ${job.company}.`);
+      notify(`Dihapus dari Target Lamar: ${job.company}.`);
       return;
     }
     const starred: StarredJob = {
       ...job,
       category: inferJobCategory(job),
       starredAt: nowIso(),
+      applyStatus: "todo",
+      appliedAt: null,
+      notes: "",
     };
     setStarredJobs((prev) => [starred, ...prev]);
     await saveStarredJob(starred);
-    notify(`Dibintangi: ${job.title} (${starred.category}).`);
+    notify(`Masuk ke Target Lamar: ${job.title} (${starred.category}).`);
   };
 
   const handleUpdateStarCategory = async (
@@ -287,6 +294,31 @@ export default function App() {
     setStarredJobs((prev) => prev.map((x) => (x.url === url ? updated : x)));
     await saveStarredJob(updated);
     notify(`Kategori diubah ke ${category}.`);
+  };
+
+  const handleUpdateStarStatus = async (
+    url: string,
+    applyStatus: ApplicationStatus
+  ) => {
+    const target = starredJobs.find((x) => x.url === url);
+    if (!target) return;
+    const appliedAt =
+      applyStatus === "todo" ? null : target.appliedAt || nowIso();
+    const updated: StarredJob = { ...target, applyStatus, appliedAt };
+    setStarredJobs((prev) => prev.map((x) => (x.url === url ? updated : x)));
+    await saveStarredJob(updated);
+    const label =
+      APPLICATION_STATUS_OPTIONS.find((o) => o.id === applyStatus)?.label ??
+      applyStatus;
+    notify(`${target.company}: ${label}.`);
+  };
+
+  const handleUpdateStarNotes = async (url: string, notes: string) => {
+    const target = starredJobs.find((x) => x.url === url);
+    if (!target) return;
+    const updated: StarredJob = { ...target, notes };
+    setStarredJobs((prev) => prev.map((x) => (x.url === url ? updated : x)));
+    await saveStarredJob(updated);
   };
 
   const notify = (message: string) => {
@@ -627,6 +659,12 @@ export default function App() {
                       onToggleStar={(job) => void handleToggleStarJob(job)}
                       onUpdateStarCategory={(url, cat) =>
                         void handleUpdateStarCategory(url, cat)
+                      }
+                      onUpdateStarStatus={(url, status) =>
+                        void handleUpdateStarStatus(url, status)
+                      }
+                      onUpdateStarNotes={(url, notes) =>
+                        void handleUpdateStarNotes(url, notes)
                       }
                       onApplyToEditor={(job) => {
                         setJobDraft((prev) => ({

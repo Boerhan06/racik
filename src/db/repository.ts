@@ -9,7 +9,7 @@ import { getStarterAnswerTemplates } from "@/lib/answers";
 import { createEmptyProfile } from "@/lib/parser";
 import { getActiveUserId, getSupabaseClient } from "@/lib/supabase";
 import { nowIso } from "@/lib/utils";
-import { SQLITE_MIGRATIONS } from "./schema";
+import { SQLITE_COLUMN_MIGRATIONS, SQLITE_MIGRATIONS } from "./schema";
 
 const LS_KEYS = {
   profile: "racik_master_profile_v1",
@@ -42,6 +42,13 @@ async function getDb(): Promise<SqlDatabase | null> {
         const db = await mod.default.load("sqlite:racik.db");
         for (const ddl of SQLITE_MIGRATIONS) {
           await db.execute(ddl);
+        }
+        for (const alter of SQLITE_COLUMN_MIGRATIONS) {
+          try {
+            await db.execute(alter);
+          } catch {
+            // kolom sudah ada pada database versi sebelumnya
+          }
         }
         return db as unknown as SqlDatabase;
       } catch (err) {
@@ -713,6 +720,10 @@ export async function loadStarredJobs(): Promise<StarredJob[]> {
           salary: r.salary ?? null,
           salaryMax: Number(r.salary_max ?? 0),
           starredAt: r.starred_at ?? nowIso(),
+          applyStatus:
+            (r.apply_status as StarredJob["applyStatus"]) || "todo",
+          appliedAt: r.applied_at ?? null,
+          notes: r.notes ?? "",
         }));
       }
     } catch {
@@ -738,6 +749,9 @@ export async function loadStarredJobs(): Promise<StarredJob[]> {
         salary: string | null;
         salary_max: number;
         starred_at: string;
+        apply_status?: string;
+        applied_at?: string | null;
+        notes?: string;
       }>
     >("SELECT * FROM starred_jobs ORDER BY starred_at DESC");
 
@@ -756,12 +770,23 @@ export async function loadStarredJobs(): Promise<StarredJob[]> {
       salary: r.salary,
       salaryMax: r.salary_max,
       starredAt: r.starred_at,
+      applyStatus: (r.apply_status as StarredJob["applyStatus"]) || "todo",
+      appliedAt: r.applied_at ?? null,
+      notes: r.notes ?? "",
     }));
   }
 
   try {
     const raw = localStorage.getItem(LS_KEYS.starredJobs);
-    if (raw) return JSON.parse(raw) as StarredJob[];
+    if (raw) {
+      const parsed = JSON.parse(raw) as StarredJob[];
+      return parsed.map((item) => ({
+        ...item,
+        applyStatus: item.applyStatus || "todo",
+        appliedAt: item.appliedAt ?? null,
+        notes: item.notes ?? "",
+      }));
+    }
   } catch {
     // ignore
   }
@@ -790,6 +815,9 @@ export async function saveStarredJob(job: StarredJob): Promise<void> {
           salary: job.salary ?? null,
           salary_max: job.salaryMax ?? 0,
           starred_at: job.starredAt,
+          apply_status: job.applyStatus || "todo",
+          applied_at: job.appliedAt ?? null,
+          notes: job.notes ?? "",
         },
         { onConflict: "user_id,url" }
       );
@@ -803,8 +831,9 @@ export async function saveStarredJob(job: StarredJob): Promise<void> {
     await db.execute(
       `INSERT INTO starred_jobs (
         url, id, title, company, location, source, job_type, category,
-        posted_at, posted_ts, snippet, salary, salary_max, starred_at
-      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
+        posted_at, posted_ts, snippet, salary, salary_max, starred_at,
+        apply_status, applied_at, notes
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
       ON CONFLICT(url) DO UPDATE SET
         title = excluded.title,
         company = excluded.company,
@@ -817,7 +846,10 @@ export async function saveStarredJob(job: StarredJob): Promise<void> {
         snippet = excluded.snippet,
         salary = excluded.salary,
         salary_max = excluded.salary_max,
-        starred_at = excluded.starred_at`,
+        starred_at = excluded.starred_at,
+        apply_status = excluded.apply_status,
+        applied_at = excluded.applied_at,
+        notes = excluded.notes`,
       [
         job.url,
         job.id,
@@ -833,6 +865,9 @@ export async function saveStarredJob(job: StarredJob): Promise<void> {
         job.salary ?? null,
         job.salaryMax ?? 0,
         job.starredAt,
+        job.applyStatus || "todo",
+        job.appliedAt ?? null,
+        job.notes ?? "",
       ]
     );
     return;

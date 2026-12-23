@@ -6,34 +6,35 @@ import {
   ArrowDownAZ,
   ArrowUpDown,
   Banknote,
-  Building2,
   Check,
+  CheckCircle2,
   ChevronDown,
   Clock,
+  ExternalLink,
   FolderKanban,
+  ListTodo,
   MapPin,
   Search,
   SlidersHorizontal,
-  Star,
+  StickyNote,
+  Trash2,
 } from "lucide-react";
 import type {
+  ApplicationStatus,
   JobListing,
   StarredJob,
   StarredJobCategory,
   StarredSortMode,
 } from "@/types";
 import {
+  APPLICATION_STATUS_OPTIONS,
   formatRelativePosted,
+  openExternalJobUrl,
   sortStarredJobs,
   STARRED_CATEGORIES,
   STARRED_SORT_OPTIONS,
 } from "@/lib/job-search";
-import {
-  CARD_HOVER,
-  CARD_TAP,
-  popItemVariants,
-  SNAPPY_SPRING,
-} from "@/lib/motion";
+import { SNAPPY_SPRING } from "@/lib/motion";
 import { PastelBlobEmpty } from "@/components/ui/PastelBlob";
 import { Badge, Button, Card, Input } from "@/components/ui/primitives";
 
@@ -41,32 +42,50 @@ interface StarredJobsLayerProps {
   starredJobs: StarredJob[];
   onToggleStar: (job: JobListing) => void;
   onUpdateCategory: (url: string, category: StarredJobCategory) => void;
+  onUpdateStatus: (url: string, status: ApplicationStatus) => void;
+  onUpdateNotes: (url: string, notes: string) => void;
   onOpenJob: (job: JobListing) => void;
   onBackToExplore: () => void;
 }
 
-const SHELF_TINTS = [
-  "bg-[#EEF0FF]",
-  "bg-[#CFF1E3]/60",
-  "bg-[#FFE0CF]/60",
-  "bg-[#FFD9E6]/60",
-];
-
 const STARRED_TYPES = ["Semua", "Magang", "Full-time", "Remote", "Beasiswa"];
+
+const STATUS_STYLE: Record<ApplicationStatus, string> = {
+  todo: "border-[#E2E4EE] bg-[#F5F6FA] text-[#4B506B]",
+  applied: "border-[#C9D0F8] bg-[#EEF0FF] text-[#4C5BD4]",
+  interview: "border-[#FDE68A] bg-[#FEF3C7] text-[#B45309]",
+  offer: "border-[#BBF7D0] bg-[#DCFCE7] text-[#15803D]",
+  rejected: "border-[#FECACA] bg-[#FEE2E2] text-[#B91C1C]",
+};
+
+function formatShortDate(iso?: string | null): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleDateString("id-ID", { day: "numeric", month: "short" });
+}
 
 export function StarredJobsLayer({
   starredJobs,
   onToggleStar,
   onUpdateCategory,
+  onUpdateStatus,
+  onUpdateNotes,
   onOpenJob,
   onBackToExplore,
 }: StarredJobsLayerProps) {
   const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | ApplicationStatus>(
+    "all"
+  );
   const [categoryFilter, setCategoryFilter] = useState<string>("Semua");
   const [typeFilter, setTypeFilter] = useState<string>("Semua");
-  const [sortMode, setSortMode] = useState<StarredSortMode>("starred_newest");
+  const [sortMode, setSortMode] =
+    useState<StarredSortMode>("status_todo_first");
   const [filterOpen, setFilterOpen] = useState(false);
   const [sortOpen, setSortOpen] = useState(false);
+  const [editingNoteUrl, setEditingNoteUrl] = useState<string | null>(null);
+  const [noteDraft, setNoteDraft] = useState("");
   const filterRef = useRef<HTMLDivElement>(null);
   const sortRef = useRef<HTMLDivElement>(null);
 
@@ -102,9 +121,34 @@ export function StarredJobsLayer({
     };
   }, [filterOpen, sortOpen]);
 
+  const statusCounts = useMemo(() => {
+    const counts: Record<ApplicationStatus, number> = {
+      todo: 0,
+      applied: 0,
+      interview: 0,
+      offer: 0,
+      rejected: 0,
+    };
+    for (const j of starredJobs) {
+      const s = j.applyStatus || "todo";
+      counts[s] = (counts[s] ?? 0) + 1;
+    }
+    return counts;
+  }, [starredJobs]);
+
+  const doneCount = starredJobs.length - statusCounts.todo;
+  const progressPct =
+    starredJobs.length > 0
+      ? Math.round((doneCount / starredJobs.length) * 100)
+      : 0;
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     const list = starredJobs.filter((j) => {
+      const st = j.applyStatus || "todo";
+      if (statusFilter !== "all" && st !== statusFilter) {
+        return false;
+      }
       if (categoryFilter !== "Semua" && j.category !== categoryFilter) {
         return false;
       }
@@ -112,23 +156,27 @@ export function StarredJobsLayer({
         return false;
       }
       if (q) {
-        const hay = `${j.title} ${j.company} ${j.location} ${j.category} ${j.source}`.toLowerCase();
+        const hay = `${j.title} ${j.company} ${j.location} ${j.category} ${j.source} ${j.notes || ""}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
     return sortStarredJobs(list, sortMode);
-  }, [starredJobs, search, categoryFilter, typeFilter, sortMode]);
+  }, [starredJobs, search, statusFilter, categoryFilter, typeFilter, sortMode]);
 
   const activeFilterCount =
     (categoryFilter !== "Semua" ? 1 : 0) + (typeFilter !== "Semua" ? 1 : 0);
   const activeSortLabel =
     STARRED_SORT_OPTIONS.find((o) => o.id === sortMode)?.label ??
-    "Baru Dibintangi";
+    "Belum Dilamar Dulu";
 
   const renderSortIcon = (id: StarredSortMode, active: boolean) => {
     const cls = `h-3.5 w-3.5 shrink-0 ${active ? "text-[#4C5BD4]" : "text-[#6B7089]"}`;
     switch (id) {
+      case "status_todo_first":
+        return <ListTodo className={cls} strokeWidth={1.75} />;
+      case "status_applied_first":
+        return <CheckCircle2 className={cls} strokeWidth={1.75} />;
       case "posted_newest":
       case "starred_newest":
         return <Clock className={cls} strokeWidth={1.75} />;
@@ -146,11 +194,10 @@ export function StarredJobsLayer({
       <Card className="p-12 text-center space-y-3">
         <PastelBlobEmpty variant="documents" />
         <p className="text-sm font-semibold text-[#23263A]">
-          Belum ada lowongan yang dibintangi
+          Daftar Target Lamar masih kosong
         </p>
         <p className="text-xs text-[#6B7089]">
-          Klik ikon bintang pada kartu lowongan di tab Jelajahi untuk menyimpan
-          incaran kamu di sini.
+          Klik ikon bintang pada kartu lowongan di tab Jelajahi untuk memasukkannya ke daftar target lamaran kamu.
         </p>
         <div className="pt-1">
           <Button size="sm" onClick={onBackToExplore}>
@@ -162,9 +209,92 @@ export function StarredJobsLayer({
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
+      {/* Ringkasan Progres + Tab Filter Status Cepat */}
+      <Card className="p-4 space-y-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-[#EEF0FF] text-[#4C5BD4]">
+              <ListTodo className="h-4 w-4" strokeWidth={1.75} />
+            </span>
+            <div>
+              <p className="text-sm font-semibold text-[#23263A]">
+                Progres Lamaran: {doneCount} / {starredJobs.length} sudah diproses
+              </p>
+              <p className="text-[11px] text-[#6B7089]">
+                Centang baris saat sudah melamar, atau ubah statusnya langsung di tabel.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2.5 min-w-[180px]">
+            <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#ECEEF5]">
+              <div
+                className="h-full rounded-full bg-[#4C5BD4] transition-all duration-300"
+                style={{ width: `${progressPct}%` }}
+              />
+            </div>
+            <span className="text-xs font-semibold text-[#4C5BD4] tabular-nums">
+              {progressPct}%
+            </span>
+          </div>
+        </div>
+
+        {/* Chip Filter Status */}
+        <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+          <button
+            type="button"
+            onClick={() => setStatusFilter("all")}
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
+              statusFilter === "all"
+                ? "border-[#4C5BD4] bg-[#4C5BD4] text-white"
+                : "border-[#E7E8F0] bg-white text-[#4B506B] hover:border-[#C9D0F0]"
+            }`}
+          >
+            <span>Semua</span>
+            <span
+              className={`rounded-full px-1.5 text-[10px] font-semibold ${
+                statusFilter === "all"
+                  ? "bg-white/20 text-white"
+                  : "bg-[#F2F3F9] text-[#6B7089]"
+              }`}
+            >
+              {starredJobs.length}
+            </span>
+          </button>
+
+          {APPLICATION_STATUS_OPTIONS.map((opt) => {
+            const active = statusFilter === opt.id;
+            const count = statusCounts[opt.id];
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setStatusFilter(opt.id)}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                  active
+                    ? "border-[#4C5BD4] bg-[#EEF0FF] font-semibold text-[#4C5BD4]"
+                    : "border-[#E7E8F0] bg-white text-[#4B506B] hover:border-[#C9D0F0]"
+                }`}
+              >
+                <span>{opt.label}</span>
+                <span
+                  className={`rounded-full px-1.5 text-[10px] font-semibold ${
+                    active
+                      ? "bg-[#4C5BD4] text-white"
+                      : "bg-[#F2F3F9] text-[#6B7089]"
+                  }`}
+                >
+                  {count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </Card>
+
       {/* Bar Pencarian + Filter Kategori/Tipe + Urutkan */}
-      <Card className="p-4">
+      <Card className="p-3.5">
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative flex-1 min-w-[220px]">
             <Search
@@ -173,7 +303,7 @@ export function StarredJobsLayer({
             />
             <Input
               className="pl-10"
-              placeholder="Cari di lowongan dibintangi (posisi, perusahaan, lokasi)..."
+              placeholder="Cari posisi, perusahaan, lokasi, atau catatan..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -362,87 +492,212 @@ export function StarredJobsLayer({
         </div>
       </Card>
 
+      {/* Tabel To-Do List & Tracker Lamaran */}
       {filtered.length === 0 ? (
         <Card className="p-10 text-center space-y-2">
           <p className="text-sm font-semibold text-[#23263A]">
             Tidak ada lowongan yang cocok dengan filter ini
           </p>
           <p className="text-xs text-[#6B7089]">
-            Coba ubah kata kunci atau reset filter kategori dan tipe.
+            Coba ubah status, kata kunci, atau reset filter kategori dan tipe.
           </p>
         </Card>
       ) : (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          <AnimatePresence mode="popLayout">
-            {filtered.map((job, idx) => {
-              const tint = SHELF_TINTS[idx % SHELF_TINTS.length];
-              const initial = (job.company || "L").charAt(0).toUpperCase();
-              return (
-                <motion.div
-                  key={job.url}
-                  layout
-                  variants={popItemVariants}
-                  initial="initial"
-                  animate="animate"
-                  exit="exit"
-                  whileHover={CARD_HOVER}
-                  whileTap={CARD_TAP}
-                  transition={SNAPPY_SPRING}
-                >
-                  <Card
-                    onClick={() => onOpenJob(job)}
-                    className="group flex h-full flex-col overflow-hidden cursor-pointer transition-all hover:border-[#AAB6FF] hover:shadow-[var(--shadow-hover)]"
-                  >
-                    <div
-                      className={`flex items-center justify-between gap-2 px-4 py-3.5 ${tint}`}
+        <Card className="overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[780px] border-collapse text-left">
+              <thead>
+                <tr className="border-b border-[#E7E8F0] bg-[#FAFBFD] text-[11px] font-semibold uppercase tracking-wider text-[#6B7089]">
+                  <th className="w-11 px-4 py-3 text-center" title="Tandai sudah dilamar">
+                    <Check className="mx-auto h-3.5 w-3.5 text-[#9398B0]" />
+                  </th>
+                  <th className="px-3 py-3">
+                    <button
+                      type="button"
+                      onClick={() => setSortMode("company_az")}
+                      className="inline-flex items-center gap-1 hover:text-[#4C5BD4] cursor-pointer"
                     >
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-white text-sm font-bold text-[#23263A] shadow-[var(--shadow-control)]">
-                        {initial}
-                      </div>
-                      <div className="flex min-w-0 items-center gap-1.5">
-                        <Badge
-                          className="max-w-[95px] truncate"
-                          tone={
-                            job.source === "LinkedIn" ? "lavender" : "neutral"
-                          }
-                        >
-                          {job.source}
-                        </Badge>
-                        <Badge
-                          className="shrink-0"
-                          tone={job.jobType === "Magang" ? "peach" : "mint"}
-                        >
-                          {job.jobType}
-                        </Badge>
+                      <span>Posisi & Perusahaan</span>
+                      <ArrowUpDown className="h-3 w-3 opacity-60" />
+                    </button>
+                  </th>
+                  <th className="w-44 px-3 py-3">
+                    <button
+                      type="button"
+                      onClick={() => setSortMode("category_az")}
+                      className="inline-flex items-center gap-1 hover:text-[#4C5BD4] cursor-pointer"
+                    >
+                      <span>Kategori & Tipe</span>
+                      <ArrowUpDown className="h-3 w-3 opacity-60" />
+                    </button>
+                  </th>
+                  <th className="w-44 px-3 py-3">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSortMode((prev) =>
+                          prev === "status_todo_first"
+                            ? "status_applied_first"
+                            : "status_todo_first"
+                        )
+                      }
+                      className="inline-flex items-center gap-1 hover:text-[#4C5BD4] cursor-pointer"
+                    >
+                      <span>Status</span>
+                      <ArrowUpDown className="h-3 w-3 opacity-60" />
+                    </button>
+                  </th>
+                  <th className="w-32 px-3 py-3">
+                    <button
+                      type="button"
+                      onClick={() => setSortMode("posted_newest")}
+                      className="inline-flex items-center gap-1 hover:text-[#4C5BD4] cursor-pointer"
+                    >
+                      <span>Tanggal</span>
+                      <ArrowUpDown className="h-3 w-3 opacity-60" />
+                    </button>
+                  </th>
+                  <th className="w-28 px-4 py-3 text-right">Aksi</th>
+                </tr>
+              </thead>
+
+              <tbody className="divide-y divide-[#ECEEF5] text-xs">
+                {filtered.map((job) => {
+                  const status: ApplicationStatus = job.applyStatus || "todo";
+                  const isDone = status !== "todo";
+                  const isRejected = status === "rejected";
+                  const isEditingNote = editingNoteUrl === job.url;
+
+                  return (
+                    <tr
+                      key={job.url}
+                      className={`group transition-colors hover:bg-[#F7F8FC] ${
+                        isRejected ? "opacity-65" : ""
+                      }`}
+                    >
+                      {/* Checkbox To-Do */}
+                      <td className="px-4 py-3.5 text-center align-top">
                         <button
                           type="button"
-                          aria-label="Hapus dari dibintangi"
-                          title="Hapus dari dibintangi"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onToggleStar(job);
-                          }}
-                          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/90 text-[#D97706] shadow-xs transition-colors hover:bg-white cursor-pointer"
+                          role="checkbox"
+                          aria-checked={isDone}
+                          aria-label={
+                            isDone
+                              ? "Tandai belum dilamar"
+                              : "Tandai sudah dilamar"
+                          }
+                          title={
+                            isDone
+                              ? "Klik untuk kembalikan ke Belum Dilamar"
+                              : "Tandai Sudah Dilamar"
+                          }
+                          onClick={() =>
+                            onUpdateStatus(job.url, isDone ? "todo" : "applied")
+                          }
+                          className={`mt-0.5 flex h-5 w-5 mx-auto items-center justify-center rounded-[6px] border transition-colors cursor-pointer ${
+                            isDone
+                              ? status === "rejected"
+                                ? "border-[#FCA5A5] bg-[#FEE2E2] text-[#B91C1C]"
+                                : status === "offer"
+                                ? "border-[#16A34A] bg-[#16A34A] text-white"
+                                : "border-[#4C5BD4] bg-[#4C5BD4] text-white"
+                              : "border-[#CBD0E0] bg-white hover:border-[#4C5BD4]"
+                          }`}
                         >
-                          <Star className="h-3.5 w-3.5 fill-[#F59E0B] text-[#D97706]" />
+                          {isDone && (
+                            <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
+                          )}
                         </button>
-                      </div>
-                    </div>
+                      </td>
 
-                    <div className="flex flex-1 flex-col justify-between p-4 space-y-3">
-                      <div className="space-y-1.5">
-                        <div className="flex items-center justify-between gap-2">
+                      {/* Posisi, Perusahaan, Lokasi, Catatan */}
+                      <td className="px-3 py-3.5 align-top">
+                        <div className="space-y-1">
+                          <button
+                            type="button"
+                            onClick={() => onOpenJob(job)}
+                            className={`text-left text-[13px] font-semibold leading-snug transition-colors hover:text-[#4C5BD4] cursor-pointer ${
+                              isRejected
+                                ? "line-through text-[#6B7089]"
+                                : "text-[#23263A]"
+                            }`}
+                          >
+                            {job.title}
+                          </button>
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-[#6B7089]">
+                            <span className="font-medium text-[#4B506B]">
+                              {job.company}
+                            </span>
+                            {job.location && (
+                              <span className="inline-flex items-center gap-0.5">
+                                <MapPin className="h-3 w-3 text-[#9398B0]" />
+                                {job.location}
+                              </span>
+                            )}
+                            <span className="rounded bg-[#F2F3F9] px-1.5 py-0.5 text-[10px] font-medium text-[#6B7089]">
+                              {job.source}
+                            </span>
+                          </div>
+
+                          {isEditingNote ? (
+                            <div className="flex items-center gap-1.5 pt-1">
+                              <input
+                                type="text"
+                                autoFocus
+                                value={noteDraft}
+                                onChange={(e) => setNoteDraft(e.target.value)}
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter") {
+                                    onUpdateNotes(job.url, noteDraft.trim());
+                                    setEditingNoteUrl(null);
+                                  } else if (e.key === "Escape") {
+                                    setEditingNoteUrl(null);
+                                  }
+                                }}
+                                placeholder="Tulis catatan (jadwal tes, link form, HR)..."
+                                className="h-7 flex-1 rounded-[8px] border border-[#AAB6FF] bg-white px-2.5 text-[11px] text-[#23263A] focus:outline-none"
+                              />
+                              <Button
+                                size="sm"
+                                className="h-7 px-2.5 text-[11px]"
+                                onClick={() => {
+                                  onUpdateNotes(job.url, noteDraft.trim());
+                                  setEditingNoteUrl(null);
+                                }}
+                              >
+                                Simpan
+                              </Button>
+                            </div>
+                          ) : (
+                            job.notes && (
+                              <p
+                                onClick={() => {
+                                  setEditingNoteUrl(job.url);
+                                  setNoteDraft(job.notes || "");
+                                }}
+                                className="inline-flex items-center gap-1 rounded-md bg-[#FFFBEB] px-2 py-0.5 text-[11px] text-[#92400E] cursor-pointer hover:bg-[#FEF3C7]"
+                              >
+                                <StickyNote className="h-3 w-3 shrink-0" />
+                                <span>{job.notes}</span>
+                              </p>
+                            )
+                          )}
+                        </div>
+                      </td>
+
+                      {/* Kategori & Tipe */}
+                      <td className="px-3 py-3.5 align-top">
+                        <div className="flex flex-col items-start gap-1.5">
                           <select
                             aria-label="Ubah kategori lowongan"
                             value={job.category}
-                            onClick={(e) => e.stopPropagation()}
                             onChange={(e) =>
                               onUpdateCategory(
                                 job.url,
                                 e.target.value as StarredJobCategory
                               )
                             }
-                            className="rounded-md border border-[#E7E8F0] bg-[#F7F8FC] px-2 py-0.5 text-[11px] font-medium text-[#4C5BD4] cursor-pointer focus:border-[#AAB6FF] focus:outline-none"
+                            className="max-w-full rounded-[8px] border border-[#E7E8F0] bg-white px-2 py-1 text-[11px] font-medium text-[#4C5BD4] cursor-pointer focus:border-[#AAB6FF] focus:outline-none"
                           >
                             {STARRED_CATEGORIES.map((c) => (
                               <option key={c} value={c}>
@@ -450,43 +705,110 @@ export function StarredJobsLayer({
                               </option>
                             ))}
                           </select>
+                          <Badge
+                            tone={job.jobType === "Magang" ? "peach" : "mint"}
+                          >
+                            {job.jobType}
+                          </Badge>
                         </div>
+                      </td>
 
-                        <h3 className="line-clamp-2 text-sm font-semibold leading-snug text-[#23263A] group-hover:text-[#4C5BD4] transition-colors">
-                          {job.title}
-                        </h3>
-                        <p className="flex items-center gap-1.5 truncate text-xs text-[#6B7089]">
-                          <Building2
-                            className="h-3.5 w-3.5 shrink-0"
-                            strokeWidth={1.5}
-                          />
-                          <span className="truncate">{job.company}</span>
-                        </p>
-                        <p className="flex items-center gap-1.5 truncate text-xs text-[#6B7089]">
-                          <MapPin
-                            className="h-3.5 w-3.5 shrink-0"
-                            strokeWidth={1.5}
-                          />
-                          <span className="truncate">{job.location}</span>
-                        </p>
-                      </div>
+                      {/* Status Dropdown */}
+                      <td className="px-3 py-3.5 align-top">
+                        <div className="space-y-1">
+                          <select
+                            aria-label="Ubah status lamaran"
+                            value={status}
+                            onChange={(e) =>
+                              onUpdateStatus(
+                                job.url,
+                                e.target.value as ApplicationStatus
+                              )
+                            }
+                            className={`w-full rounded-[10px] border px-2.5 py-1.5 text-[11px] font-semibold cursor-pointer focus:outline-none ${STATUS_STYLE[status]}`}
+                          >
+                            {APPLICATION_STATUS_OPTIONS.map((opt) => (
+                              <option
+                                key={opt.id}
+                                value={opt.id}
+                                className="bg-white text-[#23263A]"
+                              >
+                                {opt.label}
+                              </option>
+                            ))}
+                          </select>
+                          {job.appliedAt && status !== "todo" && (
+                            <p className="px-1 text-[10px] text-[#9398B0]">
+                              Dilamar {formatShortDate(job.appliedAt)}
+                            </p>
+                          )}
+                        </div>
+                      </td>
 
-                      <div className="flex items-center justify-between border-t border-[#E7E8F0] pt-3 text-[11px] text-[#9398B0]">
-                        <span className="truncate max-w-[140px]">
-                          {job.salary ||
-                            formatRelativePosted(job.postedTs, job.postedAt)}
-                        </span>
-                        <span className="font-semibold text-[#4C5BD4] shrink-0">
-                          Lihat detail →
-                        </span>
-                      </div>
-                    </div>
-                  </Card>
-                </motion.div>
-              );
-            })}
-          </AnimatePresence>
-        </div>
+                      {/* Tanggal / Gaji */}
+                      <td className="px-3 py-3.5 align-top text-[11px] text-[#6B7089]">
+                        <div className="space-y-0.5">
+                          <p>
+                            {formatRelativePosted(job.postedTs, job.postedAt)}
+                          </p>
+                          {job.salary && (
+                            <p className="font-medium text-[#15803D]">
+                              {job.salary}
+                            </p>
+                          )}
+                        </div>
+                      </td>
+
+                      {/* Aksi Cepat */}
+                      <td className="px-4 py-3.5 align-top">
+                        <div className="flex items-center justify-end gap-1">
+                          <button
+                            type="button"
+                            title="Tambah / edit catatan"
+                            aria-label="Tambah atau edit catatan"
+                            onClick={() => {
+                              if (isEditingNote) {
+                                setEditingNoteUrl(null);
+                              } else {
+                                setEditingNoteUrl(job.url);
+                                setNoteDraft(job.notes || "");
+                              }
+                            }}
+                            className={`flex h-7 w-7 items-center justify-center rounded-[8px] transition-colors cursor-pointer ${
+                              job.notes || isEditingNote
+                                ? "bg-[#FEF3C7] text-[#B45309]"
+                                : "text-[#6B7089] hover:bg-[#ECEEF5] hover:text-[#23263A]"
+                            }`}
+                          >
+                            <StickyNote className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            title="Buka link lowongan"
+                            aria-label="Buka link lowongan"
+                            onClick={() => void openExternalJobUrl(job.url)}
+                            className="flex h-7 w-7 items-center justify-center rounded-[8px] text-[#6B7089] transition-colors hover:bg-[#EEF0FF] hover:text-[#4C5BD4] cursor-pointer"
+                          >
+                            <ExternalLink className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            title="Hapus dari Target Lamar"
+                            aria-label="Hapus dari Target Lamar"
+                            onClick={() => onToggleStar(job)}
+                            className="flex h-7 w-7 items-center justify-center rounded-[8px] text-[#9398B0] transition-colors hover:bg-[#FEE2E2] hover:text-[#B91C1C] cursor-pointer"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </Card>
       )}
     </div>
   );

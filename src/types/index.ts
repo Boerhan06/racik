@@ -144,7 +144,16 @@ export type StarredJobCategory =
   | "Beasiswa"
   | "Lainnya";
 
+export type ApplicationStatus =
+  | "todo"
+  | "applied"
+  | "interview"
+  | "offer"
+  | "rejected";
+
 export type StarredSortMode =
+  | "status_todo_first"
+  | "status_applied_first"
   | "starred_newest"
   | "posted_newest"
   | "category_az"
@@ -154,6 +163,9 @@ export type StarredSortMode =
 export interface StarredJob extends JobListing {
   category: StarredJobCategory;
   starredAt: string;
+  applyStatus: ApplicationStatus;
+  appliedAt?: string | null;
+  notes?: string;
 }
 
 export interface JobSearchResponse {
