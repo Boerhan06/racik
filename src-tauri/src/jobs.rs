@@ -231,7 +231,7 @@ fn parse_relative_ts(text: &str) -> Option<i64> {
     }
 }
 
-// 1. PRIORITAS UTAMA: LinkedIn (2 batch = hingga 50 item per page) dengan auto-retry 429 & fallback
+// 1. PRIORITAS UTAMA: LinkedIn (2 batch 7 hari terakhir = 20 item segar per page) dengan fallback 30 hari
 async fn scrape_linkedin_chunk(
     client: &reqwest::Client,
     query: &str,
@@ -240,6 +240,7 @@ async fn scrape_linkedin_chunk(
     start: u32,
     page: u32,
     chunk_idx: u32,
+    tpr_param: &str,
 ) -> Result<Vec<JobListing>, String> {
     let f_jt = match job_type {
         "intern" => "&f_JT=I",
@@ -252,18 +253,20 @@ async fn scrape_linkedin_chunk(
         location.trim()
     };
     let guest_url = format!(
-        "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords={}&location={}{}&sortBy=DD&start={}",
+        "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords={}&location={}{}{}&sortBy=DD&start={}",
         urlencoding::encode(query),
         urlencoding::encode(loc),
         f_jt,
+        tpr_param,
         start
     );
     let fallback_url = format!(
-        "https://www.linkedin.com/jobs/search?keywords={}&location={}{}&sortBy=DD&position=1&pageNum={}",
+        "https://www.linkedin.com/jobs/search?keywords={}&location={}{}{}&sortBy=DD&position=1&pageNum={}",
         urlencoding::encode(query),
         urlencoding::encode(loc),
         f_jt,
-        start / 25
+        tpr_param,
+        start / 10
     );
 
     let mut html_opt: Option<String> = None;
@@ -399,17 +402,55 @@ async fn scrape_linkedin(
     job_type: &str,
     page: u32,
 ) -> Result<Vec<JobListing>, String> {
-    let base_start = page.saturating_sub(1) * 50;
-    let mut combined =
-        scrape_linkedin_chunk(client, query, location, job_type, base_start, page, 0).await?;
+    // LinkedIn guest endpoint mengembalikan 10 item per start; pakai f_TPR=r604800 (7 hari terakhir)
+    // agar lowongan hitungan jam & 1-6 hari lalu selalu masuk di urutan teratas.
+    let base_start = page.saturating_sub(1) * 20;
+    let mut combined = scrape_linkedin_chunk(
+        client,
+        query,
+        location,
+        job_type,
+        base_start,
+        page,
+        0,
+        "&f_TPR=r604800",
+    )
+    .await?;
+
+    // Fallback ke 30 hari terakhir jika keyword sangat spesifik & 7 hari terakhir kosong
+    let active_tpr = if combined.is_empty() {
+        combined = scrape_linkedin_chunk(
+            client,
+            query,
+            location,
+            job_type,
+            base_start,
+            page,
+            0,
+            "&f_TPR=r2592000",
+        )
+        .await?;
+        "&f_TPR=r2592000"
+    } else {
+        "&f_TPR=r604800"
+    };
 
     if !combined.is_empty() {
         let _ = tauri::async_runtime::spawn_blocking(|| {
             std::thread::sleep(Duration::from_millis(350));
         })
         .await;
-        if let Ok(mut second) =
-            scrape_linkedin_chunk(client, query, location, job_type, base_start + 25, page, 1).await
+        if let Ok(mut second) = scrape_linkedin_chunk(
+            client,
+            query,
+            location,
+            job_type,
+            base_start + 10,
+            page,
+            1,
+            active_tpr,
+        )
+        .await
         {
             combined.append(&mut second);
         }

@@ -266,8 +266,6 @@ export function JobsView({
           <h1 className="text-[28px] font-semibold tracking-tight text-[#23263A]">
             Lowongan
           </h1>
-          <Badge tone="lavender">Kerja · Magang · Beasiswa</Badge>
-          {jobs.length > 0 && <Badge tone="mint">{jobs.length} hasil</Badge>}
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
