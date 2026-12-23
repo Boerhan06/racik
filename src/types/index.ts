@@ -136,6 +136,26 @@ export interface JobListing {
 
 export type JobSortMode = "linkedin_first" | "newest" | "salary_desc" | "company_az";
 
+export type StarredJobCategory =
+  | "Software & IT"
+  | "AI & ML"
+  | "Mekatronika & IoT"
+  | "Data & Cloud"
+  | "Beasiswa"
+  | "Lainnya";
+
+export type StarredSortMode =
+  | "starred_newest"
+  | "posted_newest"
+  | "category_az"
+  | "company_az"
+  | "salary_desc";
+
+export interface StarredJob extends JobListing {
+  category: StarredJobCategory;
+  starredAt: string;
+}
+
 export interface JobSearchResponse {
   jobs: JobListing[];
   warnings: string[];

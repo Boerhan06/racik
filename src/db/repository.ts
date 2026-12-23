@@ -2,6 +2,7 @@ import type {
   AnswerTemplate,
   JobApplication,
   MasterProfile,
+  StarredJob,
   VaultItem,
 } from "@/types";
 import { getStarterAnswerTemplates } from "@/lib/answers";
@@ -15,6 +16,7 @@ const LS_KEYS = {
   answers: "racik_answer_templates_v1",
   applications: "racik_job_applications_v1",
   vault: "racik_personal_vault_v1",
+  starredJobs: "racik_starred_jobs_v1",
 };
 
 export function isTauriRuntime(): boolean {
@@ -683,4 +685,190 @@ export async function deleteVaultItem(id: string): Promise<void> {
   const list = await loadVaultItems();
   const next = list.filter((x) => x.id !== id);
   localStorage.setItem(LS_KEYS.vault, JSON.stringify(next));
+}
+
+export async function loadStarredJobs(): Promise<StarredJob[]> {
+  const sb = getSupabaseClient();
+  const userId = getActiveUserId();
+  if (sb && userId) {
+    try {
+      const { data, error } = await sb
+        .from("starred_jobs")
+        .select("*")
+        .eq("user_id", userId)
+        .order("starred_at", { ascending: false });
+      if (!error && Array.isArray(data)) {
+        return data.map((r) => ({
+          id: r.id,
+          title: r.title,
+          company: r.company,
+          location: r.location ?? "",
+          source: r.source ?? "",
+          jobType: r.job_type ?? "",
+          category: (r.category as StarredJob["category"]) || "Lainnya",
+          postedAt: r.posted_at ?? "",
+          postedTs: Number(r.posted_ts ?? 0),
+          url: r.url,
+          snippet: r.snippet ?? "",
+          salary: r.salary ?? null,
+          salaryMax: Number(r.salary_max ?? 0),
+          starredAt: r.starred_at ?? nowIso(),
+        }));
+      }
+    } catch {
+      // fallback lokal
+    }
+  }
+
+  const db = await getDb();
+  if (db) {
+    const rows = await db.select<
+      Array<{
+        url: string;
+        id: string;
+        title: string;
+        company: string;
+        location: string;
+        source: string;
+        job_type: string;
+        category: string;
+        posted_at: string;
+        posted_ts: number;
+        snippet: string;
+        salary: string | null;
+        salary_max: number;
+        starred_at: string;
+      }>
+    >("SELECT * FROM starred_jobs ORDER BY starred_at DESC");
+
+    return rows.map((r) => ({
+      id: r.id,
+      title: r.title,
+      company: r.company,
+      location: r.location,
+      source: r.source,
+      jobType: r.job_type,
+      category: (r.category as StarredJob["category"]) || "Lainnya",
+      postedAt: r.posted_at,
+      postedTs: r.posted_ts,
+      url: r.url,
+      snippet: r.snippet,
+      salary: r.salary,
+      salaryMax: r.salary_max,
+      starredAt: r.starred_at,
+    }));
+  }
+
+  try {
+    const raw = localStorage.getItem(LS_KEYS.starredJobs);
+    if (raw) return JSON.parse(raw) as StarredJob[];
+  } catch {
+    // ignore
+  }
+  return [];
+}
+
+export async function saveStarredJob(job: StarredJob): Promise<void> {
+  const sb = getSupabaseClient();
+  const userId = getActiveUserId();
+  if (sb && userId) {
+    try {
+      await sb.from("starred_jobs").upsert(
+        {
+          user_id: userId,
+          url: job.url,
+          id: job.id,
+          title: job.title,
+          company: job.company,
+          location: job.location,
+          source: job.source,
+          job_type: job.jobType,
+          category: job.category,
+          posted_at: job.postedAt,
+          posted_ts: job.postedTs ?? 0,
+          snippet: job.snippet,
+          salary: job.salary ?? null,
+          salary_max: job.salaryMax ?? 0,
+          starred_at: job.starredAt,
+        },
+        { onConflict: "user_id,url" }
+      );
+    } catch {
+      // tetap simpan lokal
+    }
+  }
+
+  const db = await getDb();
+  if (db) {
+    await db.execute(
+      `INSERT INTO starred_jobs (
+        url, id, title, company, location, source, job_type, category,
+        posted_at, posted_ts, snippet, salary, salary_max, starred_at
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
+      ON CONFLICT(url) DO UPDATE SET
+        title = excluded.title,
+        company = excluded.company,
+        location = excluded.location,
+        source = excluded.source,
+        job_type = excluded.job_type,
+        category = excluded.category,
+        posted_at = excluded.posted_at,
+        posted_ts = excluded.posted_ts,
+        snippet = excluded.snippet,
+        salary = excluded.salary,
+        salary_max = excluded.salary_max,
+        starred_at = excluded.starred_at`,
+      [
+        job.url,
+        job.id,
+        job.title,
+        job.company,
+        job.location,
+        job.source,
+        job.jobType,
+        job.category,
+        job.postedAt,
+        job.postedTs ?? 0,
+        job.snippet,
+        job.salary ?? null,
+        job.salaryMax ?? 0,
+        job.starredAt,
+      ]
+    );
+    return;
+  }
+
+  const list = await loadStarredJobs();
+  const idx = list.findIndex((x) => x.url === job.url);
+  if (idx >= 0) {
+    list[idx] = job;
+  } else {
+    list.unshift(job);
+  }
+  localStorage.setItem(LS_KEYS.starredJobs, JSON.stringify(list));
+}
+
+export async function deleteStarredJob(url: string): Promise<void> {
+  const sb = getSupabaseClient();
+  const userId = getActiveUserId();
+  if (sb && userId) {
+    try {
+      await sb
+        .from("starred_jobs")
+        .delete()
+        .eq("user_id", userId)
+        .eq("url", url);
+    } catch {
+      // abaikan jika offline
+    }
+  }
+
+  const db = await getDb();
+  if (db) {
+    await db.execute("DELETE FROM starred_jobs WHERE url = $1", [url]);
+    return;
+  }
+  const list = await loadStarredJobs();
+  const next = list.filter((x) => x.url !== url);
+  localStorage.setItem(LS_KEYS.starredJobs, JSON.stringify(next));
 }

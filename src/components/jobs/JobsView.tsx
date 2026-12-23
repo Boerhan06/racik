@@ -19,6 +19,7 @@ import {
   Search,
   SlidersHorizontal,
   Sparkles,
+  Star,
   Target,
   X,
 } from "lucide-react";
@@ -27,8 +28,11 @@ import type {
   JobListing,
   JobSortMode,
   MasterProfile,
+  StarredJob,
+  StarredJobCategory,
 } from "@/types";
 import { JobCaptureModal } from "./JobCaptureModal";
+import { StarredJobsLayer } from "./StarredJobsLayer";
 import {
   fetchJobDetailText,
   formatRelativePosted,
@@ -56,6 +60,9 @@ import { ShelfSkeletonGrid } from "@/components/ui/Skeleton";
 interface JobsViewProps {
   profile: MasterProfile;
   answers: AnswerTemplate[];
+  starredJobs: StarredJob[];
+  onToggleStar: (job: JobListing) => void;
+  onUpdateStarCategory: (url: string, category: StarredJobCategory) => void;
   onApplyToEditor: (job: {
     company: string;
     role: string;
@@ -74,9 +81,19 @@ const SHELF_TINTS = [
 export function JobsView({
   profile,
   answers,
+  starredJobs,
+  onToggleStar,
+  onUpdateStarCategory,
   onApplyToEditor,
   onNotify,
 }: JobsViewProps) {
+  const [activeLayer, setActiveLayer] = useState<"explore" | "starred">(
+    "explore"
+  );
+  const starredUrlSet = useMemo(
+    () => new Set(starredJobs.map((j) => j.url)),
+    [starredJobs]
+  );
   const [query, setQuery] = useState("Software Engineer AI");
   const [location, setLocation] = useState("Indonesia");
   const [jobType, setJobType] = useState("all");
@@ -263,10 +280,46 @@ export function JobsView({
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-[28px] font-semibold tracking-tight text-[#23263A]">
             Lowongan
           </h1>
+          <div className="inline-flex rounded-[12px] border border-[#E7E8F0] bg-[#F7F7FB] p-1">
+            <button
+              type="button"
+              onClick={() => setActiveLayer("explore")}
+              className={`rounded-[9px] px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                activeLayer === "explore"
+                  ? "bg-white text-[#23263A] shadow-xs"
+                  : "text-[#6B7089] hover:text-[#23263A]"
+              }`}
+            >
+              Jelajahi
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveLayer("starred")}
+              className={`inline-flex items-center gap-1.5 rounded-[9px] px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                activeLayer === "starred"
+                  ? "bg-white text-[#23263A] shadow-xs"
+                  : "text-[#6B7089] hover:text-[#23263A]"
+              }`}
+            >
+              <Star
+                className={`h-3.5 w-3.5 ${
+                  starredJobs.length > 0
+                    ? "fill-[#F59E0B] text-[#D97706]"
+                    : "text-[#6B7089]"
+                }`}
+              />
+              <span>Dibintangi</span>
+              {starredJobs.length > 0 && (
+                <span className="rounded-full bg-[#FEF3C7] px-1.5 py-0.2 text-[10px] font-semibold text-[#B45309]">
+                  {starredJobs.length}
+                </span>
+              )}
+            </button>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
@@ -279,7 +332,8 @@ export function JobsView({
             Tangkap SS / Teks
           </Button>
 
-          {/* Custom Animated Sort Dropdown */}
+          {/* Custom Animated Sort Dropdown (hanya di layer Jelajahi) */}
+          {activeLayer === "explore" && (
           <div ref={sortMenuRef} className="relative">
           <motion.button
             type="button"
@@ -359,9 +413,20 @@ export function JobsView({
             )}
           </AnimatePresence>
           </div>
+          )}
         </div>
       </div>
 
+      {activeLayer === "starred" ? (
+        <StarredJobsLayer
+          starredJobs={starredJobs}
+          onToggleStar={onToggleStar}
+          onUpdateCategory={onUpdateStarCategory}
+          onOpenJob={(job) => void handleOpenJobModal(job)}
+          onBackToExplore={() => setActiveLayer("explore")}
+        />
+      ) : (
+      <>
       {/* Bar Pencarian + Preset Bidang */}
       <Card className="p-5 space-y-4">
         <div className="grid gap-3 md:grid-cols-12">
@@ -616,7 +681,7 @@ export function JobsView({
                         </div>
                         <div className="flex min-w-0 items-center gap-1.5">
                           <Badge
-                            className="max-w-[115px] truncate"
+                            className="max-w-[95px] truncate"
                             tone={
                               job.source === "LinkedIn"
                                 ? "lavender"
@@ -631,6 +696,32 @@ export function JobsView({
                           >
                             {job.jobType}
                           </Badge>
+                          <button
+                            type="button"
+                            aria-label={
+                              starredUrlSet.has(job.url)
+                                ? "Hapus bintang"
+                                : "Bintangi lowongan"
+                            }
+                            title={
+                              starredUrlSet.has(job.url)
+                                ? "Hapus bintang"
+                                : "Bintangi lowongan"
+                            }
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onToggleStar(job);
+                            }}
+                            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/90 text-[#6B7089] shadow-xs transition-colors hover:bg-white hover:text-[#D97706] cursor-pointer"
+                          >
+                            <Star
+                              className={`h-3.5 w-3.5 ${
+                                starredUrlSet.has(job.url)
+                                  ? "fill-[#F59E0B] text-[#D97706]"
+                                  : ""
+                              }`}
+                            />
+                          </button>
                         </div>
                       </div>
 
@@ -721,6 +812,8 @@ export function JobsView({
           </Card>
         </>
       )}
+      </>
+      )}
 
       {/* Popup Detail Lowongan */}
       <AnimatePresence mode="wait">
@@ -783,13 +876,31 @@ export function JobsView({
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E7E8F0] bg-[#FAFBFD] px-6 py-4">
-                  <Button
-                    variant="secondary"
-                    onClick={() => void openExternalJobUrl(activeJob.url)}
-                  >
-                    <ExternalLink className="h-4 w-4" strokeWidth={1.5} />
-                    Buka Link Asli
-                  </Button>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="secondary"
+                      onClick={() => void openExternalJobUrl(activeJob.url)}
+                    >
+                      <ExternalLink className="h-4 w-4" strokeWidth={1.5} />
+                      Buka Link Asli
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      onClick={() => onToggleStar(activeJob)}
+                    >
+                      <Star
+                        className={`h-4 w-4 ${
+                          starredUrlSet.has(activeJob.url)
+                            ? "fill-[#F59E0B] text-[#D97706]"
+                            : ""
+                        }`}
+                        strokeWidth={1.5}
+                      />
+                      {starredUrlSet.has(activeJob.url)
+                        ? "Dibintangi"
+                        : "Bintangi"}
+                    </Button>
+                  </div>
                   <div className="flex items-center gap-2">
                     <Button
                       variant="ghost"

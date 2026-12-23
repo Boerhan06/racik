@@ -79,3 +79,28 @@ create policy "job_applications_owner" on public.job_applications
 drop policy if exists "vault_items_owner" on public.vault_items;
 create policy "vault_items_owner" on public.vault_items
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+create table if not exists public.starred_jobs (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  url text not null,
+  id text not null,
+  title text not null,
+  company text not null,
+  location text not null default '',
+  source text not null default '',
+  job_type text not null default '',
+  category text not null default 'Lainnya',
+  posted_at text not null default '',
+  posted_ts bigint not null default 0,
+  snippet text not null default '',
+  salary text,
+  salary_max bigint not null default 0,
+  starred_at timestamptz not null default now(),
+  primary key (user_id, url)
+);
+
+alter table public.starred_jobs enable row level security;
+
+drop policy if exists "starred_jobs_owner" on public.starred_jobs;
+create policy "starred_jobs_owner" on public.starred_jobs
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);

@@ -22,23 +22,31 @@ import type {
   AnswerTemplate,
   CvStyleConfig,
   JobApplication,
+  JobListing,
   MasterProfile,
+  StarredJob,
+  StarredJobCategory,
   VaultItem,
 } from "@/types";
 import {
   deleteAnswerTemplate,
   deleteJobApplication,
+  deleteStarredJob,
   deleteVaultItem,
   isTauriRuntime,
   loadAnswerTemplates,
   loadJobApplications,
   loadMasterProfile,
+  loadStarredJobs,
   loadVaultItems,
   saveAnswerTemplate,
   saveJobApplication,
   saveMasterProfile,
+  saveStarredJob,
   saveVaultItem,
 } from "@/db/repository";
+import { inferJobCategory } from "@/lib/job-search";
+import { nowIso } from "@/lib/utils";
 import { FADE_TRANSITION, pageVariants, SNAPPY_SPRING } from "@/lib/motion";
 import { createEmptyProfile } from "@/lib/parser";
 import {
@@ -104,6 +112,7 @@ export default function App() {
   const [answers, setAnswers] = useState<AnswerTemplate[]>([]);
   const [applications, setApplications] = useState<JobApplication[]>([]);
   const [vaultItems, setVaultItems] = useState<VaultItem[]>([]);
+  const [starredJobs, setStarredJobs] = useState<StarredJob[]>([]);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<string | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
@@ -196,17 +205,19 @@ export default function App() {
     setLoading(true);
     (async () => {
       try {
-        const [p, a, h, v] = await Promise.all([
+        const [p, a, h, v, s] = await Promise.all([
           loadMasterProfile(),
           loadAnswerTemplates(),
           loadJobApplications(),
           loadVaultItems(),
+          loadStarredJobs(),
         ]);
         if (!active) return;
         setProfile(p);
         setAnswers(a);
         setApplications(h);
         setVaultItems(v);
+        setStarredJobs(s);
       } finally {
         if (active) setLoading(false);
       }
@@ -244,7 +255,38 @@ export default function App() {
     setProfile(createEmptyProfile());
     setApplications([]);
     setVaultItems([]);
+    setStarredJobs([]);
     notify("Berhasil keluar dari akun Google.");
+  };
+
+  const handleToggleStarJob = async (job: JobListing) => {
+    const exists = starredJobs.some((x) => x.url === job.url);
+    if (exists) {
+      setStarredJobs((prev) => prev.filter((x) => x.url !== job.url));
+      await deleteStarredJob(job.url);
+      notify(`Bintang dihapus dari ${job.company}.`);
+      return;
+    }
+    const starred: StarredJob = {
+      ...job,
+      category: inferJobCategory(job),
+      starredAt: nowIso(),
+    };
+    setStarredJobs((prev) => [starred, ...prev]);
+    await saveStarredJob(starred);
+    notify(`Dibintangi: ${job.title} (${starred.category}).`);
+  };
+
+  const handleUpdateStarCategory = async (
+    url: string,
+    category: StarredJobCategory
+  ) => {
+    const target = starredJobs.find((x) => x.url === url);
+    if (!target) return;
+    const updated: StarredJob = { ...target, category };
+    setStarredJobs((prev) => prev.map((x) => (x.url === url ? updated : x)));
+    await saveStarredJob(updated);
+    notify(`Kategori diubah ke ${category}.`);
   };
 
   const notify = (message: string) => {
@@ -581,6 +623,11 @@ export default function App() {
                     <JobsView
                       profile={profile}
                       answers={answers}
+                      starredJobs={starredJobs}
+                      onToggleStar={(job) => void handleToggleStarJob(job)}
+                      onUpdateStarCategory={(url, cat) =>
+                        void handleUpdateStarCategory(url, cat)
+                      }
                       onApplyToEditor={(job) => {
                         setJobDraft((prev) => ({
                           ...prev,

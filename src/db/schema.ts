@@ -44,4 +44,20 @@ export const SQLITE_MIGRATIONS: string[] = [
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
   )`,
+  `CREATE TABLE IF NOT EXISTS starred_jobs (
+    url TEXT PRIMARY KEY,
+    id TEXT NOT NULL,
+    title TEXT NOT NULL,
+    company TEXT NOT NULL,
+    location TEXT NOT NULL DEFAULT '',
+    source TEXT NOT NULL DEFAULT '',
+    job_type TEXT NOT NULL DEFAULT '',
+    category TEXT NOT NULL DEFAULT 'Lainnya',
+    posted_at TEXT NOT NULL DEFAULT '',
+    posted_ts INTEGER NOT NULL DEFAULT 0,
+    snippet TEXT NOT NULL DEFAULT '',
+    salary TEXT,
+    salary_max INTEGER NOT NULL DEFAULT 0,
+    starred_at TEXT NOT NULL
+  )`,
 ];

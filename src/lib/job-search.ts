@@ -1,4 +1,11 @@
-import type { JobListing, JobSearchResponse, JobSortMode } from "@/types";
+import type {
+  JobListing,
+  JobSearchResponse,
+  JobSortMode,
+  StarredJob,
+  StarredJobCategory,
+  StarredSortMode,
+} from "@/types";
 import { isTauriRuntime } from "@/db/repository";
 
 export const JOBS_PER_PAGE = 30;
@@ -49,6 +56,91 @@ const SOURCE_PRIORITY: Record<string, number> = {
   "Working Nomads": 13,
   RemoteOK: 14,
 };
+
+export const STARRED_CATEGORIES: StarredJobCategory[] = [
+  "Software & IT",
+  "AI & ML",
+  "Mekatronika & IoT",
+  "Data & Cloud",
+  "Beasiswa",
+  "Lainnya",
+];
+
+export const STARRED_SORT_OPTIONS: Array<{
+  id: StarredSortMode;
+  label: string;
+}> = [
+  { id: "starred_newest", label: "Baru Dibintangi" },
+  { id: "posted_newest", label: "Tanggal Lowongan Terbaru" },
+  { id: "category_az", label: "Kategori A–Z" },
+  { id: "company_az", label: "Perusahaan A–Z" },
+  { id: "salary_desc", label: "Gaji Terbesar" },
+];
+
+export function inferJobCategory(job: JobListing): StarredJobCategory {
+  if (job.jobType === "Beasiswa") return "Beasiswa";
+  const text = `${job.title} ${job.snippet} ${job.source}`.toLowerCase();
+  if (/\b(beasiswa|scholarship|fellowship|grant|stipend)\b/.test(text)) {
+    return "Beasiswa";
+  }
+  if (
+    /\b(ai|ml|machine learning|deep learning|nlp|llm|computer vision|opencv|pytorch|tensorflow|tinyml|data scientist)\b/.test(
+      text
+    )
+  ) {
+    return "AI & ML";
+  }
+  if (
+    /\b(mechatronic|mekatronika|robotic|embedded|iot|firmware|plc|esp32|automation|hardware|electrical|operational technology)\b/.test(
+      text
+    )
+  ) {
+    return "Mekatronika & IoT";
+  }
+  if (
+    /\b(data engineer|data analyst|data management|data migration|devops|cloud|sql|etl|bi\b|analytics|bigquery)\b/.test(
+      text
+    )
+  ) {
+    return "Data & Cloud";
+  }
+  if (
+    /\b(software|developer|frontend|front-end|backend|back-end|full.?stack|web|react|next\.?js|typescript|java|rust|python|mobile|flutter|security|qa\b|it\b|hris|engineer)\b/.test(
+      text
+    )
+  ) {
+    return "Software & IT";
+  }
+  return "Lainnya";
+}
+
+export function sortStarredJobs(
+  jobs: StarredJob[],
+  mode: StarredSortMode
+): StarredJob[] {
+  const copy = [...jobs];
+  if (mode === "posted_newest") {
+    return copy.sort((a, b) => (b.postedTs ?? 0) - (a.postedTs ?? 0));
+  }
+  if (mode === "category_az") {
+    return copy.sort((a, b) => {
+      const c = a.category.localeCompare(b.category);
+      if (c !== 0) return c;
+      return Date.parse(b.starredAt) - Date.parse(a.starredAt);
+    });
+  }
+  if (mode === "company_az") {
+    return copy.sort((a, b) => a.company.localeCompare(b.company));
+  }
+  if (mode === "salary_desc") {
+    return copy.sort((a, b) => {
+      const diff = (b.salaryMax ?? 0) - (a.salaryMax ?? 0);
+      if (diff !== 0) return diff;
+      return Date.parse(b.starredAt) - Date.parse(a.starredAt);
+    });
+  }
+  return copy.sort((a, b) => Date.parse(b.starredAt) - Date.parse(a.starredAt));
+}
 
 export function formatRelativePosted(
   postedTs?: number,
