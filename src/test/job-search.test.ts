@@ -2,8 +2,13 @@ import { describe, expect, it } from "vitest";
 import {
   extractExperienceFromText,
   getExperienceMatchRank,
+  inferJobCategory,
+  JOB_FIELD_PRESETS,
+  JOB_FIELD_PRESETS_TEKNIK,
+  JOB_FIELD_PRESETS_UMUM,
   matchesIslandFilter,
   sortJobListings,
+  STARRED_CATEGORIES,
 } from "@/lib/job-search";
 import type { JobListing } from "@/types";
 
@@ -146,8 +151,9 @@ describe("getExperienceMatchRank", () => {
 });
 
 describe("sortJobListings", () => {
-  it("groups Top 3 ID portals first, newest inside each group for newest_top3", () => {
+  it("groups Indonesian priority portals first, newest inside each group for newest_top3", () => {
     const jobs: JobListing[] = [
+      makeJob({ id: "remotive_newest", source: "Remotive", postedTs: 4000 }),
       makeJob({ id: "kalibrr_new", source: "Kalibrr", postedTs: 3000 }),
       makeJob({ id: "glints_mid", source: "Glints", postedTs: 2000 }),
       makeJob({ id: "linkedin_new", source: "LinkedIn", postedTs: 2500 }),
@@ -157,11 +163,106 @@ describe("sortJobListings", () => {
 
     const sorted = sortJobListings(jobs, "newest_top3");
     expect(sorted.map((j) => j.id)).toEqual([
+      "kalibrr_new",
       "linkedin_new",
       "glints_mid",
       "jobstreet_old",
-      "kalibrr_new",
       "dealls_old",
+      "remotive_newest",
     ]);
+  });
+});
+
+describe("inferJobCategory & general presets", () => {
+  it("detects general non-IT roles cleanly", () => {
+    expect(
+      inferJobCategory(
+        makeJob({
+          title: "Staff Administrasi & HRD",
+          snippet: "Mengelola rekrutmen dan dokumen kantor",
+        })
+      )
+    ).toBe("Admin & HR");
+    expect(
+      inferJobCategory(
+        makeJob({
+          title: "Finance Accounting Staff",
+          snippet: "Laporan pajak bulanan dan audit internal",
+        })
+      )
+    ).toBe("Keuangan & Bisnis");
+    expect(
+      inferJobCategory(
+        makeJob({
+          title: "Digital Marketing Specialist",
+          snippet: "SEO, social media, dan kampanye brand",
+        })
+      )
+    ).toBe("Marketing & Sales");
+    expect(
+      inferJobCategory(
+        makeJob({
+          title: "Graphic Designer",
+          snippet: "Illustrator dan desain visual produk",
+        })
+      )
+    ).toBe("Desain & Kreatif");
+    expect(
+      inferJobCategory(
+        makeJob({
+          title: "Supply Chain Operations",
+          snippet: "Logistik, procurement, dan warehouse",
+        })
+      )
+    ).toBe("Operasional");
+    expect(
+      inferJobCategory(
+        makeJob({
+          title: "Customer Service Representative",
+          snippet: "Membantu pelanggan setiap hari",
+        })
+      )
+    ).toBe("Operasional");
+    expect(
+      inferJobCategory(
+        makeJob({
+          title: "Guru Matematika",
+          snippet: "Pengajar SMA",
+        })
+      )
+    ).toBe("Pendidikan & Umum");
+  });
+
+  it("keeps existing Teknik and Beasiswa detection intact", () => {
+    expect(
+      inferJobCategory(makeJob({ title: "AI Engineer", snippet: "PyTorch dan LLM" }))
+    ).toBe("AI & ML");
+    expect(
+      inferJobCategory(makeJob({ title: "Robotics Engineer", snippet: "PLC dan ESP32" }))
+    ).toBe("Mekatronika & IoT");
+    expect(
+      inferJobCategory(makeJob({ title: "Data Analyst", snippet: "SQL dan BigQuery" }))
+    ).toBe("Data & Cloud");
+    expect(
+      inferJobCategory(makeJob({ title: "Backend Developer", snippet: "TypeScript Node" }))
+    ).toBe("Software & IT");
+    expect(
+      inferJobCategory(makeJob({ title: "Beasiswa S2 LPDP", jobType: "Beasiswa" }))
+    ).toBe("Beasiswa");
+  });
+
+  it("exposes JOB_FIELD_PRESETS_UMUM and preserves JOB_FIELD_PRESETS compatibility", () => {
+    expect(JOB_FIELD_PRESETS).toBe(JOB_FIELD_PRESETS_TEKNIK);
+    expect(JOB_FIELD_PRESETS_UMUM.map((p) => p.id)).toEqual([
+      "admin_hr",
+      "finance",
+      "marketing",
+      "design",
+      "ops",
+      "cs",
+      "edu",
+      "beasiswa_umum",
+    ]);
+    expect(STARRED_CATEGORIES).toHaveLength(12);
   });
 });

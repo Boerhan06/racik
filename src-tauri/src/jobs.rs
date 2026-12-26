@@ -2230,7 +2230,7 @@ pub async fn search_jobs(
             scrape_glints(&c, &q, &l, &jt, page_num).await
         }));
     }
-    if !only_scholarship && (all || active.contains("dealls") || active.contains("indonesia")) {
+    if !only_scholarship && (all || top3 || active.contains("dealls") || active.contains("indonesia")) {
         let c = client.clone();
         let q = api_query.clone();
         let jt = job_type.clone();
@@ -2238,7 +2238,7 @@ pub async fn search_jobs(
             scrape_dealls(&c, &q, &jt, page_num).await
         }));
     }
-    if !only_scholarship && (all || active.contains("kalibrr") || active.contains("indonesia")) {
+    if !only_scholarship && (all || top3 || active.contains("kalibrr") || active.contains("indonesia")) {
         let c = client.clone();
         let q = api_query.clone();
         let jt = job_type.clone();
@@ -2351,14 +2351,18 @@ pub async fn search_jobs(
         enrich_jobs_details(&mut jobs).await;
     }
 
-    // Jika sudah banyak lowongan yang berhasil ditarik, hanya tampilkan peringatan portal Top 3 (jika ada)
-    // agar layar tidak penuh pesan teknis portal sekunder.
+    // Jika lowongan dari portal ID yang terbuka (LinkedIn, Kalibrr, Dealls) sudah berhasil ditarik,
+    // jangan banjiri banner dengan error 403 Cloudflare dari JobStreet/Glints kecuali user memilih portal itu secara khusus.
+    let explicit_js = active.contains("jobstreet");
+    let explicit_glints = active.contains("glints");
     let final_warnings = if !jobs.is_empty() {
         warnings
             .into_iter()
             .filter(|w| {
                 let lw = w.to_lowercase();
-                lw.contains("linkedin") || lw.contains("jobstreet") || lw.contains("glints")
+                lw.contains("linkedin")
+                    || (explicit_js && lw.contains("jobstreet"))
+                    || (explicit_glints && lw.contains("glints"))
             })
             .collect()
     } else {
@@ -2520,12 +2524,19 @@ pub fn open_external_url(url: String) -> Result<(), String> {
             .spawn()
             .map_err(|e| format!("Gagal membuka browser: {e}"))?;
     }
-    #[cfg(target_os = "linux")]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "android")))]
     {
         std::process::Command::new("xdg-open")
             .arg(&url)
             .spawn()
             .map_err(|e| format!("Gagal membuka browser: {e}"))?;
     }
+    #[cfg(target_os = "android")]
+    {
+        let _ = url;
+        return Err("Buka tautan eksternal langsung dari browser Android.".to_string());
+    }
+
+    #[cfg(not(target_os = "android"))]
     Ok(())
 }

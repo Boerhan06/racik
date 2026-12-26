@@ -1,0 +1,16 @@
+{
+  "name": "Racik - Peracik CV & Lamaran",
+  "short_name": "Racik",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F7F8FC",
+  "theme_color": "#4C5BD4",
+  "icons": [
+    {
+      "src": "/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

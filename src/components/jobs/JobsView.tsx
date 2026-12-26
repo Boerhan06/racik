@@ -29,6 +29,7 @@ import type {
   ExperienceFilterId,
   IslandFilterId,
   JobListing,
+  JobSearchMode,
   JobSortMode,
   MasterProfile,
   StarredJob,
@@ -42,7 +43,8 @@ import {
   formatRelativePosted,
   getExperienceMatchRank,
   INDONESIA_ISLANDS,
-  JOB_FIELD_PRESETS,
+  JOB_FIELD_PRESETS_TEKNIK,
+  JOB_FIELD_PRESETS_UMUM,
   JOB_PORTAL_FILTERS,
   JOB_SORT_OPTIONS,
   JOB_TYPE_FILTERS,
@@ -79,6 +81,9 @@ interface JobsViewProps {
   }) => void;
   onNotify: (msg: string) => void;
 }
+
+const DEFAULT_QUERY_TEKNIK = "Software Engineer AI";
+const DEFAULT_QUERY_UMUM = "Administrasi Staff";
 
 const SHELF_TINTS = [
   "bg-[#EEF0FF]",
@@ -133,7 +138,8 @@ export function JobsView({
     () => new Set(starredJobs.map((j) => j.url)),
     [starredJobs]
   );
-  const [query, setQuery] = useState("Software Engineer AI");
+  const [searchMode, setSearchMode] = useState<JobSearchMode>("teknik");
+  const [query, setQuery] = useState(DEFAULT_QUERY_TEKNIK);
   const [location, setLocation] = useState("Indonesia");
   const [jobType, setJobType] = useState("all");
   const [portal, setPortal] = useState("top3");
@@ -226,6 +232,26 @@ export function JobsView({
   const activeSortLabel =
     JOB_SORT_OPTIONS.find((opt) => opt.id === sortMode)?.label ??
     "Terbaru (Top 3 ID)";
+
+  const activeFieldPresets =
+    searchMode === "teknik" ? JOB_FIELD_PRESETS_TEKNIK : JOB_FIELD_PRESETS_UMUM;
+
+  const handleSwitchSearchMode = (nextMode: JobSearchMode) => {
+    if (nextMode === searchMode) return;
+    setSearchMode(nextMode);
+    const trimmed = query.trim();
+    if (
+      nextMode === "umum" &&
+      (trimmed === DEFAULT_QUERY_TEKNIK || trimmed === "")
+    ) {
+      setQuery(DEFAULT_QUERY_UMUM);
+    } else if (
+      nextMode === "teknik" &&
+      (trimmed === DEFAULT_QUERY_UMUM || trimmed === "")
+    ) {
+      setQuery(DEFAULT_QUERY_TEKNIK);
+    }
+  };
 
   const resetAllFilters = () => {
     setJobType("all");
@@ -435,7 +461,7 @@ export function JobsView({
 
           {/* Custom Animated Sort Dropdown (hanya di layer Jelajahi) */}
           {activeLayer === "explore" && (
-          <div ref={sortMenuRef} className="relative">
+          <div ref={sortMenuRef} className="relative max-w-full">
           <motion.button
             type="button"
             aria-label="Urutkan lowongan"
@@ -445,23 +471,23 @@ export function JobsView({
             whileTap={{ scale: 0.98 }}
             transition={SNAPPY_SPRING}
             onClick={() => setSortOpen((prev) => !prev)}
-            className={`inline-flex h-10 items-center gap-2.5 rounded-[12px] border bg-white px-3.5 text-xs font-medium text-[#23263A] shadow-[var(--shadow-control)] transition-colors cursor-pointer ${
+            className={`inline-flex min-h-[40px] max-w-full items-center gap-2 rounded-[12px] border bg-white px-3 text-xs font-medium text-[#23263A] shadow-[var(--shadow-control)] transition-colors cursor-pointer sm:gap-2.5 sm:px-3.5 ${
               sortOpen
                 ? "border-[#AAB6FF] ring-3 ring-[#BFC8FF]/45"
                 : "border-[#E7E8F0] hover:border-[#C9D0F0]"
             }`}
           >
-            <span className="flex h-6 w-6 items-center justify-center rounded-[8px] bg-[#EEF0FF] text-[#4C5BD4]">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[8px] bg-[#EEF0FF] text-[#4C5BD4]">
               <ArrowUpDown className="h-3.5 w-3.5" strokeWidth={1.75} />
             </span>
-            <span className="text-[#6B7089]">Urutkan:</span>
-            <span className="font-semibold text-[#23263A]">
+            <span className="hidden text-[#6B7089] sm:inline">Urutkan:</span>
+            <span className="min-w-0 truncate font-semibold text-[#23263A]">
               {activeSortLabel}
             </span>
             <motion.span
               animate={{ rotate: sortOpen ? 180 : 0 }}
               transition={SNAPPY_SPRING}
-              className="ml-0.5 text-[#6B7089]"
+              className="ml-0.5 shrink-0 text-[#6B7089]"
             >
               <ChevronDown className="h-4 w-4" strokeWidth={1.75} />
             </motion.span>
@@ -476,7 +502,7 @@ export function JobsView({
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -6, scale: 0.97 }}
                 transition={SNAPPY_SPRING}
-                className="absolute right-0 z-40 mt-2 w-56 origin-top-right rounded-[16px] border border-[#E7E8F0] bg-white p-1.5 shadow-[var(--shadow-float)]"
+                className="absolute left-0 z-40 mt-2 w-56 max-w-[calc(100vw-2rem)] origin-top-left rounded-[16px] border border-[#E7E8F0] bg-white p-1.5 shadow-[var(--shadow-float)] sm:left-auto sm:right-0 sm:origin-top-right"
               >
                 {JOB_SORT_OPTIONS.map((opt) => {
                   const active = sortMode === opt.id;
@@ -531,16 +557,61 @@ export function JobsView({
       ) : (
       <>
       {/* Bar Pencarian + Preset Bidang */}
-      <Card className="p-5 space-y-4">
-        <div className="grid gap-3 md:grid-cols-12">
-          <div className="relative md:col-span-6">
+      <Card className="p-4 sm:p-5 space-y-4">
+        {/* Segmented Toggle Mode Pencarian */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div
+            role="tablist"
+            aria-label="Mode pencarian lowongan"
+            className="inline-flex max-w-full flex-wrap rounded-[12px] border border-[#E7E8F0] bg-[#F7F7FB] p-1"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={searchMode === "teknik"}
+              onClick={() => handleSwitchSearchMode("teknik")}
+              className={`min-h-[40px] rounded-[9px] px-3.5 py-1.5 text-xs transition-colors cursor-pointer ${
+                searchMode === "teknik"
+                  ? "bg-white font-semibold text-[#4C5BD4] shadow-xs"
+                  : "font-medium text-[#6B7089] hover:text-[#23263A]"
+              }`}
+            >
+              Teknik &amp; IT
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={searchMode === "umum"}
+              onClick={() => handleSwitchSearchMode("umum")}
+              className={`min-h-[40px] rounded-[9px] px-3.5 py-1.5 text-xs transition-colors cursor-pointer ${
+                searchMode === "umum"
+                  ? "bg-white font-semibold text-[#4C5BD4] shadow-xs"
+                  : "font-medium text-[#6B7089] hover:text-[#23263A]"
+              }`}
+            >
+              Umum
+            </button>
+          </div>
+          <span className="text-[11px] text-[#6B7089]">
+            {searchMode === "teknik"
+              ? "Fokus rekayasa, perangkat lunak, AI, dan data"
+              : "Fokus administrasi, keuangan, pemasaran, kreatif, dan layanan"}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
+          <div className="relative min-w-0 md:col-span-6">
             <Search
               className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-[#9398B0]"
               strokeWidth={1.5}
             />
             <Input
-              className="pl-10"
-              placeholder="Cari posisi (AI Engineer, Mekatronika, Backend)..."
+              className="w-full min-w-0 pl-10"
+              placeholder={
+                searchMode === "teknik"
+                  ? "Cari posisi (AI Engineer, Mekatronika, Backend)..."
+                  : "Cari posisi (Admin, Akuntansi, Marketing, HRD, CS)..."
+              }
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => {
@@ -548,13 +619,13 @@ export function JobsView({
               }}
             />
           </div>
-          <div className="relative md:col-span-4">
+          <div className="relative min-w-0 md:col-span-4">
             <MapPin
               className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-[#9398B0]"
               strokeWidth={1.5}
             />
             <Input
-              className="pl-10"
+              className="w-full min-w-0 pl-10"
               placeholder="Lokasi (Indonesia, Jakarta, Remote)"
               value={location}
               onChange={(e) => setLocation(e.target.value)}
@@ -563,9 +634,9 @@ export function JobsView({
               }}
             />
           </div>
-          <div className="md:col-span-2">
+          <div className="min-w-0 md:col-span-2">
             <Button
-              className="w-full"
+              className="min-h-[40px] w-full"
               disabled={loading}
               onClick={() => void handleSearch()}
             >
@@ -577,21 +648,21 @@ export function JobsView({
 
         {loading && (
           <p className="text-[11px] font-medium text-[#4C5BD4]">
-            Mencari & memverifikasi pengalaman dari Top 3 ID...
+            Mencari &amp; memverifikasi pengalaman dari Top 3 ID...
           </p>
         )}
 
         {/* Filter Pulau + Pengalaman */}
         <div className="space-y-2.5">
           <div className="flex flex-wrap items-center gap-2">
-            <label className="inline-flex items-center gap-1.5 rounded-[12px] border border-[#E7E8F0] bg-[#FAFBFD] px-2.5 py-1.5 text-xs text-[#6B7089]">
-              <MapPin className="h-3.5 w-3.5 text-[#4C5BD4]" strokeWidth={1.75} />
-              <span className="font-medium">Pulau</span>
+            <label className="inline-flex min-h-[40px] max-w-full min-w-0 items-center gap-1.5 rounded-[12px] border border-[#E7E8F0] bg-[#FAFBFD] px-2.5 py-1.5 text-xs text-[#6B7089]">
+              <MapPin className="h-3.5 w-3.5 shrink-0 text-[#4C5BD4]" strokeWidth={1.75} />
+              <span className="shrink-0 font-medium">Pulau</span>
               <select
                 aria-label="Filter Pulau"
                 value={islandFilter}
                 onChange={(e) => handleSelectIsland(e.target.value as IslandFilterId)}
-                className="bg-transparent font-semibold text-[#23263A] focus:outline-none cursor-pointer"
+                className="min-w-0 max-w-full truncate bg-transparent font-semibold text-[#23263A] focus:outline-none cursor-pointer"
               >
                 {INDONESIA_ISLANDS.map((island) => (
                   <option key={island.id} value={island.id}>
@@ -601,9 +672,9 @@ export function JobsView({
               </select>
             </label>
 
-            <label className="inline-flex items-center gap-1.5 rounded-[12px] border border-[#E7E8F0] bg-[#FAFBFD] px-2.5 py-1.5 text-xs text-[#6B7089]">
-              <Briefcase className="h-3.5 w-3.5 text-[#4C5BD4]" strokeWidth={1.75} />
-              <span className="font-medium">Pengalaman</span>
+            <label className="inline-flex min-h-[40px] max-w-full min-w-0 items-center gap-1.5 rounded-[12px] border border-[#E7E8F0] bg-[#FAFBFD] px-2.5 py-1.5 text-xs text-[#6B7089]">
+              <Briefcase className="h-3.5 w-3.5 shrink-0 text-[#4C5BD4]" strokeWidth={1.75} />
+              <span className="shrink-0 font-medium">Pengalaman</span>
               <select
                 aria-label="Filter Pengalaman"
                 value={expFilter}
@@ -611,7 +682,7 @@ export function JobsView({
                   setExpFilter(e.target.value as ExperienceFilterId);
                   setCurrentPage(1);
                 }}
-                className="bg-transparent font-semibold text-[#23263A] focus:outline-none cursor-pointer"
+                className="min-w-0 max-w-full truncate bg-transparent font-semibold text-[#23263A] focus:outline-none cursor-pointer"
               >
                 {EXPERIENCE_FILTERS.map((exp) => (
                   <option key={exp.id} value={exp.id}>
@@ -629,7 +700,7 @@ export function JobsView({
                   setIncludeRemoteId((prev) => !prev);
                   setCurrentPage(1);
                 }}
-                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-medium transition-colors cursor-pointer ${
+                className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-medium transition-colors cursor-pointer sm:min-h-[34px] ${
                   includeRemoteId
                     ? "border-[#AAB6FF] bg-[#EEF0FF] text-[#4C5BD4]"
                     : "border-[#E7E8F0] bg-white text-[#6B7089] hover:border-[#C9D0F0]"
@@ -639,6 +710,45 @@ export function JobsView({
                 <span>Sertakan Remote ID</span>
               </button>
             )}
+
+            <div className="flex flex-wrap items-center gap-1.5 sm:ml-auto">
+              <button
+                type="button"
+                title="Buka pencarian langsung di JobStreet (browser)"
+                onClick={() => {
+                  const qSlug = (query.trim() || "software-engineer")
+                    .toLowerCase()
+                    .replace(/[^a-z0-9]+/g, "-")
+                    .replace(/^-|-$/g, "");
+                  const locSlug = (location.trim() || "indonesia")
+                    .toLowerCase()
+                    .replace(/[^a-z0-9]+/g, "-")
+                    .replace(/^-|-$/g, "");
+                  void openExternalJobUrl(
+                    `https://id.jobstreet.com/id/${qSlug}-jobs/in-${locSlug}?sortmode=ListedDate`
+                  );
+                }}
+                className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-[#E7E8F0] bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#6B7089] transition-colors hover:border-[#AAB6FF] hover:text-[#4C5BD4] cursor-pointer sm:min-h-0"
+              >
+                <ExternalLink className="h-3 w-3" strokeWidth={1.75} />
+                <span>JobStreet</span>
+              </button>
+              <button
+                type="button"
+                title="Buka pencarian langsung di Glints (browser)"
+                onClick={() => {
+                  const qEnc = encodeURIComponent(query.trim() || "Software Engineer");
+                  const locEnc = encodeURIComponent(location.trim() || "Indonesia");
+                  void openExternalJobUrl(
+                    `https://glints.com/id/opportunities/jobs/explore?keyword=${qEnc}&country=ID&locationName=${locEnc}&sortBy=LATEST`
+                  );
+                }}
+                className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-[#E7E8F0] bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#6B7089] transition-colors hover:border-[#AAB6FF] hover:text-[#4C5BD4] cursor-pointer sm:min-h-0"
+              >
+                <ExternalLink className="h-3 w-3" strokeWidth={1.75} />
+                <span>Glints</span>
+              </button>
+            </div>
           </div>
 
           {selectedIsland?.subRegions && selectedIsland.subRegions.length > 0 && (
@@ -682,37 +792,38 @@ export function JobsView({
 
         {/* Preset & Filter Pills */}
         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-          <div className="flex flex-wrap items-center gap-1.5">
-            {JOB_FIELD_PRESETS.map((p) => (
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+            {activeFieldPresets.map((p) => (
               <Button
                 key={p.id}
                 size="sm"
                 variant="soft"
+                className="min-h-[36px] sm:min-h-0"
                 onClick={() => {
                   setQuery(p.query);
                   void handleSearch(p.query);
                 }}
               >
-                <Sparkles className="h-3 w-3" strokeWidth={1.5} />
+                <Sparkles className="h-3 w-3 shrink-0" strokeWidth={1.5} />
                 {p.label}
               </Button>
             ))}
           </div>
 
-          <div ref={filterMenuRef} className="relative">
+          <div ref={filterMenuRef} className="relative max-w-full">
             <button
               type="button"
               aria-haspopup="menu"
               aria-expanded={filterOpen}
               onClick={() => setFilterOpen((o) => !o)}
-              className={`inline-flex items-center gap-2 rounded-full border bg-white px-3.5 py-1.5 text-xs font-medium text-[#23263A] shadow-[var(--shadow-control)] transition-colors cursor-pointer ${
+              className={`inline-flex min-h-[40px] max-w-full items-center gap-2 rounded-full border bg-white px-3.5 py-1.5 text-xs font-medium text-[#23263A] shadow-[var(--shadow-control)] transition-colors cursor-pointer sm:min-h-0 ${
                 filterOpen || activeFilterCount > 0
                   ? "border-[#AAB6FF] bg-[#F7F8FF] text-[#4C5BD4]"
                   : "border-[#E7E8F0] hover:border-[#C9D0F0]"
               }`}
             >
-              <SlidersHorizontal className="h-3.5 w-3.5" strokeWidth={1.75} />
-              <span>
+              <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+              <span className="min-w-0 truncate">
                 Filter
                 {activeFilterCount > 0
                   ? `: ${[
@@ -724,14 +835,14 @@ export function JobsView({
                   : ""}
               </span>
               {activeFilterCount > 0 && (
-                <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-[#4C5BD4] px-1 text-[10px] font-semibold text-white">
+                <span className="flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-[#4C5BD4] px-1 text-[10px] font-semibold text-white">
                   {activeFilterCount}
                 </span>
               )}
               <motion.span
                 animate={{ rotate: filterOpen ? 180 : 0 }}
                 transition={SNAPPY_SPRING}
-                className="text-[#6B7089]"
+                className="shrink-0 text-[#6B7089]"
               >
                 <ChevronDown className="h-3.5 w-3.5" strokeWidth={1.75} />
               </motion.span>
@@ -746,7 +857,7 @@ export function JobsView({
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: -6, scale: 0.97 }}
                   transition={SNAPPY_SPRING}
-                  className="absolute right-0 z-40 mt-2 w-60 origin-top-right rounded-[16px] border border-[#E7E8F0] bg-white p-2 shadow-[var(--shadow-float)] space-y-2"
+                  className="absolute left-0 z-40 mt-2 w-60 max-w-[calc(100vw-2rem)] origin-top-left rounded-[16px] border border-[#E7E8F0] bg-white p-2 shadow-[var(--shadow-float)] space-y-2 sm:left-auto sm:right-0 sm:origin-top-right"
                 >
                   <div>
                     <div className="flex items-center justify-between px-2.5 py-1">

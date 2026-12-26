@@ -40,14 +40,20 @@ fn open_in_system_browser(url: &str) -> Result<(), String> {
             .spawn()
             .map_err(|e| format!("Gagal membuka browser: {e}"))?;
     }
-    #[cfg(all(unix, not(target_os = "macos")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "android")))]
     {
         std::process::Command::new("xdg-open")
             .arg(url)
             .spawn()
             .map_err(|e| format!("Gagal membuka browser: {e}"))?;
     }
+    #[cfg(target_os = "android")]
+    {
+        let _ = url;
+        return Err("Login OAuth di Android menggunakan alur browser web.".to_string());
+    }
 
+    #[cfg(not(target_os = "android"))]
     Ok(())
 }
 

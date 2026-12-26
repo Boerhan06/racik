@@ -52,3 +52,21 @@ Push-Location src-tauri; cargo check; Pop-Location
 ```powershell
 npm run tauri dev
 ```
+
+---
+
+## 5. Versi Mobile (PWA & Android .apk)
+
+Racik bisa dipakai di HP lewat dua cara tanpa perlu menginstal Android Studio di laptop:
+
+### A. Install Mobile PWA (Android & iOS)
+1. Buka URL web Racik di browser HP (**Chrome** di Android atau **Safari** di iOS).
+2. Di Chrome Android: ketuk menu **⋮** → pilih **Add to Home screen** / **Install app**.
+3. Di Safari iOS: ketuk tombol **Share** (ikon kotak panah ke atas) → pilih **Add to Home Screen**.
+4. Ikon Racik akan muncul di layar utama dan berjalan layaknya aplikasi layar penuh.
+
+### B. Unduh Android `.apk` dari GitHub Actions (Build Otomatis)
+File `.apk` untuk Android (`aarch64`) dibangun otomatis di cloud lewat workflow `.github/workflows/release-android.yml`:
+- **Dari rilis tag (`v*`)**: setiap kali merilis versi baru (via `.\scripts\release.ps1`), file `.apk` otomatis terlampir di halaman [GitHub Releases](https://github.com/Boerhan06/racik/releases).
+- **Build manual kapan saja**: buka tab **Actions** → pilih workflow **Release Android APK** → klik **Run workflow**. Setelah selesai, unduh artifact `racik-android-apk`, ekstrak, lalu instal file `.apk` di HP Android.
+

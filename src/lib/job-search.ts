@@ -13,7 +13,7 @@ import { isTauriRuntime } from "@/db/repository";
 
 export const JOBS_PER_PAGE = 30;
 
-export const JOB_FIELD_PRESETS = [
+export const JOB_FIELD_PRESETS_TEKNIK = [
   { id: "it", label: "Software & IT", query: "Software Engineer Frontend Backend" },
   { id: "ai", label: "AI & ML", query: "AI Engineer Machine Learning" },
   { id: "mekatronika", label: "Mekatronika & IoT", query: "Mechatronics Robotics Embedded" },
@@ -21,12 +21,27 @@ export const JOB_FIELD_PRESETS = [
   { id: "beasiswa", label: "Beasiswa & Magang", query: "Beasiswa" },
 ] as const;
 
+export const JOB_FIELD_PRESETS = JOB_FIELD_PRESETS_TEKNIK;
+
+export const JOB_FIELD_PRESETS_UMUM = [
+  { id: "admin_hr", label: "Admin & HR", query: "Administrasi HRD Staff" },
+  { id: "finance", label: "Keuangan & Akuntansi", query: "Finance Accounting Staff" },
+  { id: "marketing", label: "Marketing & Sales", query: "Digital Marketing Sales" },
+  { id: "design", label: "Desain & Kreatif", query: "Graphic Designer Social Media" },
+  { id: "ops", label: "Operasional & Logistik", query: "Operations Supply Chain Logistics" },
+  { id: "cs", label: "Customer Service", query: "Customer Service Support" },
+  { id: "edu", label: "Pendidikan & Guru", query: "Guru Pengajar Trainer" },
+  { id: "beasiswa_umum", label: "Beasiswa & Magang", query: "Beasiswa" },
+] as const;
+
 export const JOB_PORTAL_FILTERS = [
-  { id: "top3", label: "Top 3 ID (LinkedIn, JobStreet, Glints)" },
+  { id: "top3", label: "Portal ID Utama (LinkedIn, Kalibrr, Dealls)" },
   { id: "all", label: "Semua Portal" },
   { id: "linkedin", label: "LinkedIn" },
-  { id: "jobstreet", label: "JobStreet" },
-  { id: "glints", label: "Glints" },
+  { id: "kalibrr", label: "Kalibrr" },
+  { id: "dealls", label: "Dealls" },
+  { id: "jobstreet", label: "JobStreet (uji akses)" },
+  { id: "glints", label: "Glints (uji akses)" },
   { id: "indonesia", label: "Semua Portal ID" },
   { id: "remote", label: "Remote Global" },
   { id: "beasiswa", label: "Beasiswa & Magang" },
@@ -47,7 +62,13 @@ export const JOB_SORT_OPTIONS: Array<{ id: JobSortMode; label: string }> = [
   { id: "company_az", label: "Perusahaan A–Z" },
 ];
 
-export const TOP3_ID_SOURCES = new Set(["LinkedIn", "JobStreet", "Glints"]);
+export const TOP3_ID_SOURCES = new Set([
+  "LinkedIn",
+  "JobStreet",
+  "Glints",
+  "Kalibrr",
+  "Dealls",
+]);
 
 const SOURCE_PRIORITY: Record<string, number> = {
   LinkedIn: 1,
@@ -557,6 +578,12 @@ export const STARRED_CATEGORIES: StarredJobCategory[] = [
   "AI & ML",
   "Mekatronika & IoT",
   "Data & Cloud",
+  "Admin & HR",
+  "Keuangan & Bisnis",
+  "Marketing & Sales",
+  "Desain & Kreatif",
+  "Operasional",
+  "Pendidikan & Umum",
   "Beasiswa",
   "Lainnya",
 ];
@@ -635,6 +662,48 @@ export function inferJobCategory(job: JobListing): StarredJobCategory {
     )
   ) {
     return "Software & IT";
+  }
+  if (
+    /\b(admin|administrasi|administrator|hr|hrd|human resources?|recruiter|sekretaris|office)\b/.test(
+      text
+    )
+  ) {
+    return "Admin & HR";
+  }
+  if (
+    /\b(finance|accounting|akuntansi|pajak|tax|audit|bisnis|business development|analyst)\b/.test(
+      text
+    )
+  ) {
+    return "Keuangan & Bisnis";
+  }
+  if (
+    /\b(marketing|sales|seo|social media|copywriter|brand|account executive|bd)\b/.test(
+      text
+    )
+  ) {
+    return "Marketing & Sales";
+  }
+  if (
+    /\b(design|desain|ui\/ux|graphic|video editor|content creator|illustrator)\b/.test(
+      text
+    )
+  ) {
+    return "Desain & Kreatif";
+  }
+  if (
+    /\b(operations|operasional|logistics|logistik|supply chain|warehouse|procurement|customer service)\b/.test(
+      text
+    )
+  ) {
+    return "Operasional";
+  }
+  if (
+    /\b(guru|teacher|lecturer|dosen|tutor|trainer|pendidikan|kesehatan|perawat|farmasi)\b/.test(
+      text
+    )
+  ) {
+    return "Pendidikan & Umum";
   }
   return "Lainnya";
 }

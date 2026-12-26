@@ -162,11 +162,19 @@ export type IslandFilterId =
   | "maluku_papua"
   | "remote_id";
 
+export type JobSearchMode = "teknik" | "umum";
+
 export type StarredJobCategory =
   | "Software & IT"
   | "AI & ML"
   | "Mekatronika & IoT"
   | "Data & Cloud"
+  | "Admin & HR"
+  | "Keuangan & Bisnis"
+  | "Marketing & Sales"
+  | "Desain & Kreatif"
+  | "Operasional"
+  | "Pendidikan & Umum"
   | "Beasiswa"
   | "Lainnya";
 

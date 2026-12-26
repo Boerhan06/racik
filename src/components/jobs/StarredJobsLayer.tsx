@@ -227,7 +227,7 @@ export function StarredJobsLayer({
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 min-w-[180px]">
+          <div className="flex w-full sm:w-auto items-center gap-2.5 sm:min-w-[180px]">
             <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#ECEEF5]">
               <div
                 className="h-full rounded-full bg-[#4C5BD4] transition-all duration-300"
@@ -296,7 +296,7 @@ export function StarredJobsLayer({
       {/* Bar Pencarian + Filter Kategori/Tipe + Urutkan */}
       <Card className="p-3.5">
         <div className="flex flex-wrap items-center gap-3">
-          <div className="relative flex-1 min-w-[220px]">
+          <div className="relative w-full sm:flex-1 sm:min-w-[220px]">
             <Search
               className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-[#9398B0]"
               strokeWidth={1.5}
@@ -350,7 +350,7 @@ export function StarredJobsLayer({
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: -6, scale: 0.97 }}
                   transition={SNAPPY_SPRING}
-                  className="absolute right-0 z-40 mt-2 w-64 origin-top-right rounded-[16px] border border-[#E7E8F0] bg-white p-2 shadow-[var(--shadow-float)] space-y-2"
+                  className="absolute left-0 sm:left-auto sm:right-0 z-40 mt-2 w-64 max-w-[calc(100vw-2.5rem)] origin-top-left sm:origin-top-right rounded-[16px] border border-[#E7E8F0] bg-white p-2 shadow-[var(--shadow-float)] space-y-2"
                 >
                   <div>
                     <div className="flex items-center justify-between px-2.5 py-1">
@@ -457,7 +457,7 @@ export function StarredJobsLayer({
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: -6, scale: 0.97 }}
                   transition={SNAPPY_SPRING}
-                  className="absolute right-0 z-40 mt-2 w-60 origin-top-right rounded-[16px] border border-[#E7E8F0] bg-white p-1.5 shadow-[var(--shadow-float)]"
+                  className="absolute right-0 z-40 mt-2 w-60 max-w-[calc(100vw-2.5rem)] origin-top-right rounded-[16px] border border-[#E7E8F0] bg-white p-1.5 shadow-[var(--shadow-float)]"
                 >
                   {STARRED_SORT_OPTIONS.map((opt) => {
                     const active = sortMode === opt.id;
@@ -503,7 +503,240 @@ export function StarredJobsLayer({
           </p>
         </Card>
       ) : (
-        <Card className="overflow-hidden">
+        <>
+          {/* Mobile Card List (< md) */}
+          <div className="space-y-3 md:hidden">
+            {filtered.map((job) => {
+              const status: ApplicationStatus = job.applyStatus || "todo";
+              const isDone = status !== "todo";
+              const isRejected = status === "rejected";
+              const isEditingNote = editingNoteUrl === job.url;
+
+              return (
+                <Card
+                  key={job.url}
+                  className={`p-3.5 space-y-3 ${isRejected ? "opacity-65" : ""}`}
+                >
+                  {/* Baris Atas: Checkbox 44x44px + Judul & Info Perusahaan */}
+                  <div className="flex items-start gap-2">
+                    <button
+                      type="button"
+                      role="checkbox"
+                      aria-checked={isDone}
+                      aria-label={
+                        isDone
+                          ? "Tandai belum dilamar"
+                          : "Tandai sudah dilamar"
+                      }
+                      onClick={() =>
+                        onUpdateStatus(job.url, isDone ? "todo" : "applied")
+                      }
+                      className="flex h-11 w-11 -ml-2 -mt-1.5 shrink-0 items-center justify-center rounded-[10px] cursor-pointer"
+                    >
+                      <span
+                        className={`flex h-5 w-5 items-center justify-center rounded-[6px] border transition-colors ${
+                          isDone
+                            ? status === "rejected"
+                              ? "border-[#FCA5A5] bg-[#FEE2E2] text-[#B91C1C]"
+                              : status === "offer"
+                              ? "border-[#16A34A] bg-[#16A34A] text-white"
+                              : "border-[#4C5BD4] bg-[#4C5BD4] text-white"
+                            : "border-[#CBD0E0] bg-white"
+                        }`}
+                      >
+                        {isDone && (
+                          <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
+                        )}
+                      </span>
+                    </button>
+
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <button
+                        type="button"
+                        onClick={() => onOpenJob(job)}
+                        className={`block w-full text-left text-sm font-semibold leading-snug break-words transition-colors active:text-[#4C5BD4] cursor-pointer ${
+                          isRejected
+                            ? "line-through text-[#6B7089]"
+                            : "text-[#23263A]"
+                        }`}
+                      >
+                        {job.title}
+                      </button>
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#6B7089]">
+                        <span className="font-medium text-[#4B506B]">
+                          {job.company}
+                        </span>
+                        {job.location && (
+                          <span className="inline-flex items-center gap-0.5">
+                            <MapPin className="h-3 w-3 shrink-0 text-[#9398B0]" />
+                            <span className="break-words">{job.location}</span>
+                          </span>
+                        )}
+                        <span className="rounded bg-[#F2F3F9] px-1.5 py-0.5 text-[10px] font-medium text-[#6B7089]">
+                          {job.source}
+                        </span>
+                        <Badge
+                          tone={job.jobType === "Magang" ? "peach" : "mint"}
+                        >
+                          {job.jobType}
+                        </Badge>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Baris Tengah: Select Status & Kategori */}
+                  <div className="grid grid-cols-2 gap-2">
+                    <select
+                      aria-label="Ubah status lamaran"
+                      value={status}
+                      onChange={(e) =>
+                        onUpdateStatus(
+                          job.url,
+                          e.target.value as ApplicationStatus
+                        )
+                      }
+                      className={`h-10 w-full min-w-0 rounded-[10px] border px-2.5 text-xs font-semibold cursor-pointer focus:outline-none ${STATUS_STYLE[status]}`}
+                    >
+                      {APPLICATION_STATUS_OPTIONS.map((opt) => (
+                        <option
+                          key={opt.id}
+                          value={opt.id}
+                          className="bg-white text-[#23263A]"
+                        >
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+
+                    <select
+                      aria-label="Ubah kategori lowongan"
+                      value={job.category}
+                      onChange={(e) =>
+                        onUpdateCategory(
+                          job.url,
+                          e.target.value as StarredJobCategory
+                        )
+                      }
+                      className="h-10 w-full min-w-0 rounded-[10px] border border-[#E7E8F0] bg-white px-2.5 text-xs font-medium text-[#4C5BD4] cursor-pointer focus:border-[#AAB6FF] focus:outline-none"
+                    >
+                      {STARRED_CATEGORIES.map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* Editor / Tampilan Catatan Inline */}
+                  {isEditingNote ? (
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        autoFocus
+                        value={noteDraft}
+                        onChange={(e) => setNoteDraft(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            onUpdateNotes(job.url, noteDraft.trim());
+                            setEditingNoteUrl(null);
+                          } else if (e.key === "Escape") {
+                            setEditingNoteUrl(null);
+                          }
+                        }}
+                        placeholder="Tulis catatan (jadwal tes, link form, HR)..."
+                        className="h-10 min-w-0 flex-1 rounded-[10px] border border-[#AAB6FF] bg-white px-3 text-xs text-[#23263A] focus:outline-none"
+                      />
+                      <Button
+                        size="sm"
+                        className="h-10 shrink-0 px-3 text-xs"
+                        onClick={() => {
+                          onUpdateNotes(job.url, noteDraft.trim());
+                          setEditingNoteUrl(null);
+                        }}
+                      >
+                        Simpan
+                      </Button>
+                    </div>
+                  ) : (
+                    job.notes && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingNoteUrl(job.url);
+                          setNoteDraft(job.notes || "");
+                        }}
+                        className="flex w-full items-start gap-1.5 rounded-[10px] bg-[#FFFBEB] px-2.5 py-2 text-left text-xs text-[#92400E] cursor-pointer active:bg-[#FEF3C7]"
+                      >
+                        <StickyNote className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                        <span className="break-words">{job.notes}</span>
+                      </button>
+                    )
+                  )}
+
+                  {/* Baris Bawah: Tanggal / Gaji + Aksi 44x44px */}
+                  <div className="flex items-center justify-between gap-2 border-t border-[#ECEEF5] pt-2">
+                    <div className="min-w-0 space-y-0.5 text-[11px] text-[#6B7089]">
+                      <p className="truncate">
+                        {formatRelativePosted(job.postedTs, job.postedAt)}
+                        {job.appliedAt && status !== "todo"
+                          ? ` · Dilamar ${formatShortDate(job.appliedAt)}`
+                          : ""}
+                      </p>
+                      {job.salary && (
+                        <p className="truncate font-medium text-[#15803D]">
+                          {job.salary}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="flex shrink-0 items-center gap-0.5">
+                      <button
+                        type="button"
+                        title="Tambah / edit catatan"
+                        aria-label="Tambah atau edit catatan"
+                        onClick={() => {
+                          if (isEditingNote) {
+                            setEditingNoteUrl(null);
+                          } else {
+                            setEditingNoteUrl(job.url);
+                            setNoteDraft(job.notes || "");
+                          }
+                        }}
+                        className={`flex h-11 w-11 items-center justify-center rounded-[10px] transition-colors cursor-pointer ${
+                          job.notes || isEditingNote
+                            ? "bg-[#FEF3C7] text-[#B45309]"
+                            : "text-[#6B7089] active:bg-[#ECEEF5]"
+                        }`}
+                      >
+                        <StickyNote className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        title="Buka link lowongan"
+                        aria-label="Buka link lowongan"
+                        onClick={() => void openExternalJobUrl(job.url)}
+                        className="flex h-11 w-11 items-center justify-center rounded-[10px] text-[#6B7089] transition-colors active:bg-[#EEF0FF] active:text-[#4C5BD4] cursor-pointer"
+                      >
+                        <ExternalLink className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        title="Hapus dari Target Lamar"
+                        aria-label="Hapus dari Target Lamar"
+                        onClick={() => onToggleStar(job)}
+                        className="flex h-11 w-11 items-center justify-center rounded-[10px] text-[#9398B0] transition-colors active:bg-[#FEE2E2] active:text-[#B91C1C] cursor-pointer"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+                </Card>
+              );
+            })}
+          </div>
+
+          {/* Desktop Table (>= md) */}
+          <Card className="hidden md:block overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[780px] border-collapse text-left">
               <thead>
@@ -808,7 +1041,8 @@ export function StarredJobsLayer({
               </tbody>
             </table>
           </div>
-        </Card>
+          </Card>
+        </>
       )}
     </div>
   );

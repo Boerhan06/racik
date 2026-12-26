@@ -1,7 +1,7 @@
 {
   "name": "racik",
   "private": true,
-  "version": "0.2.6",
+  "version": "0.2.7",
   "license": "MIT",
   "description": "Racik — Aplikasi desktop offline untuk merapikan Master Profile, meracik CV sesuai JD tanpa halusinasi, dan mengelola Bank Jawaban.",
   "type": "module",

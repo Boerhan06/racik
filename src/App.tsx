@@ -14,7 +14,9 @@ import {
   LayoutTemplate,
   LogOut,
   MessageSquareText,
+  MoreHorizontal,
   Settings,
+  X,
 } from "lucide-react";
 import type { User } from "@supabase/supabase-js";
 import type {
@@ -105,8 +107,31 @@ const SIDEBAR_NAV: Array<{
   { id: "settings", label: "Pengaturan", icon: Settings },
 ];
 
+const MOBILE_PRIMARY_NAV: Array<{
+  id: ScreenId;
+  label: string;
+  icon: typeof Home;
+}> = [
+  { id: "home", label: "Beranda", icon: Home },
+  { id: "jobs", label: "Lowongan", icon: Briefcase },
+  { id: "editor", label: "Editor", icon: FileEdit },
+  { id: "vault", label: "Brankas", icon: Archive },
+];
+
+const MOBILE_MORE_NAV: Array<{
+  id: ScreenId;
+  label: string;
+  icon: typeof Home;
+}> = [
+  { id: "import", label: "Dokumen", icon: FileUp },
+  { id: "templates", label: "Template", icon: LayoutTemplate },
+  { id: "answers", label: "Jawaban", icon: MessageSquareText },
+  { id: "settings", label: "Pengaturan", icon: Settings },
+];
+
 export default function App() {
   const [screen, setScreen] = useState<ScreenId>("home");
+  const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
   const [authUser, setAuthUser] = useState<User | null>(null);
   const [authChecking, setAuthChecking] = useState(true);
   const [updateState, setUpdateState] = useState<AppUpdateState>({
@@ -448,15 +473,25 @@ export default function App() {
   const isDesktop = isTauriRuntime();
   const activeScreenLabel =
     SIDEBAR_NAV.find((item) => item.id === screen)?.label ?? "Beranda";
+  const isMoreScreenActive = MOBILE_MORE_NAV.some((item) => item.id === screen);
   const titleContextLabel = jobDraft.company
-    ? `${jobDraft.company}${jobDraft.role ? ` — ${jobDraft.role}` : ""}`
+    ? `${jobDraft.company}${jobDraft.role ? ` - ${jobDraft.role}` : ""}`
     : profile.name || undefined;
+
+  useEffect(() => {
+    if (!mobileMoreOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileMoreOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mobileMoreOpen]);
 
   return (
     <MotionConfig reducedMotion="user">
       <div
         className={`flex flex-col bg-[var(--bg-app)] text-[var(--text-primary)] ${
-          isDesktop ? "h-screen overflow-hidden" : "min-h-screen"
+          isDesktop ? "h-[100dvh] overflow-hidden" : "min-h-[100dvh]"
         }`}
       >
         {/* Custom Frameless Titlebar khusus Desktop (.exe) */}
@@ -486,11 +521,57 @@ export default function App() {
             />
           </div>
         ) : (
-        <div className="flex min-h-0 flex-1">
-          {/* Sidebar Kiri Ramping */}
+        <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+          {/* Header Atas Khusus Mobile */}
+          <header className="md:hidden no-print sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-[#E7E8F0] bg-white/95 px-4 py-2.5 backdrop-blur-xs">
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMoreOpen(false);
+                setScreen("home");
+              }}
+              className="flex min-h-[44px] min-w-0 items-center gap-2.5 text-left cursor-pointer"
+            >
+              <RacikLogo className="h-8 w-8 shrink-0 rounded-[9px] shadow-xs" />
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold leading-tight text-[#23263A]">
+                  {activeScreenLabel}
+                </p>
+                <p className="truncate text-[11px] leading-tight text-[#6B7089]">
+                  Racik
+                </p>
+              </div>
+            </button>
+
+            <div className="flex shrink-0 items-center gap-1">
+              {updateState.status === "available" && (
+                <button
+                  type="button"
+                  onClick={() => void handleInstallGlobalUpdate()}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#4C5BD4] px-3 text-xs font-semibold text-white shadow-xs transition-colors active:bg-[#3B49C2] cursor-pointer"
+                  title={`Pasang pembaruan v${updateState.version}`}
+                >
+                  <Download className="h-3.5 w-3.5 shrink-0" />
+                  <span>v{updateState.version}</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => void handleSignOut()}
+                aria-label="Keluar dari akun Google"
+                title="Keluar dari akun Google"
+                className="flex h-11 w-11 items-center justify-center rounded-[12px] text-[#6B7089] transition-colors hover:bg-[#F2F3F9] hover:text-[#B91C1C] cursor-pointer"
+              >
+                <LogOut className="h-[18px] w-[18px]" strokeWidth={1.75} />
+              </button>
+            </div>
+          </header>
+
+          {/* Sidebar Kiri Ramping (Desktop / Tablet) */}
           <aside
-            className={`no-print flex w-[84px] lg:w-[208px] shrink-0 flex-col justify-between border-r border-[#E7E8F0] bg-white px-3 py-6 ${
-              isDesktop ? "h-full overflow-y-auto" : "sticky top-0 h-screen"
+            className={`no-print hidden md:flex w-[84px] lg:w-[208px] shrink-0 flex-col justify-between border-r border-[#E7E8F0] bg-white px-3 py-6 ${
+              isDesktop ? "h-full overflow-y-auto" : "sticky top-0 h-[100dvh]"
             }`}
           >
           <div className="space-y-8">
@@ -602,7 +683,7 @@ export default function App() {
 
         {/* Main Canvas dengan AnimatePresence transisi layar */}
         <main
-          className={`flex-1 overflow-x-hidden px-5 py-6 sm:px-8 sm:py-8 ${
+          className={`min-w-0 flex-1 overflow-x-hidden px-4 py-4 pb-24 sm:px-8 sm:py-8 md:pb-8 ${
             isDesktop ? "h-full overflow-y-auto" : ""
           }`}
         >
@@ -761,6 +842,167 @@ export default function App() {
             </div>
           )}
         </main>
+
+          {/* Navigasi Bawah Khusus Mobile */}
+          <nav
+            aria-label="Navigasi utama mobile"
+            className="md:hidden no-print fixed inset-x-0 bottom-0 z-40 border-t border-[#E7E8F0] bg-white/95 backdrop-blur-sm pb-safe"
+          >
+            <div className="grid grid-cols-5">
+              {MOBILE_PRIMARY_NAV.map((item) => {
+                const Icon = item.icon;
+                const active = !mobileMoreOpen && screen === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      setMobileMoreOpen(false);
+                      setScreen(item.id);
+                    }}
+                    className={`flex min-h-[52px] flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] font-medium transition-colors cursor-pointer ${
+                      active
+                        ? "text-[#4C5BD4]"
+                        : "text-[#6B7089] active:text-[#23263A]"
+                    }`}
+                  >
+                    <span
+                      className={`flex h-7 w-11 items-center justify-center rounded-full transition-colors ${
+                        active ? "bg-[#EEF0FF]" : ""
+                      }`}
+                    >
+                      <Icon className="h-[18px] w-[18px]" strokeWidth={active ? 2 : 1.75} />
+                    </span>
+                    <span className="truncate leading-none">{item.label}</span>
+                  </button>
+                );
+              })}
+
+              <button
+                type="button"
+                aria-expanded={mobileMoreOpen}
+                onClick={() => setMobileMoreOpen((prev) => !prev)}
+                className={`flex min-h-[52px] flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] font-medium transition-colors cursor-pointer ${
+                  mobileMoreOpen || isMoreScreenActive
+                    ? "text-[#4C5BD4]"
+                    : "text-[#6B7089] active:text-[#23263A]"
+                }`}
+              >
+                <span
+                  className={`flex h-7 w-11 items-center justify-center rounded-full transition-colors ${
+                    mobileMoreOpen || isMoreScreenActive ? "bg-[#EEF0FF]" : ""
+                  }`}
+                >
+                  <MoreHorizontal
+                    className="h-[18px] w-[18px]"
+                    strokeWidth={mobileMoreOpen || isMoreScreenActive ? 2 : 1.75}
+                  />
+                </span>
+                <span className="truncate leading-none">Lainnya</span>
+              </button>
+            </div>
+          </nav>
+
+          {/* Bottom Sheet Menu Lainnya (Mobile) */}
+          <AnimatePresence>
+            {mobileMoreOpen && (
+              <div className="md:hidden no-print">
+                <motion.button
+                  type="button"
+                  aria-label="Tutup menu lainnya"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={FADE_TRANSITION}
+                  onClick={() => setMobileMoreOpen(false)}
+                  className="fixed inset-0 z-40 bg-[#23263A]/35 backdrop-blur-[1px]"
+                />
+                <motion.div
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label="Menu Lainnya"
+                  initial={{ y: "100%" }}
+                  animate={{ y: 0 }}
+                  exit={{ y: "100%" }}
+                  transition={SNAPPY_SPRING}
+                  className="fixed inset-x-0 bottom-0 z-50 rounded-t-[20px] border-t border-[#E7E8F0] bg-white px-4 pt-3 pb-safe shadow-[var(--shadow-float)]"
+                >
+                  <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-[#DCE0EE]" />
+                  <div className="flex items-center justify-between pb-2">
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-[#23263A]">
+                        Menu Lainnya
+                      </p>
+                      {authUser.email && (
+                        <p className="truncate text-[11px] text-[#6B7089]">
+                          {authUser.email}
+                        </p>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      aria-label="Tutup"
+                      onClick={() => setMobileMoreOpen(false)}
+                      className="flex h-11 w-11 items-center justify-center rounded-[12px] text-[#6B7089] hover:bg-[#F2F3F9] hover:text-[#23263A] cursor-pointer"
+                    >
+                      <X className="h-5 w-5" />
+                    </button>
+                  </div>
+
+                  <div className="space-y-1 pb-4">
+                    {MOBILE_MORE_NAV.map((item) => {
+                      const Icon = item.icon;
+                      const active = screen === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => {
+                            setScreen(item.id);
+                            setMobileMoreOpen(false);
+                          }}
+                          className={`flex min-h-[48px] w-full items-center gap-3 rounded-[12px] px-3.5 py-2.5 text-sm font-medium transition-colors cursor-pointer ${
+                            active
+                              ? "bg-[#EEF0FF] font-semibold text-[#4C5BD4]"
+                              : "text-[#23263A] active:bg-[#F2F3F9]"
+                          }`}
+                        >
+                          <Icon className="h-5 w-5 shrink-0" strokeWidth={1.75} />
+                          <span>{item.label}</span>
+                        </button>
+                      );
+                    })}
+
+                    <div className="my-2 border-t border-[#ECEEF5]" />
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileMoreOpen(false);
+                        setDonateOpen(true);
+                      }}
+                      className="flex min-h-[48px] w-full items-center gap-3 rounded-[12px] bg-[#FFF1C2]/75 px-3.5 py-2.5 text-sm font-semibold text-[#7A5B00] transition-colors active:bg-[#FFF1C2] cursor-pointer"
+                    >
+                      <Heart className="h-5 w-5 shrink-0 fill-[#D97706] text-[#D97706]" />
+                      <span>Dukung (Saweria)</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileMoreOpen(false);
+                        void handleSignOut();
+                      }}
+                      className="flex min-h-[48px] w-full items-center gap-3 rounded-[12px] px-3.5 py-2.5 text-sm font-medium text-[#B91C1C] transition-colors active:bg-[#FEE2E2]/60 cursor-pointer"
+                    >
+                      <LogOut className="h-5 w-5 shrink-0" strokeWidth={1.75} />
+                      <span>Keluar</span>
+                    </button>
+                  </div>
+                </motion.div>
+              </div>
+            )}
+          </AnimatePresence>
         </div>
         )}
 
@@ -796,7 +1038,7 @@ export default function App() {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 10, scale: 0.96 }}
               transition={FADE_TRANSITION}
-              className="no-print fixed bottom-6 right-6 z-50 rounded-[12px] bg-[#23263A] px-4 py-2.5 text-xs font-medium text-white shadow-[var(--shadow-float)]"
+              className="no-print fixed bottom-20 left-4 right-4 md:bottom-6 md:left-auto md:right-6 z-50 rounded-[12px] bg-[#23263A] px-4 py-2.5 text-xs font-medium text-white shadow-[var(--shadow-float)]"
             >
               {toast}
             </motion.div>
