@@ -1,5 +1,7 @@
 import type {
   ApplicationStatus,
+  ExperienceFilterId,
+  IslandFilterId,
   JobListing,
   JobSearchResponse,
   JobSortMode,
@@ -20,9 +22,12 @@ export const JOB_FIELD_PRESETS = [
 ] as const;
 
 export const JOB_PORTAL_FILTERS = [
-  { id: "all", label: "Semua" },
+  { id: "top3", label: "Top 3 ID (LinkedIn, JobStreet, Glints)" },
+  { id: "all", label: "Semua Portal" },
   { id: "linkedin", label: "LinkedIn" },
-  { id: "indonesia", label: "Portal ID" },
+  { id: "jobstreet", label: "JobStreet" },
+  { id: "glints", label: "Glints" },
+  { id: "indonesia", label: "Semua Portal ID" },
   { id: "remote", label: "Remote Global" },
   { id: "beasiswa", label: "Beasiswa & Magang" },
 ] as const;
@@ -35,17 +40,20 @@ export const JOB_TYPE_FILTERS = [
 ] as const;
 
 export const JOB_SORT_OPTIONS: Array<{ id: JobSortMode; label: string }> = [
+  { id: "newest_top3", label: "Terbaru (Top 3 ID)" },
   { id: "newest", label: "Terbaru (Semua Portal)" },
   { id: "linkedin_first", label: "Prioritas LinkedIn" },
   { id: "salary_desc", label: "Gaji Terbesar" },
   { id: "company_az", label: "Perusahaan A–Z" },
 ];
 
+export const TOP3_ID_SOURCES = new Set(["LinkedIn", "JobStreet", "Glints"]);
+
 const SOURCE_PRIORITY: Record<string, number> = {
   LinkedIn: 1,
   JobStreet: 2,
-  Kalibrr: 3,
-  Glints: 4,
+  Glints: 3,
+  Kalibrr: 4,
   Dealls: 5,
   "Beasiswa.id": 6,
   OpportunitiesForYouth: 7,
@@ -57,6 +65,492 @@ const SOURCE_PRIORITY: Record<string, number> = {
   "Working Nomads": 13,
   RemoteOK: 14,
 };
+
+export interface IslandSubRegion {
+  id: string;
+  label: string;
+  searchLocation: string;
+  keywords: string[];
+}
+
+export interface IslandConfig {
+  id: IslandFilterId;
+  label: string;
+  searchLocation: string;
+  keywords: string[];
+  subRegions: IslandSubRegion[];
+}
+
+export const INDONESIA_ISLANDS: IslandConfig[] = [
+  {
+    id: "all",
+    label: "Semua Indonesia",
+    searchLocation: "Indonesia",
+    keywords: [],
+    subRegions: [],
+  },
+  {
+    id: "jawa",
+    label: "Jawa",
+    searchLocation: "Jakarta, Indonesia",
+    keywords: [
+      "jawa",
+      "java",
+      "jakarta",
+      "dki jakarta",
+      "jaksel",
+      "jakpus",
+      "jakbar",
+      "jakut",
+      "jaktim",
+      "south jakarta",
+      "central jakarta",
+      "west jakarta",
+      "north jakarta",
+      "east jakarta",
+      "jabodetabek",
+      "bodetabek",
+      "bogor",
+      "depok",
+      "tangerang",
+      "tangsel",
+      "serpong",
+      "bsd",
+      "karawaci",
+      "alam sutera",
+      "banten",
+      "serang",
+      "cilegon",
+      "pandeglang",
+      "lebak",
+      "bekasi",
+      "cikarang",
+      "cibitung",
+      "tambun",
+      "karawang",
+      "bandung",
+      "cimahi",
+      "sumedang",
+      "jatinangor",
+      "purwakarta",
+      "subang",
+      "cirebon",
+      "indramayu",
+      "majalengka",
+      "kuningan",
+      "garut",
+      "tasikmalaya",
+      "sukabumi",
+      "cianjur",
+      "jawa barat",
+      "west java",
+      "jabar",
+      "semarang",
+      "salatiga",
+      "kendal",
+      "demak",
+      "kudus",
+      "jepara",
+      "pati",
+      "solo",
+      "surakarta",
+      "sukoharjo",
+      "karanganyar",
+      "boyolali",
+      "klaten",
+      "magelang",
+      "purwokerto",
+      "banyumas",
+      "tegal",
+      "pekalongan",
+      "cilacap",
+      "jawa tengah",
+      "central java",
+      "jateng",
+      "yogyakarta",
+      "jogja",
+      "diy",
+      "sleman",
+      "bantul",
+      "surabaya",
+      "sidoarjo",
+      "gresik",
+      "mojokerto",
+      "pasuruan",
+      "malang",
+      "batu",
+      "kediri",
+      "jombang",
+      "madiun",
+      "banyuwangi",
+      "jember",
+      "probolinggo",
+      "jawa timur",
+      "east java",
+      "jatim",
+    ],
+    subRegions: [
+      {
+        id: "jabodetabek",
+        label: "Jabodetabek",
+        searchLocation: "Jakarta, Indonesia",
+        keywords: [
+          "jabodetabek",
+          "bodetabek",
+          "jakarta",
+          "dki jakarta",
+          "jaksel",
+          "jakpus",
+          "jakbar",
+          "jakut",
+          "jaktim",
+          "south jakarta",
+          "central jakarta",
+          "west jakarta",
+          "north jakarta",
+          "east jakarta",
+          "bogor",
+          "depok",
+          "tangerang",
+          "tangsel",
+          "bsd",
+          "serpong",
+          "karawaci",
+          "bekasi",
+          "cikarang",
+          "cibitung",
+        ],
+      },
+      {
+        id: "bandung_purwakarta_subang",
+        label: "Bandung / Purwakarta / Subang",
+        searchLocation: "Bandung, Indonesia",
+        keywords: [
+          "bandung",
+          "cimahi",
+          "sumedang",
+          "jatinangor",
+          "purwakarta",
+          "subang",
+          "soreang",
+          "lembang",
+          "padalarang",
+          "cipatat",
+          "rancaekek",
+        ],
+      },
+      {
+        id: "bekasi_cikarang_karawang",
+        label: "Bekasi / Cikarang / Karawang",
+        searchLocation: "Bekasi, Indonesia",
+        keywords: [
+          "bekasi",
+          "cikarang",
+          "cibitung",
+          "tambun",
+          "karawang",
+          "cibarusah",
+          "deltamas",
+          "jababeka",
+          "mm2100",
+          "kiic",
+          "surya cipta",
+        ],
+      },
+      {
+        id: "bogor_depok",
+        label: "Bogor / Depok",
+        searchLocation: "Bogor, Indonesia",
+        keywords: ["bogor", "depok", "cibinong", "sentul", "gunung putri", "cileungsi", "parung"],
+      },
+      {
+        id: "tangerang_banten",
+        label: "Tangerang / Banten",
+        searchLocation: "Tangerang, Indonesia",
+        keywords: [
+          "tangerang",
+          "tangsel",
+          "banten",
+          "bsd",
+          "serpong",
+          "karawaci",
+          "alam sutera",
+          "bintaro",
+          "serang",
+          "cilegon",
+          "cikupa",
+          "balaraja",
+          "pandeglang",
+          "lebak",
+        ],
+      },
+      {
+        id: "surabaya_malang",
+        label: "Surabaya / Malang",
+        searchLocation: "Surabaya, Indonesia",
+        keywords: [
+          "surabaya",
+          "sidoarjo",
+          "gresik",
+          "mojokerto",
+          "pasuruan",
+          "malang",
+          "batu",
+          "kediri",
+          "jombang",
+          "madiun",
+          "jawa timur",
+          "east java",
+          "jatim",
+        ],
+      },
+      {
+        id: "yogyakarta_semarang",
+        label: "Yogyakarta / Semarang",
+        searchLocation: "Yogyakarta, Indonesia",
+        keywords: [
+          "yogyakarta",
+          "jogja",
+          "diy",
+          "sleman",
+          "bantul",
+          "semarang",
+          "salatiga",
+          "solo",
+          "surakarta",
+          "kendal",
+          "kudus",
+          "magelang",
+          "jawa tengah",
+          "central java",
+          "jateng",
+        ],
+      },
+    ],
+  },
+  {
+    id: "sumatera",
+    label: "Sumatera",
+    searchLocation: "Medan, Indonesia",
+    keywords: [
+      "sumatera",
+      "sumatra",
+      "medan",
+      "deli serdang",
+      "binjai",
+      "sumatera utara",
+      "north sumatra",
+      "sumut",
+      "aceh",
+      "banda aceh",
+      "lhokseumawe",
+      "padang",
+      "bukittinggi",
+      "sumatera barat",
+      "west sumatra",
+      "sumbar",
+      "pekanbaru",
+      "dumai",
+      "riau",
+      "batam",
+      "tanjung pinang",
+      "bintan",
+      "kepulauan riau",
+      "kepri",
+      "jambi",
+      "palembang",
+      "sumatera selatan",
+      "south sumatra",
+      "sumsel",
+      "bengkulu",
+      "lampung",
+      "bandar lampung",
+      "pangkal pinang",
+      "bangka",
+      "belitung",
+    ],
+    subRegions: [
+      { id: "medan", label: "Medan", searchLocation: "Medan, Indonesia", keywords: ["medan", "deli serdang", "binjai", "sumut", "sumatera utara", "north sumatra"] },
+      { id: "palembang", label: "Palembang", searchLocation: "Palembang, Indonesia", keywords: ["palembang", "sumsel", "sumatera selatan", "south sumatra"] },
+      { id: "batam", label: "Batam", searchLocation: "Batam, Indonesia", keywords: ["batam", "kepri", "kepulauan riau", "bintan", "tanjung pinang"] },
+      { id: "pekanbaru", label: "Pekanbaru", searchLocation: "Pekanbaru, Indonesia", keywords: ["pekanbaru", "dumai", "riau"] },
+      { id: "lampung", label: "Lampung", searchLocation: "Lampung, Indonesia", keywords: ["lampung", "bandar lampung"] },
+      { id: "padang", label: "Padang", searchLocation: "Padang, Indonesia", keywords: ["padang", "bukittinggi", "sumbar", "sumatera barat", "west sumatra"] },
+    ],
+  },
+  {
+    id: "kalimantan",
+    label: "Kalimantan",
+    searchLocation: "Balikpapan, Indonesia",
+    keywords: [
+      "kalimantan",
+      "borneo",
+      "balikpapan",
+      "samarinda",
+      "bontang",
+      "kutai",
+      "berau",
+      "kalimantan timur",
+      "east kalimantan",
+      "kaltim",
+      "ikn",
+      "nusantara",
+      "pontianak",
+      "singkawang",
+      "kalimantan barat",
+      "west kalimantan",
+      "kalbar",
+      "banjarmasin",
+      "banjarbaru",
+      "kalimantan selatan",
+      "south kalimantan",
+      "kalsel",
+      "palangkaraya",
+      "palangka raya",
+      "kalimantan tengah",
+      "central kalimantan",
+      "kalteng",
+      "tarakan",
+      "kalimantan utara",
+      "north kalimantan",
+      "kaltara",
+    ],
+    subRegions: [
+      { id: "balikpapan", label: "Balikpapan", searchLocation: "Balikpapan, Indonesia", keywords: ["balikpapan", "ikn", "nusantara", "kaltim", "kalimantan timur"] },
+      { id: "samarinda", label: "Samarinda", searchLocation: "Samarinda, Indonesia", keywords: ["samarinda", "bontang", "kutai", "berau"] },
+      { id: "pontianak", label: "Pontianak", searchLocation: "Pontianak, Indonesia", keywords: ["pontianak", "singkawang", "kalbar", "kalimantan barat"] },
+      { id: "banjarmasin", label: "Banjarmasin", searchLocation: "Banjarmasin, Indonesia", keywords: ["banjarmasin", "banjarbaru", "kalsel", "kalimantan selatan"] },
+    ],
+  },
+  {
+    id: "sulawesi",
+    label: "Sulawesi",
+    searchLocation: "Makassar, Indonesia",
+    keywords: [
+      "sulawesi",
+      "makassar",
+      "gowa",
+      "maros",
+      "parepare",
+      "sulawesi selatan",
+      "south sulawesi",
+      "sulsel",
+      "manado",
+      "bitung",
+      "tomohon",
+      "sulawesi utara",
+      "north sulawesi",
+      "sulut",
+      "palu",
+      "morowali",
+      "sulawesi tengah",
+      "central sulawesi",
+      "sulteng",
+      "kendari",
+      "kolaka",
+      "sulawesi tenggara",
+      "southeast sulawesi",
+      "sultra",
+      "gorontalo",
+      "mamuju",
+      "sulawesi barat",
+      "west sulawesi",
+      "sulbar",
+    ],
+    subRegions: [
+      { id: "makassar", label: "Makassar", searchLocation: "Makassar, Indonesia", keywords: ["makassar", "gowa", "maros", "sulsel", "sulawesi selatan"] },
+      { id: "manado", label: "Manado", searchLocation: "Manado, Indonesia", keywords: ["manado", "bitung", "tomohon", "sulut", "sulawesi utara"] },
+      { id: "palu", label: "Palu", searchLocation: "Palu, Indonesia", keywords: ["palu", "morowali", "sulteng", "sulawesi tengah"] },
+      { id: "kendari", label: "Kendari", searchLocation: "Kendari, Indonesia", keywords: ["kendari", "kolaka", "sultra", "sulawesi tenggara"] },
+    ],
+  },
+  {
+    id: "bali_nusra",
+    label: "Bali & Nusra",
+    searchLocation: "Bali, Indonesia",
+    keywords: [
+      "bali",
+      "denpasar",
+      "badung",
+      "gianyar",
+      "ubud",
+      "canggu",
+      "seminyak",
+      "kuta",
+      "tabanan",
+      "singaraja",
+      "buleleng",
+      "nusa tenggara",
+      "nusra",
+      "ntb",
+      "lombok",
+      "mataram",
+      "sumbawa",
+      "ntt",
+      "kupang",
+      "flores",
+      "labuan bajo",
+      "manggarai",
+      "sumba",
+      "timor",
+    ],
+    subRegions: [
+      { id: "bali_denpasar", label: "Bali / Denpasar", searchLocation: "Bali, Indonesia", keywords: ["bali", "denpasar", "badung", "gianyar", "ubud", "canggu", "seminyak", "kuta", "tabanan"] },
+      { id: "lombok_mataram", label: "Lombok / Mataram", searchLocation: "Mataram, Indonesia", keywords: ["lombok", "mataram", "ntb", "sumbawa", "nusa tenggara barat"] },
+      { id: "kupang", label: "Kupang", searchLocation: "Kupang, Indonesia", keywords: ["kupang", "ntt", "flores", "labuan bajo", "sumba", "nusa tenggara timur"] },
+    ],
+  },
+  {
+    id: "maluku_papua",
+    label: "Maluku & Papua",
+    searchLocation: "Jayapura, Indonesia",
+    keywords: [
+      "maluku",
+      "ambon",
+      "maluku utara",
+      "ternate",
+      "tidore",
+      "halmahera",
+      "papua",
+      "jayapura",
+      "timika",
+      "mimika",
+      "merauke",
+      "nabire",
+      "biak",
+      "papua barat",
+      "sorong",
+      "manokwari",
+      "raja ampat",
+      "fakfak",
+    ],
+    subRegions: [
+      { id: "ambon", label: "Ambon", searchLocation: "Ambon, Indonesia", keywords: ["ambon", "maluku"] },
+      { id: "jayapura", label: "Jayapura", searchLocation: "Jayapura, Indonesia", keywords: ["jayapura", "timika", "mimika", "merauke", "papua"] },
+      { id: "sorong", label: "Sorong", searchLocation: "Sorong, Indonesia", keywords: ["sorong", "manokwari", "raja ampat", "papua barat"] },
+      { id: "ternate", label: "Ternate", searchLocation: "Ternate, Indonesia", keywords: ["ternate", "tidore", "halmahera", "maluku utara"] },
+    ],
+  },
+  {
+    id: "remote_id",
+    label: "Remote Indonesia",
+    searchLocation: "Indonesia",
+    keywords: ["remote", "wfh", "work from home", "anywhere", "worldwide", "jarak jauh"],
+    subRegions: [],
+  },
+];
+
+export const EXPERIENCE_FILTERS: Array<{
+  id: ExperienceFilterId;
+  label: string;
+}> = [
+  { id: "all", label: "Semua Pengalaman" },
+  { id: "intern_0_6", label: "Magang / 0–6 bln" },
+  { id: "fresh_lt1", label: "< 1 thn / Fresh Grad" },
+  { id: "exp_1_2", label: "1–2 thn" },
+  { id: "exp_3_5", label: "3–5 thn" },
+  { id: "exp_5_plus", label: "5+ thn" },
+];
 
 export const STARRED_CATEGORIES: StarredJobCategory[] = [
   "Software & IT",
@@ -211,6 +705,14 @@ export function sortJobListings(
   mode: JobSortMode
 ): JobListing[] {
   const copy = [...jobs];
+  if (mode === "newest_top3") {
+    return copy.sort((a, b) => {
+      const ga = TOP3_ID_SOURCES.has(a.source) ? 0 : 1;
+      const gb = TOP3_ID_SOURCES.has(b.source) ? 0 : 1;
+      if (ga !== gb) return ga - gb;
+      return (b.postedTs ?? 0) - (a.postedTs ?? 0);
+    });
+  }
   if (mode === "newest") {
     return copy.sort((a, b) => (b.postedTs ?? 0) - (a.postedTs ?? 0));
   }
@@ -224,13 +726,279 @@ export function sortJobListings(
   if (mode === "company_az") {
     return copy.sort((a, b) => a.company.localeCompare(b.company));
   }
-  // Default: Prioritas LinkedIn -> Portal ID -> Remote Global, lalu terbaru
+  // Prioritas LinkedIn -> JobStreet -> Glints -> Portal ID -> Remote Global, lalu terbaru
   return copy.sort((a, b) => {
     const pa = SOURCE_PRIORITY[a.source] ?? 99;
     const pb = SOURCE_PRIORITY[b.source] ?? 99;
     if (pa !== pb) return pa - pb;
     return (b.postedTs ?? 0) - (a.postedTs ?? 0);
   });
+}
+
+export function extractExperienceFromText(text: string): {
+  expMinMonths: number | null;
+  expMaxMonths: number | null;
+  expLabel: string | null;
+} {
+  if (!text || !text.trim()) {
+    return { expMinMonths: null, expMaxMonths: null, expLabel: null };
+  }
+  const normalized = text
+    .toLowerCase()
+    .replace(/[–—]/g, "-")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  // 1. Range in years: "1-2 tahun", "2 - 4 years", "1 s/d 3 thn"
+  const yearRange = normalized.match(
+    /\b(\d{1,2})\s*(?:-|to|s\/d|sd|sampai|hingga)\s*(\d{1,2})\s*(?:tahun|thn|years?|yrs?|yr)\b/
+  );
+  if (yearRange) {
+    const a = Number(yearRange[1]);
+    const b = Number(yearRange[2]);
+    if (a >= 0 && b >= a && b <= 30) {
+      return {
+        expMinMonths: a * 12,
+        expMaxMonths: b * 12,
+        expLabel: `${a}–${b} thn`,
+      };
+    }
+  }
+
+  // 2. Range in months: "3-6 bulan", "3 to 6 months"
+  const monthRange = normalized.match(
+    /\b(\d{1,2})\s*(?:-|to|s\/d|sd|sampai|hingga)\s*(\d{1,2})\s*(?:bulan|bln|months?|mos?|mo)\b/
+  );
+  if (monthRange) {
+    const a = Number(monthRange[1]);
+    const b = Number(monthRange[2]);
+    if (a >= 0 && b >= a && b <= 60) {
+      return {
+        expMinMonths: a,
+        expMaxMonths: b,
+        expLabel: `${a}–${b} bln`,
+      };
+    }
+  }
+
+  // 3. Less than / under / max years: "< 1 tahun", "less than 2 years", "max 1 tahun"
+  const yearMax = normalized.match(
+    /(?:kurang\s+dari|maksimal|max\.?|maks|under|less\s+than|up\s+to|<)\s*(\d{1,2})\s*(?:tahun|thn|years?|yrs?|yr)\b/
+  );
+  if (yearMax) {
+    const n = Number(yearMax[1]);
+    if (n >= 1 && n <= 20) {
+      return {
+        expMinMonths: 0,
+        expMaxMonths: n === 1 ? 11 : n * 12,
+        expLabel: `< ${n} thn`,
+      };
+    }
+  }
+
+  // 4. Plus or minimum years: "3+ years", "min 1 tahun", "minimal 2 thn", "at least 3 years"
+  const yearPlus = normalized.match(
+    /(?:min\.?|minimal|minimum|at\s+least|lebih\s+dari|>)\s*(\d{1,2})\s*\+?\s*(?:tahun|thn|years?|yrs?|yr)\b|\b(\d{1,2})\s*\+\s*(?:tahun|thn|years?|yrs?|yr)\b/
+  );
+  if (yearPlus) {
+    const n = Number(yearPlus[1] ?? yearPlus[2]);
+    if (n >= 1 && n <= 25) {
+      return {
+        expMinMonths: n * 12,
+        expMaxMonths: null,
+        expLabel: `${n}+ thn`,
+      };
+    }
+  }
+
+  // 5. Plus or minimum months: "min 6 bulan", "6+ months"
+  const monthPlus = normalized.match(
+    /(?:min\.?|minimal|minimum|at\s+least)\s*(\d{1,2})\s*\+?\s*(?:bulan|bln|months?|mos?|mo)\b|\b(\d{1,2})\s*\+\s*(?:bulan|bln|months?|mos?|mo)\b/
+  );
+  if (monthPlus) {
+    const n = Number(monthPlus[1] ?? monthPlus[2]);
+    if (n >= 1 && n <= 48) {
+      return {
+        expMinMonths: n,
+        expMaxMonths: null,
+        expLabel: `${n}+ bln`,
+      };
+    }
+  }
+
+  // 6. Single duration in months: "6 bulan", "3 months"
+  const singleMonth = normalized.match(
+    /\b(\d{1,2})\s*(?:bulan|bln|months?|mos?|mo)\b/
+  );
+  if (singleMonth) {
+    const n = Number(singleMonth[1]);
+    if (n >= 1 && n <= 24) {
+      return {
+        expMinMonths: 0,
+        expMaxMonths: n,
+        expLabel: `${n} bln`,
+      };
+    }
+  }
+
+  // 7. Single year mention with experience context: "pengalaman 2 tahun", "2 years experience"
+  const singleYearCtx = normalized.match(
+    /(?:pengalaman|berpengalaman|experience|exp\.?)\D{0,15}(\d{1,2})\s*(?:tahun|thn|years?|yrs?|yr)\b|\b(\d{1,2})\s*(?:tahun|thn|years?|yrs?|yr)\s*(?:pengalaman|experience|of\s+experience|exp\b)/
+  );
+  if (singleYearCtx) {
+    const n = Number(singleYearCtx[1] ?? singleYearCtx[2]);
+    if (n === 0) {
+      return { expMinMonths: 0, expMaxMonths: 11, expLabel: "Fresh Grad" };
+    }
+    if (n >= 1 && n <= 25) {
+      return {
+        expMinMonths: n * 12,
+        expMaxMonths: null,
+        expLabel: `${n}+ thn`,
+      };
+    }
+  }
+
+  // 8. Fresh graduate / entry level / no experience
+  if (
+    /\b(fresh\s*grad(?:uate)?|lulusan\s*baru|entry[\s-]*level|tanpa\s*pengalaman|no\s*experience|0\s*(?:tahun|thn|years?|yr))\b/.test(
+      normalized
+    )
+  ) {
+    return {
+      expMinMonths: 0,
+      expMaxMonths: 11,
+      expLabel: "Fresh Grad",
+    };
+  }
+
+  // 9. Internship / magang
+  if (
+    /\b(magang|intern|internship|kampus\s*merdeka|msib|pkl|praktik\s*kerja)\b/.test(
+      normalized
+    )
+  ) {
+    return {
+      expMinMonths: 0,
+      expMaxMonths: 6,
+      expLabel: "Magang",
+    };
+  }
+
+  return { expMinMonths: null, expMaxMonths: null, expLabel: null };
+}
+
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function matchesLocationKeywords(haystack: string, keywords: string[]): boolean {
+  const lower = haystack.toLowerCase();
+  return keywords.some((kw) => {
+    const k = kw.toLowerCase();
+    if (k.includes(" ")) {
+      return lower.includes(k);
+    }
+    return new RegExp(`\\b${escapeRegex(k)}\\b`, "i").test(lower);
+  });
+}
+
+function isRemoteIndonesiaJob(job: JobListing): boolean {
+  const text = `${job.location} ${job.title} ${job.jobType}`.toLowerCase();
+  if (
+    /\b(us only|usa only|united states|uk only|canada only|europe only|eu only|north america|latam|emea)\b/.test(
+      text
+    )
+  ) {
+    return false;
+  }
+  return /\b(remote|wfh|work from home|jarak jauh|anywhere|worldwide)\b/.test(text);
+}
+
+export function matchesIslandFilter(
+  job: JobListing,
+  islandId: IslandFilterId,
+  subRegionId?: string,
+  includeRemoteId = true
+): boolean {
+  if (islandId === "all") return true;
+
+  if (islandId === "remote_id") {
+    return isRemoteIndonesiaJob(job);
+  }
+
+  const island = INDONESIA_ISLANDS.find((item) => item.id === islandId);
+  if (!island) return true;
+
+  const locText = `${job.location} ${job.title}`;
+  if (subRegionId) {
+    const sub = island.subRegions.find((s) => s.id === subRegionId);
+    if (sub) {
+      if (matchesLocationKeywords(locText, sub.keywords)) return true;
+      return includeRemoteId && isRemoteIndonesiaJob(job);
+    }
+  }
+
+  if (matchesLocationKeywords(locText, island.keywords)) return true;
+  return includeRemoteId && isRemoteIndonesiaJob(job);
+}
+
+export function getExperienceMatchRank(
+  job: JobListing,
+  expFilter: ExperienceFilterId
+): number {
+  if (expFilter === "all") return 0;
+
+  const hasExplicit =
+    job.expMinMonths !== undefined ||
+    job.expMaxMonths !== undefined ||
+    (job.expLabel !== undefined && job.expLabel !== null);
+
+  const parsed = hasExplicit
+    ? {
+        expMinMonths: job.expMinMonths ?? null,
+        expMaxMonths: job.expMaxMonths ?? null,
+        expLabel: job.expLabel ?? null,
+      }
+    : extractExperienceFromText(`${job.title} ${job.jobType} ${job.snippet}`);
+
+  const isIntern =
+    job.jobType === "Magang" ||
+    /\b(magang|intern|internship)\b/i.test(`${job.title} ${parsed.expLabel ?? ""}`);
+
+  if (parsed.expMinMonths == null && parsed.expMaxMonths == null) {
+    if (expFilter === "intern_0_6" && isIntern) return 0;
+    return 1;
+  }
+
+  const effMin = parsed.expMinMonths ?? 0;
+  const max = parsed.expMaxMonths;
+
+  switch (expFilter) {
+    case "intern_0_6":
+      if (isIntern) return 0;
+      if (effMin <= 6 && (max == null ? effMin === 0 : max <= 12)) return 0;
+      return -1;
+    case "fresh_lt1":
+      return effMin < 12 ? 0 : -1;
+    case "exp_1_2":
+      if (max == null) {
+        return effMin >= 12 && effMin <= 24 ? 0 : -1;
+      }
+      return effMin <= 24 && max >= 12 ? 0 : -1;
+    case "exp_3_5":
+      if (max == null) {
+        return effMin >= 36 && effMin <= 60 ? 0 : -1;
+      }
+      return effMin <= 60 && max >= 36 ? 0 : -1;
+    case "exp_5_plus":
+      if (max == null) {
+        return effMin >= 60 ? 0 : -1;
+      }
+      return max >= 60 ? 0 : -1;
+    default:
+      return 0;
+  }
 }
 
 function isRestrictedLocation(locRaw: string, targetLocation: string): boolean {
@@ -317,6 +1085,7 @@ export async function searchJobsRealtime(params: {
   jobType: string;
   portals: string[];
   page?: number;
+  enrichDetails?: boolean;
 }): Promise<JobSearchResponse> {
   const page = params.page ?? 1;
 
@@ -328,6 +1097,7 @@ export async function searchJobsRealtime(params: {
       jobType: params.jobType,
       portals: params.portals,
       page,
+      enrichDetails: params.enrichDetails ?? false,
     });
   }
 
@@ -369,7 +1139,13 @@ export async function searchJobsRealtime(params: {
     if (isRestrictedLocation(job.location, params.location)) return;
     if (params.jobType === "intern" && job.jobType !== "Magang") return;
     seenUrls.add(job.url);
-    jobs.push(job);
+    const exp = extractExperienceFromText(`${job.title} ${job.jobType} ${job.snippet}`);
+    jobs.push({
+      ...job,
+      expMinMonths: job.expMinMonths ?? exp.expMinMonths,
+      expMaxMonths: job.expMaxMonths ?? exp.expMaxMonths,
+      expLabel: job.expLabel ?? exp.expLabel,
+    });
   };
 
   // Parse Remotive

@@ -132,9 +132,35 @@ export interface JobListing {
   snippet: string;
   salary?: string | null;
   salaryMax?: number;
+  expMinMonths?: number | null;
+  expMaxMonths?: number | null;
+  expLabel?: string | null;
 }
 
-export type JobSortMode = "linkedin_first" | "newest" | "salary_desc" | "company_az";
+export type JobSortMode =
+  | "newest_top3"
+  | "linkedin_first"
+  | "newest"
+  | "salary_desc"
+  | "company_az";
+
+export type ExperienceFilterId =
+  | "all"
+  | "intern_0_6"
+  | "fresh_lt1"
+  | "exp_1_2"
+  | "exp_3_5"
+  | "exp_5_plus";
+
+export type IslandFilterId =
+  | "all"
+  | "jawa"
+  | "sumatera"
+  | "kalimantan"
+  | "sulawesi"
+  | "bali_nusra"
+  | "maluku_papua"
+  | "remote_id";
 
 export type StarredJobCategory =
   | "Software & IT"

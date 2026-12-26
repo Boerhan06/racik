@@ -1,6 +1,6 @@
 [package]
 name = "racik"
-version = "0.2.5"
+version = "0.2.6"
 description = "Racik — Aplikasi desktop offline untuk meracik CV & lamaran tanpa halusinasi"
 authors = ["Burhan"]
 license = "MIT"

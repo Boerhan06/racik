@@ -18,6 +18,9 @@ pub struct JobListing {
     pub snippet: String,
     pub salary: Option<String>,
     pub salary_max: i64,
+    pub exp_min_months: Option<i32>,
+    pub exp_max_months: Option<i32>,
+    pub exp_label: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -50,6 +53,221 @@ fn clean_text(raw: &str) -> String {
 fn strip_html(raw: &str) -> String {
     let doc = Html::parse_fragment(raw);
     clean_text(&doc.root_element().text().collect::<String>())
+}
+
+fn is_year_unit(tok: &str) -> bool {
+    matches!(tok, "tahun" | "thn" | "th" | "year" | "years" | "yr" | "yrs")
+}
+
+fn is_month_unit(tok: &str) -> bool {
+    matches!(tok, "bulan" | "bln" | "month" | "months" | "mo" | "mos")
+}
+
+fn is_salary_prefix(tok: &str) -> bool {
+    matches!(tok, "per" | "tiap" | "setiap" | "a" | "every" | "rp" | "idr" | "usd")
+}
+
+fn format_exp_months(min_m: i32, max_m: i32) -> (Option<i32>, Option<i32>, Option<String>) {
+    if max_m <= 6 {
+        (Some(min_m), Some(max_m), Some("Magang / 0–6 bln".to_string()))
+    } else if min_m == max_m {
+        (Some(min_m), Some(max_m), Some(format!("{min_m} bln")))
+    } else {
+        (Some(min_m), Some(max_m), Some(format!("{min_m}–{max_m} bln")))
+    }
+}
+
+/// Ekstraksi deterministik kebutuhan pengalaman kerja (Bahasa Indonesia & Inggris).
+fn extract_experience_from_text(text: &str) -> (Option<i32>, Option<i32>, Option<String>) {
+    let normalized = text
+        .to_lowercase()
+        .replace(['–', '—', '−'], "-")
+        .replace(['/', ',', ';', '(', ')', ':', '[', ']', '|'], " ");
+    let tokens: Vec<&str> = normalized.split_whitespace().collect();
+    if tokens.is_empty() {
+        return (None, None, None);
+    }
+
+    // 1. Cek indikator magang / intern sebagai kata utuh (hindari "internal", "international", "internet")
+    let is_intern = tokens.iter().any(|t| {
+        matches!(
+            t.trim_matches('.'),
+            "intern" | "internship" | "magang" | "trainee" | "apprentice" | "apprenticeship"
+        )
+    }) || normalized.contains("working student");
+    if is_intern {
+        return (Some(0), Some(6), Some("Magang / 0–6 bln".to_string()));
+    }
+
+    // 2. Cek rentang seperti "1-2 tahun", "1 - 3 years", "2 to 4 yrs", "3-6 bulan"
+    for i in 0..tokens.len() {
+        let tok = tokens[i].trim_matches('.');
+
+        // Bentuk menempel: "1-2" diikuti unit
+        if let Some((a, b)) = tok.split_once('-') {
+            if let (Ok(min_v), Ok(max_v)) = (a.parse::<i32>(), b.parse::<i32>()) {
+                if min_v >= 0 && max_v >= min_v {
+                    let next = tokens.get(i + 1).map(|s| s.trim_matches('.')).unwrap_or("");
+                    if is_year_unit(next) && max_v <= 20 {
+                        return (
+                            Some(min_v * 12),
+                            Some(max_v * 12),
+                            Some(format!("{min_v}–{max_v} thn")),
+                        );
+                    }
+                    if is_month_unit(next) && max_v <= 60 {
+                        return format_exp_months(min_v, max_v);
+                    }
+                }
+            }
+        }
+
+        // Bentuk terpisah: "1 - 3 years" / "2 to 4 yrs" / "1 sampai 2 tahun"
+        if let Ok(min_v) = tok.parse::<i32>() {
+            let conn = tokens.get(i + 1).map(|s| s.trim_matches('.')).unwrap_or("");
+            if matches!(conn, "-" | "to" | "sampai" | "hingga" | "sd") {
+                if let Some(max_tok) = tokens.get(i + 2) {
+                    if let Ok(max_v) = max_tok.trim_matches('.').parse::<i32>() {
+                        if min_v >= 0 && max_v >= min_v {
+                            let unit = tokens.get(i + 3).map(|s| s.trim_matches('.')).unwrap_or("");
+                            if is_year_unit(unit) && max_v <= 20 {
+                                return (
+                                    Some(min_v * 12),
+                                    Some(max_v * 12),
+                                    Some(format!("{min_v}–{max_v} thn")),
+                                );
+                            }
+                            if is_month_unit(unit) && max_v <= 60 {
+                                return format_exp_months(min_v, max_v);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // 3. Cek pola minimum / plus: "2+ years", "3+ thn", "min 1 tahun", "minimum 2 years", "at least 3 years"
+    for i in 0..tokens.len() {
+        let tok = tokens[i].trim_matches('.');
+        let next = tokens.get(i + 1).map(|s| s.trim_matches('.')).unwrap_or("");
+
+        // "2+ years" / "3+ thn"
+        if let Some(num_str) = tok.strip_suffix('+') {
+            if let Ok(n) = num_str.parse::<i32>() {
+                if (1..=20).contains(&n) && is_year_unit(next) {
+                    return (Some(n * 12), None, Some(format!("{n}+ thn")));
+                }
+                if (1..=60).contains(&n) && is_month_unit(next) {
+                    if n <= 6 {
+                        return (Some(n), Some(n), Some("Magang / 0–6 bln".to_string()));
+                    }
+                    return (Some(n), None, Some(format!("{n}+ bln")));
+                }
+            }
+        }
+
+        // "min 2 tahun" / "minimal 1 tahun" / "minimum 2 years" / "at least 3 years"
+        let is_min_kw = matches!(tok, "min" | "minimal" | "minimum" | "setidaknya")
+            || (tok == "at" && next == "least");
+        if is_min_kw {
+            let num_idx = if tok == "at" { i + 2 } else { i + 1 };
+            if let Some(num_tok) = tokens.get(num_idx) {
+                let cleaned_num = num_tok.trim_matches(|c: char| !c.is_ascii_digit());
+                if let Ok(n) = cleaned_num.parse::<i32>() {
+                    let unit = tokens.get(num_idx + 1).map(|s| s.trim_matches('.')).unwrap_or("");
+                    if (0..=20).contains(&n) && is_year_unit(unit) {
+                        if n == 0 {
+                            return (Some(0), Some(11), Some("< 1 thn".to_string()));
+                        }
+                        return (Some(n * 12), None, Some(format!("{n}+ thn")));
+                    }
+                    if (0..=60).contains(&n) && is_month_unit(unit) {
+                        return format_exp_months(n, n);
+                    }
+                }
+            }
+        }
+    }
+
+    // 4. Cek "0 bulan" / "0 month" / fresh graduate / entry level / tanpa pengalaman
+    if normalized.contains("0 bulan")
+        || normalized.contains("0 bln")
+        || normalized.contains("0 month")
+    {
+        return (Some(0), Some(6), Some("Magang / 0–6 bln".to_string()));
+    }
+
+    if normalized.contains("fresh graduate")
+        || normalized.contains("fresh grad")
+        || normalized.contains("lulusan baru")
+        || normalized.contains("entry level")
+        || normalized.contains("entry-level")
+        || normalized.contains("no experience")
+        || normalized.contains("tanpa pengalaman")
+        || normalized.contains("belum berpengalaman")
+        || normalized.contains("less than 1 year")
+        || normalized.contains("kurang dari 1 tahun")
+        || normalized.contains("< 1 tahun")
+        || normalized.contains("<1 tahun")
+        || normalized.contains("< 1 year")
+        || normalized.contains("<1 year")
+    {
+        return (Some(0), Some(11), Some("< 1 thn".to_string()));
+    }
+
+    // 5. Cek angka tunggal bulan ("6 bulan", "6 months") dengan filter anti-gaji
+    for i in 0..tokens.len() {
+        let tok = tokens[i].trim_matches('.');
+        let next = tokens.get(i + 1).map(|s| s.trim_matches('.')).unwrap_or("");
+        if let Ok(m) = tok.parse::<i32>() {
+            if is_month_unit(next) && (1..=60).contains(&m) {
+                let prev = i.checked_sub(1).and_then(|idx| tokens.get(idx)).copied().unwrap_or("");
+                if is_salary_prefix(prev.trim_matches('.')) {
+                    continue;
+                }
+                if m <= 6 {
+                    return (Some(m), Some(m), Some("Magang / 0–6 bln".to_string()));
+                }
+                return (Some(m), Some(m), Some(format!("{m} bln")));
+            }
+        }
+    }
+
+    // 6. Cek angka tunggal tahun jika disertai konteks pengalaman
+    let has_exp_context = normalized.contains("experience")
+        || normalized.contains("pengalaman")
+        || normalized.contains("exp ")
+        || normalized.contains("work")
+        || normalized.contains("kerja");
+    if has_exp_context {
+        for i in 0..tokens.len() {
+            let tok = tokens[i].trim_matches('.');
+            let next = tokens.get(i + 1).map(|s| s.trim_matches('.')).unwrap_or("");
+            let next2 = tokens.get(i + 2).map(|s| s.trim_matches('.')).unwrap_or("");
+            if let Ok(n) = tok.parse::<i32>() {
+                if (1..=20).contains(&n) && is_year_unit(next) && !matches!(next2, "old" | "ago" | "lalu") {
+                    let prev = i.checked_sub(1).and_then(|idx| tokens.get(idx)).copied().unwrap_or("");
+                    if matches!(prev.trim_matches('.'), "usia" | "umur" | "age") {
+                        continue;
+                    }
+                    return (Some(n * 12), None, Some(format!("{n}+ thn")));
+                }
+            }
+        }
+    }
+
+    (None, None, None)
+}
+
+fn source_priority(source: &str) -> u8 {
+    match source {
+        "LinkedIn" => 0,
+        "JobStreet" => 1,
+        "Glints" => 2,
+        "Dealls" | "Kalibrr" => 3,
+        _ => 4,
+    }
 }
 
 fn is_restricted_region(loc: &str, target_loc: &str) -> bool {
@@ -376,6 +594,10 @@ async fn scrape_linkedin_chunk(
             || title.to_lowercase().contains("magang")
             || job_type == "intern";
 
+        let snippet = "Klik untuk memuat deskripsi lengkap dari LinkedIn.".to_string();
+        let (exp_min_months, exp_max_months, exp_label) =
+            extract_experience_from_text(&format!("{title} {snippet}"));
+
         out.push(JobListing {
             id: format!("li_p{page}_c{chunk_idx}_{idx}"),
             title,
@@ -386,9 +608,12 @@ async fn scrape_linkedin_chunk(
             posted_at: posted,
             posted_ts,
             url: job_url,
-            snippet: "Klik untuk memuat deskripsi lengkap dari LinkedIn.".to_string(),
+            snippet,
             salary: None,
             salary_max: 0,
+            exp_min_months,
+            exp_max_months,
+            exp_label,
         });
     }
 
@@ -474,78 +699,450 @@ async fn scrape_jobstreet(
     } else {
         format!("&where={}", urlencoding::encode(location.trim()))
     };
-    let url = format!(
-        "https://id.jobstreet.com/api/chalice-search/v4/search?siteKey=ID-Main&sourcesystem=houston&sortmode=ListedDate&keywords={}{loc_param}&page={page}&pageSize=32{work_type}",
-        urlencoding::encode(query)
-    );
 
-    let res = client
-        .get(&url)
-        .header(ACCEPT, "application/json, text/plain, */*")
-        .header(ACCEPT_LANGUAGE, "id-ID,id;q=0.9,en;q=0.8")
-        .header(REFERER, "https://id.jobstreet.com/")
-        .send()
-        .await
-        .map_err(|_| "JobStreet sementara tidak dapat diakses.".to_string())?;
-    if !res.status().is_success() {
-        return Err("JobStreet membatasi akses otomatis.".to_string());
+    let pages_to_fetch: Vec<u32> = if page == 1 { vec![1, 2] } else { vec![page] };
+    let mut out = Vec::new();
+    let mut seen_ids = std::collections::HashSet::new();
+    let mut last_err: Option<String> = None;
+
+    for current_page in pages_to_fetch {
+        let url = format!(
+            "https://id.jobstreet.com/api/chalice-search/v4/search?siteKey=ID-Main&sourcesystem=houston&sortmode=ListedDate&keywords={}{loc_param}&page={current_page}&pageSize=40{work_type}",
+            urlencoding::encode(query)
+        );
+
+        let res = match client
+            .get(&url)
+            .header(ACCEPT, "application/json, text/plain, */*")
+            .header(ACCEPT_LANGUAGE, "id-ID,id;q=0.9,en;q=0.8")
+            .header(REFERER, "https://id.jobstreet.com/")
+            .send()
+            .await
+        {
+            Ok(r) => r,
+            Err(_) => {
+                last_err = Some("JobStreet sementara tidak dapat diakses.".to_string());
+                break;
+            }
+        };
+        if !res.status().is_success() {
+            last_err = Some("JobStreet membatasi akses otomatis.".to_string());
+            break;
+        }
+
+        let body = match res.text().await {
+            Ok(b) => b,
+            Err(_) => {
+                last_err = Some("JobStreet: gagal membaca respons.".to_string());
+                break;
+            }
+        };
+        let json: serde_json::Value = match serde_json::from_str(&body) {
+            Ok(j) => j,
+            Err(_) => {
+                last_err = Some("JobStreet: format respons berubah.".to_string());
+                break;
+            }
+        };
+        let arr = json["data"].as_array().cloned().unwrap_or_default();
+        let arr_len = arr.len();
+
+        for (idx, item) in arr.into_iter().enumerate() {
+            let title = item["title"].as_str().unwrap_or("").trim().to_string();
+            let job_id = item["id"].as_str().unwrap_or("").trim().to_string();
+            if title.is_empty() || job_id.is_empty() || !seen_ids.insert(job_id.clone()) {
+                continue;
+            }
+            let company = item["companyName"]
+                .as_str()
+                .or_else(|| item["advertiser"]["description"].as_str())
+                .unwrap_or("Perusahaan")
+                .to_string();
+            let loc_text = item["locations"]
+                .as_array()
+                .and_then(|a| a.first())
+                .and_then(|v| v["label"].as_str())
+                .or_else(|| item["location"].as_str())
+                .unwrap_or("Indonesia")
+                .to_string();
+            let salary = item["salaryLabel"]
+                .as_str()
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty());
+            let raw_date = item["listingDate"].as_str().unwrap_or("");
+            let date_str = raw_date.chars().take(10).collect::<String>();
+
+            let teaser = item["teaser"].as_str().unwrap_or("").trim();
+            let bullets = item["bulletPoints"]
+                .as_array()
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|v| v.as_str())
+                        .map(|s| clean_text(s))
+                        .filter(|s| !s.is_empty())
+                        .collect::<Vec<_>>()
+                        .join(" • ")
+                })
+                .unwrap_or_default();
+            let classifications = item["classifications"]
+                .as_array()
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|c| {
+                            let main_c = c["classification"]["description"].as_str().unwrap_or("");
+                            let sub_c = c["subclassification"]["description"].as_str().unwrap_or("");
+                            if !sub_c.is_empty() {
+                                Some(sub_c.to_string())
+                            } else if !main_c.is_empty() {
+                                Some(main_c.to_string())
+                            } else {
+                                None
+                            }
+                        })
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                })
+                .unwrap_or_default();
+            let work_type_str = item["workTypes"]
+                .as_array()
+                .map(|a| a.iter().filter_map(|v| v.as_str()).collect::<Vec<_>>().join(", "))
+                .or_else(|| item["workType"].as_str().map(String::from))
+                .unwrap_or_default();
+
+            let mut snippet_parts = Vec::new();
+            if !teaser.is_empty() {
+                snippet_parts.push(teaser.to_string());
+            }
+            if !bullets.is_empty() {
+                snippet_parts.push(bullets);
+            }
+            if !work_type_str.is_empty() {
+                snippet_parts.push(work_type_str.clone());
+            }
+            if !classifications.is_empty() {
+                snippet_parts.push(classifications);
+            }
+            let snippet_full = snippet_parts.join(" | ");
+            let snippet = if snippet_full.is_empty() {
+                "Klik untuk melihat detail lowongan JobStreet.".to_string()
+            } else {
+                snippet_full.chars().take(280).collect()
+            };
+
+            let (exp_min_months, exp_max_months, exp_label) =
+                extract_experience_from_text(&format!("{title} {snippet_full} {work_type_str}"));
+
+            let is_intern = title.to_lowercase().contains("intern")
+                || title.to_lowercase().contains("magang")
+                || work_type_str.to_lowercase().contains("intern")
+                || job_type == "intern";
+
+            out.push(JobListing {
+                id: format!("js_{job_id}_{idx}"),
+                title,
+                company,
+                location: loc_text,
+                source: "JobStreet".to_string(),
+                job_type: if is_intern { "Magang" } else { "Full-time" }.to_string(),
+                posted_at: if date_str.is_empty() { "Terbaru".to_string() } else { date_str.clone() },
+                posted_ts: parse_iso_ts(raw_date),
+                url: format!("https://id.jobstreet.com/id/job/{job_id}"),
+                snippet,
+                salary,
+                salary_max: 0,
+                exp_min_months,
+                exp_max_months,
+                exp_label,
+            });
+        }
+
+        if arr_len < 40 {
+            break;
+        }
     }
 
-    let body = res
+    if out.is_empty() {
+        if let Some(err) = last_err {
+            return Err(err);
+        }
+    }
+    Ok(out)
+}
+
+// 2b. Glints Indonesia (Top 3 ID Portal #3) — GraphQL public API dengan fallback HTML explore page
+async fn scrape_glints(
+    client: &reqwest::Client,
+    query: &str,
+    location: &str,
+    job_type: &str,
+    page: u32,
+) -> Result<Vec<JobListing>, String> {
+    let offset = page.saturating_sub(1) * 30;
+    let loc_trimmed = location.trim();
+    let use_loc_filter = !loc_trimmed.is_empty() && !loc_trimmed.eq_ignore_ascii_case("indonesia");
+
+    let graphql_body = serde_json::json!({
+        "operationName": "searchJobsV3",
+        "variables": {
+            "data": {
+                "SearchTerm": query,
+                "CountryCode": "ID",
+                "limit": 30,
+                "offset": offset,
+                "includeExternalJobs": true
+            }
+        },
+        "query": "query searchJobsV3($data: JobSearchConditionInput!) { searchJobsV3(data: $data) { jobsInPage { id title workArrangementOption status createdAt updatedAt company { name } citySubDivision { name } city { name } country { name } salaries { minAmount maxAmount CurrencyCode salaryType } minYearsOfExperience maxYearsOfExperience type jobSource } } }"
+    });
+
+    let mut gql_err: Option<String> = None;
+    match client
+        .post("https://glints.com/api/v2-alc/graphql")
+        .header(ACCEPT, "application/json")
+        .header(ACCEPT_LANGUAGE, "id-ID,id;q=0.9,en;q=0.8")
+        .header(REFERER, "https://glints.com/id/opportunities/jobs/explore")
+        .header("Origin", "https://glints.com")
+        .json(&graphql_body)
+        .send()
+        .await
+    {
+        Ok(resp) if resp.status().is_success() => {
+            if let Ok(text) = resp.text().await {
+                let lower_text = text.to_lowercase();
+                if lower_text.contains("just a moment")
+                    || lower_text.contains("cf-browser-verification")
+                {
+                    return Err("Glints membatasi akses otomatis (Cloudflare/anti-bot).".to_string());
+                }
+                if let Ok(json) = serde_json::from_str::<serde_json::Value>(&text) {
+                    let arr = json["data"]["searchJobsV3"]["jobsInPage"]
+                        .as_array()
+                        .cloned()
+                        .unwrap_or_default();
+                    let mut out = Vec::new();
+                    for (idx, item) in arr.into_iter().enumerate() {
+                        let job_id = item["id"].as_str().unwrap_or("").trim().to_string();
+                        let title = item["title"].as_str().unwrap_or("").trim().to_string();
+                        if title.is_empty() || job_id.is_empty() {
+                            continue;
+                        }
+                        let company = item["company"]["name"]
+                            .as_str()
+                            .unwrap_or("Glints Partner")
+                            .to_string();
+                        let city = item["city"]["name"]
+                            .as_str()
+                            .or_else(|| item["citySubDivision"]["name"].as_str())
+                            .unwrap_or("");
+                        let country = item["country"]["name"].as_str().unwrap_or("Indonesia");
+                        let arrangement = item["workArrangementOption"].as_str().unwrap_or("");
+                        let loc_str = if !city.is_empty() {
+                            format!("{city}, {country}")
+                        } else {
+                            country.to_string()
+                        };
+                        if use_loc_filter
+                            && !loc_str.to_lowercase().contains(&loc_trimmed.to_lowercase())
+                            && !arrangement.to_lowercase().contains("remote")
+                        {
+                            continue;
+                        }
+
+                        let job_type_raw = item["type"].as_str().unwrap_or("").to_lowercase();
+                        let is_intern = job_type_raw.contains("intern")
+                            || title.to_lowercase().contains("intern")
+                            || title.to_lowercase().contains("magang");
+                        if job_type == "intern" && !is_intern {
+                            continue;
+                        }
+
+                        let sal_obj = &item["salaries"];
+                        let sal_min = sal_obj["minAmount"].as_i64().unwrap_or(0);
+                        let sal_max = sal_obj["maxAmount"].as_i64().unwrap_or(0);
+                        let currency = sal_obj["CurrencyCode"].as_str().unwrap_or("IDR");
+                        let salary = if sal_max > 0 {
+                            Some(format!("{currency} {sal_min} - {sal_max}"))
+                        } else {
+                            None
+                        };
+
+                        let raw_date = item["updatedAt"]
+                            .as_str()
+                            .or_else(|| item["createdAt"].as_str())
+                            .unwrap_or("");
+                        let date_str = raw_date.chars().take(10).collect::<String>();
+
+                        let api_min_y = item["minYearsOfExperience"].as_i64().map(|v| v as i32);
+                        let api_max_y = item["maxYearsOfExperience"].as_i64().map(|v| v as i32);
+                        let (exp_min_months, exp_max_months, exp_label) = match (api_min_y, api_max_y) {
+                            (Some(0), Some(0)) if is_intern => {
+                                (Some(0), Some(6), Some("Magang / 0–6 bln".to_string()))
+                            }
+                            (Some(0), Some(0)) | (Some(0), None) => {
+                                (Some(0), Some(11), Some("< 1 thn".to_string()))
+                            }
+                            (Some(mn), Some(mx)) if mx >= mn && mx > 0 => {
+                                (Some(mn * 12), Some(mx * 12), Some(format!("{mn}–{mx} thn")))
+                            }
+                            (Some(mn), None) if mn > 0 => {
+                                (Some(mn * 12), None, Some(format!("{mn}+ thn")))
+                            }
+                            _ => extract_experience_from_text(&format!("{title} {arrangement}")),
+                        };
+
+                        let mut snippet_parts = Vec::new();
+                        if !arrangement.is_empty() {
+                            snippet_parts.push(arrangement.to_string());
+                        }
+                        if let Some(ref lbl) = exp_label {
+                            snippet_parts.push(format!("Pengalaman: {lbl}"));
+                        }
+                        let snippet = if snippet_parts.is_empty() {
+                            "Lowongan dari Glints Indonesia. Klik untuk melihat detail.".to_string()
+                        } else {
+                            snippet_parts.join(" | ")
+                        };
+
+                        out.push(JobListing {
+                            id: format!("gl_{job_id}_{idx}"),
+                            title,
+                            company,
+                            location: loc_str,
+                            source: "Glints".to_string(),
+                            job_type: if is_intern { "Magang" } else { "Full-time" }.to_string(),
+                            posted_at: if date_str.is_empty() { "Terbaru".to_string() } else { date_str },
+                            posted_ts: parse_iso_ts(raw_date),
+                            url: format!("https://glints.com/id/opportunities/jobs/{job_id}"),
+                            snippet,
+                            salary,
+                            salary_max: if sal_max > 100_000 { (sal_max / 15_500) * 12 } else { sal_max },
+                            exp_min_months,
+                            exp_max_months,
+                            exp_label,
+                        });
+                    }
+                    if !out.is_empty() {
+                        return Ok(out);
+                    }
+                } else {
+                    gql_err = Some("Glints: format respons GraphQL tidak valid.".to_string());
+                }
+            }
+        }
+        Ok(resp) => {
+            let code = resp.status().as_u16();
+            if code == 403 || code == 503 || code == 429 {
+                gql_err = Some(format!("Glints membatasi akses otomatis (status {code})."));
+            } else {
+                gql_err = Some(format!("Glints status {code}."));
+            }
+        }
+        Err(_) => {
+            gql_err = Some("Glints sementara tidak dapat diakses.".to_string());
+        }
+    }
+
+    // Fallback: HTML explore page
+    let loc_query = if use_loc_filter {
+        format!("&locationName={}", urlencoding::encode(loc_trimmed))
+    } else {
+        String::new()
+    };
+    let explore_url = format!(
+        "https://glints.com/id/opportunities/jobs/explore?keyword={}&country=ID{loc_query}&page={page}",
+        urlencoding::encode(query)
+    );
+    let res = client
+        .get(&explore_url)
+        .header(ACCEPT, "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
+        .header(ACCEPT_LANGUAGE, "id-ID,id;q=0.9,en-US;q=0.8,en;q=0.7")
+        .header(REFERER, "https://glints.com/id")
+        .send()
+        .await
+        .map_err(|_| gql_err.clone().unwrap_or_else(|| "Glints sementara tidak dapat diakses.".to_string()))?;
+
+    let status = res.status().as_u16();
+    if status == 403 || status == 503 || status == 429 {
+        return Err(format!("Glints membatasi akses otomatis (Cloudflare/status {status})."));
+    }
+    if !res.status().is_success() {
+        return Err(gql_err.unwrap_or_else(|| format!("Glints status {status}.")));
+    }
+
+    let html = res
         .text()
         .await
-        .map_err(|_| "JobStreet: gagal membaca respons.".to_string())?;
-    let json: serde_json::Value = serde_json::from_str(&body)
-        .map_err(|_| "JobStreet: format respons berubah.".to_string())?;
-    let arr = json["data"].as_array().cloned().unwrap_or_default();
+        .map_err(|_| "Glints: gagal membaca HTML.".to_string())?;
+    let lower_html = html.to_lowercase();
+    if lower_html.contains("just a moment")
+        || lower_html.contains("cf-browser-verification")
+        || lower_html.contains("enable javascript and cookies to continue")
+    {
+        return Err("Glints membatasi akses otomatis (Cloudflare/anti-bot).".to_string());
+    }
 
+    let doc = Html::parse_document(&html);
+    let link_sel = Selector::parse("a[href*='/id/opportunities/jobs/']").unwrap();
+    let heading_sel = Selector::parse("h2, h3").unwrap();
     let mut out = Vec::new();
-    for (idx, item) in arr.into_iter().enumerate() {
-        let title = item["title"].as_str().unwrap_or("").trim().to_string();
-        let job_id = item["id"].as_str().unwrap_or("").trim().to_string();
-        if title.is_empty() || job_id.is_empty() {
+    let mut seen = std::collections::HashSet::new();
+
+    for (idx, a) in doc.select(&link_sel).enumerate() {
+        let href = match a.value().attr("href") {
+            Some(h) if !h.contains("/explore") => h,
+            _ => continue,
+        };
+        let full_url = if href.starts_with("http") {
+            href.split('?').next().unwrap_or(href).to_string()
+        } else {
+            format!("https://glints.com{}", href.split('?').next().unwrap_or(href))
+        };
+        if !seen.insert(full_url.clone()) {
             continue;
         }
-        let company = item["companyName"]
-            .as_str()
-            .or_else(|| item["advertiser"]["description"].as_str())
-            .unwrap_or("Perusahaan")
-            .to_string();
-        let loc_text = item["locations"]
-            .as_array()
-            .and_then(|a| a.first())
-            .and_then(|v| v["label"].as_str())
-            .or_else(|| item["location"].as_str())
-            .unwrap_or("Indonesia")
-            .to_string();
-        let salary = item["salaryLabel"]
-            .as_str()
-            .map(|s| s.trim().to_string())
-            .filter(|s| !s.is_empty());
-        let raw_date = item["listingDate"].as_str().unwrap_or("");
-        let date_str = raw_date.chars().take(10).collect::<String>();
-        let teaser = item["teaser"]
-            .as_str()
-            .unwrap_or("Klik untuk melihat detail lowongan JobStreet.")
-            .to_string();
+        let title = a
+            .select(&heading_sel)
+            .next()
+            .map(|el| clean_text(&el.text().collect::<String>()))
+            .filter(|s| !s.is_empty())
+            .unwrap_or_else(|| clean_text(&a.text().collect::<String>()));
+        if title.len() < 3 || title.len() > 140 {
+            continue;
+        }
         let is_intern = title.to_lowercase().contains("intern")
             || title.to_lowercase().contains("magang")
             || job_type == "intern";
+        if job_type == "intern" && !is_intern {
+            continue;
+        }
+        let snippet = "Lowongan dari Glints Indonesia. Klik untuk melihat detail.".to_string();
+        let (exp_min_months, exp_max_months, exp_label) =
+            extract_experience_from_text(&format!("{title} {snippet}"));
 
         out.push(JobListing {
-            id: format!("js_{job_id}_{idx}"),
+            id: format!("gl_html_p{page}_{idx}"),
             title,
-            company,
-            location: loc_text,
-            source: "JobStreet".to_string(),
+            company: "Glints Partner".to_string(),
+            location: if use_loc_filter { loc_trimmed.to_string() } else { "Indonesia".to_string() },
+            source: "Glints".to_string(),
             job_type: if is_intern { "Magang" } else { "Full-time" }.to_string(),
-            posted_at: if date_str.is_empty() { "Terbaru".to_string() } else { date_str.clone() },
-            posted_ts: parse_iso_ts(raw_date),
-            url: format!("https://id.jobstreet.com/id/job/{job_id}"),
-            snippet: teaser.chars().take(240).collect(),
-            salary,
+            posted_at: "Terbaru".to_string(),
+            posted_ts: now_ts() - (idx as i64) * 3600,
+            url: full_url,
+            snippet,
+            salary: None,
             salary_max: 0,
+            exp_min_months,
+            exp_max_months,
+            exp_label,
         });
+        if out.len() >= 30 {
+            break;
+        }
+    }
+
+    if out.is_empty() {
+        return Err(gql_err.unwrap_or_else(|| "Glints tidak mengembalikan lowongan (kemungkinan terbatasi anti-bot).".to_string()));
     }
     Ok(out)
 }
@@ -607,6 +1204,13 @@ async fn scrape_kalibrr(
             None
         };
 
+        let snippet: String = strip_html(item["description"].as_str().unwrap_or(""))
+            .chars()
+            .take(240)
+            .collect();
+        let (exp_min_months, exp_max_months, exp_label) =
+            extract_experience_from_text(&format!("{title} {snippet}"));
+
         out.push(JobListing {
             id: format!("kal_{id_num}"),
             title,
@@ -617,13 +1221,13 @@ async fn scrape_kalibrr(
             posted_at: if date_str.is_empty() { "Terbaru".to_string() } else { date_str.clone() },
             posted_ts: parse_iso_ts(raw_date),
             url,
-            snippet: strip_html(item["description"].as_str().unwrap_or(""))
-                .chars()
-                .take(240)
-                .collect(),
+            snippet,
             salary,
             // Konversi kasar IDR -> USD ekuivalen tahunan agar bisa di-sort setara dengan gaji global
             salary_max: if sal_max > 100_000 { (sal_max / 15_500) * 12 } else { sal_max },
+            exp_min_months,
+            exp_max_months,
+            exp_label,
         });
     }
     Ok(out)
@@ -715,6 +1319,10 @@ async fn scrape_dealls(
             .unwrap_or("");
         let date_str = raw_date.chars().take(10).collect::<String>();
 
+        let snippet = "Lowongan terverifikasi dari Dealls Indonesia. Klik untuk membuka detail & melamar.".to_string();
+        let (exp_min_months, exp_max_months, exp_label) =
+            extract_experience_from_text(&format!("{title} {snippet}"));
+
         out.push(JobListing {
             id: format!("dealls_p{page}_{idx}"),
             title,
@@ -725,9 +1333,12 @@ async fn scrape_dealls(
             posted_at: if date_str.is_empty() { "Terbaru".to_string() } else { date_str.clone() },
             posted_ts: parse_iso_ts(raw_date),
             url: job_url,
-            snippet: "Lowongan terverifikasi dari Dealls Indonesia. Klik untuk membuka detail & melamar.".to_string(),
+            snippet,
             salary,
             salary_max: if sal_max > 100_000 { (sal_max / 15_500) * 12 } else { sal_max },
+            exp_min_months,
+            exp_max_months,
+            exp_label,
         });
     }
     Ok(out)
@@ -818,6 +1429,10 @@ async fn scrape_himalayas(
             "Tanpa tanggal".to_string()
         };
 
+        let snippet: String = desc.chars().take(240).collect();
+        let (exp_min_months, exp_max_months, exp_label) =
+            extract_experience_from_text(&format!("{title} {snippet}"));
+
         out.push(JobListing {
             id: format!("him_p{page}_{idx}"),
             title,
@@ -828,9 +1443,12 @@ async fn scrape_himalayas(
             posted_at,
             posted_ts: ts,
             url,
-            snippet: desc.chars().take(240).collect(),
+            snippet,
             salary,
             salary_max: max_s,
+            exp_min_months,
+            exp_max_months,
+            exp_label,
         });
     }
     Ok(out)
@@ -893,6 +1511,13 @@ async fn scrape_remotive(
         let raw_date = item["publication_date"].as_str().unwrap_or("");
         let date_str = raw_date.chars().take(10).collect::<String>();
 
+        let snippet: String = strip_html(item["description"].as_str().unwrap_or(""))
+            .chars()
+            .take(240)
+            .collect();
+        let (exp_min_months, exp_max_months, exp_label) =
+            extract_experience_from_text(&format!("{title} {snippet}"));
+
         out.push(JobListing {
             id: format!("rem_{}", item["id"].as_i64().unwrap_or(0)),
             title,
@@ -903,12 +1528,12 @@ async fn scrape_remotive(
             posted_at: if date_str.is_empty() { "Terbaru".to_string() } else { date_str.clone() },
             posted_ts: parse_iso_ts(raw_date),
             url: item["url"].as_str().unwrap_or("").to_string(),
-            snippet: strip_html(item["description"].as_str().unwrap_or(""))
-                .chars()
-                .take(240)
-                .collect(),
+            snippet,
             salary: sal_str,
             salary_max: 0,
+            exp_min_months,
+            exp_max_months,
+            exp_label,
         });
     }
     Ok(out)
@@ -976,6 +1601,13 @@ async fn scrape_jobicy(
         let raw_date = item["pubDate"].as_str().unwrap_or("");
         let date_str = raw_date.chars().take(10).collect::<String>();
 
+        let snippet: String = strip_html(item["jobExcerpt"].as_str().unwrap_or(""))
+            .chars()
+            .take(240)
+            .collect();
+        let (exp_min_months, exp_max_months, exp_label) =
+            extract_experience_from_text(&format!("{title} {snippet}"));
+
         out.push(JobListing {
             id: format!("jby_{}", item["id"].as_i64().unwrap_or(0)),
             title,
@@ -986,12 +1618,12 @@ async fn scrape_jobicy(
             posted_at: if date_str.is_empty() { "Terbaru".to_string() } else { date_str.clone() },
             posted_ts: parse_iso_ts(raw_date),
             url: item["url"].as_str().unwrap_or("").to_string(),
-            snippet: strip_html(item["jobExcerpt"].as_str().unwrap_or(""))
-                .chars()
-                .take(240)
-                .collect(),
+            snippet,
             salary,
             salary_max: sal_max,
+            exp_min_months,
+            exp_max_months,
+            exp_label,
         });
     }
     Ok(out)
@@ -1066,6 +1698,10 @@ async fn scrape_remoteok(
         };
         let date_str = item["date"].as_str().unwrap_or("").chars().take(10).collect::<String>();
 
+        let snippet: String = desc.chars().take(240).collect();
+        let (exp_min_months, exp_max_months, exp_label) =
+            extract_experience_from_text(&format!("{title} {snippet}"));
+
         out.push(JobListing {
             id: format!("rok_{}", item["id"].as_str().unwrap_or(&out.len().to_string())),
             title,
@@ -1076,9 +1712,12 @@ async fn scrape_remoteok(
             posted_at: if date_str.is_empty() { "Terbaru".to_string() } else { date_str.clone() },
             posted_ts: item["epoch"].as_i64().unwrap_or_else(|| parse_iso_ts(&date_str)),
             url: job_url,
-            snippet: desc.chars().take(240).collect(),
+            snippet,
             salary,
             salary_max: sal_max,
+            exp_min_months,
+            exp_max_months,
+            exp_label,
         });
         if out.len() >= 40 {
             break;
@@ -1153,6 +1792,10 @@ async fn scrape_arbeitnow(
         let ts = if raw_ts > 0 { raw_ts.min(now_ts()) } else { 0 };
         let desc = strip_html(item["description"].as_str().unwrap_or(""));
 
+        let snippet: String = desc.chars().take(240).collect();
+        let (exp_min_months, exp_max_months, exp_label) =
+            extract_experience_from_text(&format!("{title} {snippet}"));
+
         out.push(JobListing {
             id: format!("arb_p{page}_{idx}"),
             title,
@@ -1170,9 +1813,12 @@ async fn scrape_arbeitnow(
             posted_at: if ts > 0 { unix_ts_to_ymd(ts) } else { "Tanpa tanggal".to_string() },
             posted_ts: ts,
             url: job_url,
-            snippet: desc.chars().take(240).collect(),
+            snippet,
             salary: None,
             salary_max: 0,
+            exp_min_months,
+            exp_max_months,
+            exp_label,
         });
         if out.len() >= 35 {
             break;
@@ -1235,6 +1881,10 @@ async fn scrape_working_nomads(
         let date_str = raw_date.chars().take(10).collect::<String>();
         let desc = strip_html(item["description"].as_str().unwrap_or(""));
 
+        let snippet: String = desc.chars().take(240).collect();
+        let (exp_min_months, exp_max_months, exp_label) =
+            extract_experience_from_text(&format!("{title} {snippet}"));
+
         out.push(JobListing {
             id: format!("wn_{idx}"),
             title,
@@ -1245,9 +1895,12 @@ async fn scrape_working_nomads(
             posted_at: if date_str.is_empty() { "Terbaru".to_string() } else { date_str },
             posted_ts: parse_iso_ts(raw_date),
             url: job_url,
-            snippet: desc.chars().take(240).collect(),
+            snippet,
             salary: None,
             salary_max: 0,
+            exp_min_months,
+            exp_max_months,
+            exp_label,
         });
         if out.len() >= 35 {
             break;
@@ -1314,6 +1967,10 @@ async fn scrape_beasiswa_id(
         let is_intern = title.to_lowercase().contains("magang")
             || title.to_lowercase().contains("intern");
 
+        let snippet: String = excerpt.chars().take(240).collect();
+        let (exp_min_months, exp_max_months, exp_label) =
+            extract_experience_from_text(&format!("{title} {snippet}"));
+
         out.push(JobListing {
             id: format!("bid_{}", item["id"].as_i64().unwrap_or(0)),
             title,
@@ -1324,9 +1981,12 @@ async fn scrape_beasiswa_id(
             posted_at: if date_str.is_empty() { "Terbaru".to_string() } else { date_str },
             posted_ts: parse_iso_ts(raw_date),
             url: job_url,
-            snippet: excerpt.chars().take(240).collect(),
+            snippet,
             salary: None,
             salary_max: 0,
+            exp_min_months,
+            exp_max_months,
+            exp_label,
         });
     }
     Ok(out)
@@ -1387,6 +2047,10 @@ async fn scrape_opportunities_for_youth(
             continue;
         }
 
+        let snippet: String = excerpt.chars().take(240).collect();
+        let (exp_min_months, exp_max_months, exp_label) =
+            extract_experience_from_text(&format!("{title} {snippet}"));
+
         out.push(JobListing {
             id: format!("ofy_{}", item["id"].as_i64().unwrap_or(0)),
             title,
@@ -1397,9 +2061,12 @@ async fn scrape_opportunities_for_youth(
             posted_at: if date_str.is_empty() { "Terbaru".to_string() } else { date_str },
             posted_ts: parse_iso_ts(raw_date),
             url: job_url,
-            snippet: excerpt.chars().take(240).collect(),
+            snippet,
             salary: None,
             salary_max: 0,
+            exp_min_months,
+            exp_max_months,
+            exp_label,
         });
     }
     Ok(out)
@@ -1480,6 +2147,10 @@ async fn scrape_youthop(
             .map(parse_iso_ts)
             .unwrap_or(0);
 
+        let snippet = format!("Kategori: {cat}. Klik untuk membuka info pendaftaran lengkap di YouthOp.");
+        let (exp_min_months, exp_max_months, exp_label) =
+            extract_experience_from_text(&format!("{title} {snippet}"));
+
         out.push(JobListing {
             id: format!("yop_{id_num}"),
             title,
@@ -1496,9 +2167,12 @@ async fn scrape_youthop(
             },
             posted_ts: ts,
             url: job_url,
-            snippet: format!("Kategori: {cat}. Klik untuk membuka info pendaftaran lengkap di YouthOp."),
+            snippet,
             salary: None,
             salary_max: 0,
+            exp_min_months,
+            exp_max_months,
+            exp_label,
         });
     }
     Ok(out)
@@ -1511,6 +2185,7 @@ pub async fn search_jobs(
     job_type: String,
     portals: Vec<String>,
     page: Option<u32>,
+    enrich_details: Option<bool>,
 ) -> Result<JobSearchResponse, String> {
     let client = build_client()?;
     let page_num = page.unwrap_or(1).max(1);
@@ -1518,6 +2193,7 @@ pub async fn search_jobs(
     let active: std::collections::HashSet<String> =
         portals.into_iter().map(|p| p.to_lowercase()).collect();
     let all = active.is_empty() || active.contains("all");
+    let top3 = active.contains("top3");
     let only_scholarship = job_type == "scholarship" || active.contains("beasiswa") || active.contains("scholarship");
 
     let mut jobs = Vec::new();
@@ -1527,13 +2203,31 @@ pub async fn search_jobs(
     let mut handles: Vec<tauri::async_runtime::JoinHandle<Result<Vec<JobListing>, String>>> =
         Vec::new();
 
-    if !only_scholarship && (all || active.contains("linkedin")) {
+    if !only_scholarship && (all || top3 || active.contains("linkedin")) {
         let c = client.clone();
         let q = api_query.clone();
         let l = location.clone();
         let jt = job_type.clone();
         handles.push(tauri::async_runtime::spawn(async move {
             scrape_linkedin(&c, &q, &l, &jt, page_num).await
+        }));
+    }
+    if !only_scholarship && (all || top3 || active.contains("jobstreet") || active.contains("indonesia")) {
+        let c = client.clone();
+        let q = api_query.clone();
+        let l = location.clone();
+        let jt = job_type.clone();
+        handles.push(tauri::async_runtime::spawn(async move {
+            scrape_jobstreet(&c, &q, &l, &jt, page_num).await
+        }));
+    }
+    if !only_scholarship && (all || top3 || active.contains("glints") || active.contains("indonesia")) {
+        let c = client.clone();
+        let q = api_query.clone();
+        let l = location.clone();
+        let jt = job_type.clone();
+        handles.push(tauri::async_runtime::spawn(async move {
+            scrape_glints(&c, &q, &l, &jt, page_num).await
         }));
     }
     if !only_scholarship && (all || active.contains("dealls") || active.contains("indonesia")) {
@@ -1550,15 +2244,6 @@ pub async fn search_jobs(
         let jt = job_type.clone();
         handles.push(tauri::async_runtime::spawn(async move {
             scrape_kalibrr(&c, &q, &jt, page_num).await
-        }));
-    }
-    if !only_scholarship && (all || active.contains("jobstreet") || active.contains("indonesia")) {
-        let c = client.clone();
-        let q = api_query.clone();
-        let l = location.clone();
-        let jt = job_type.clone();
-        handles.push(tauri::async_runtime::spawn(async move {
-            scrape_jobstreet(&c, &q, &l, &jt, page_num).await
         }));
     }
     if !only_scholarship && (all || active.contains("himalayas") || active.contains("remote")) {
@@ -1616,7 +2301,7 @@ pub async fn search_jobs(
         }));
     }
     // 3 Portal Beasiswa & Magang (Beasiswa.id, OpportunitiesForYouth, YouthOp)
-    let want_beasiswa = only_scholarship || all || job_type == "intern" || active.contains("beasiswa");
+    let want_beasiswa = only_scholarship || all || (job_type == "intern" && !top3) || active.contains("beasiswa");
     if want_beasiswa {
         if job_type != "intern" {
             let c = client.clone();
@@ -1654,15 +2339,27 @@ pub async fn search_jobs(
         }
     }
 
-    // Default urutan backend: paling terbaru lintas seluruh portal
-    jobs.sort_by(|a, b| b.posted_ts.cmp(&a.posted_ts));
+    // Prioritaskan Top 3 portal Indonesia (LinkedIn, JobStreet, Glints), lalu terbaru di dalam tiap portal
+    jobs.sort_by(|a, b| {
+        source_priority(&a.source)
+            .cmp(&source_priority(&b.source))
+            .then_with(|| b.posted_ts.cmp(&a.posted_ts))
+    });
 
-    // Jika sudah banyak lowongan yang berhasil ditarik, hanya tampilkan peringatan LinkedIn (jika ada)
+    // Pengayaan detail ringan untuk hingga 18 lowongan Top 3 yang belum punya info pengalaman
+    if enrich_details.unwrap_or(true) {
+        enrich_jobs_details(&mut jobs).await;
+    }
+
+    // Jika sudah banyak lowongan yang berhasil ditarik, hanya tampilkan peringatan portal Top 3 (jika ada)
     // agar layar tidak penuh pesan teknis portal sekunder.
     let final_warnings = if !jobs.is_empty() {
         warnings
             .into_iter()
-            .filter(|w| w.to_lowercase().contains("linkedin"))
+            .filter(|w| {
+                let lw = w.to_lowercase();
+                lw.contains("linkedin") || lw.contains("jobstreet") || lw.contains("glints")
+            })
             .collect()
     } else {
         warnings
@@ -1676,9 +2373,11 @@ pub async fn search_jobs(
     })
 }
 
-#[tauri::command]
-pub async fn fetch_job_detail(url: String, source: String) -> Result<String, String> {
-    let client = build_client()?;
+async fn fetch_job_detail_with_client(
+    client: &reqwest::Client,
+    url: &str,
+    source: &str,
+) -> Result<String, String> {
     let target_url = if source.eq_ignore_ascii_case("linkedin") {
         let digits: String = url
             .split('-')
@@ -1690,10 +2389,10 @@ pub async fn fetch_job_detail(url: String, source: String) -> Result<String, Str
         if !digits.is_empty() {
             format!("https://www.linkedin.com/jobs-guest/jobs/api/jobPosting/{digits}")
         } else {
-            url.clone()
+            url.to_string()
         }
     } else {
-        url.clone()
+        url.to_string()
     };
 
     let res = client
@@ -1736,6 +2435,73 @@ pub async fn fetch_job_detail(url: String, source: String) -> Result<String, Str
     }
 
     Err("Detail JD butuh login. Gunakan 'Buka Link Asli'.".to_string())
+}
+
+fn is_generic_snippet(snippet: &str) -> bool {
+    let lower = snippet.to_lowercase();
+    lower.contains("klik untuk memuat")
+        || lower.contains("klik untuk melihat")
+        || lower.contains("klik untuk membuka")
+        || snippet.trim().len() < 80
+}
+
+async fn enrich_jobs_details(jobs: &mut [JobListing]) {
+    let client = match reqwest::Client::builder()
+        .timeout(Duration::from_secs(5))
+        .user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36")
+        .build()
+    {
+        Ok(c) => c,
+        Err(_) => return,
+    };
+
+    let targets: Vec<(usize, String, String)> = jobs
+        .iter()
+        .enumerate()
+        .filter(|(_, job)| {
+            matches!(job.source.as_str(), "LinkedIn" | "JobStreet" | "Glints")
+                && job.exp_min_months.is_none()
+        })
+        .take(18)
+        .map(|(idx, job)| (idx, job.url.clone(), job.source.clone()))
+        .collect();
+
+    for chunk in targets.chunks(5) {
+        let mut handles = Vec::new();
+        for (idx, url, source) in chunk {
+            let c = client.clone();
+            let u = url.clone();
+            let s = source.clone();
+            let i = *idx;
+            handles.push(tauri::async_runtime::spawn(async move {
+                let res = fetch_job_detail_with_client(&c, &u, &s).await;
+                (i, res)
+            }));
+        }
+
+        for handle in handles {
+            if let Ok((idx, Ok(detail_text))) = handle.await {
+                let (min_m, max_m, label) = extract_experience_from_text(&detail_text);
+                if min_m.is_some() {
+                    jobs[idx].exp_min_months = min_m;
+                    jobs[idx].exp_max_months = max_m;
+                    jobs[idx].exp_label = label;
+                }
+                if is_generic_snippet(&jobs[idx].snippet) {
+                    let excerpt: String = clean_text(&detail_text).chars().take(240).collect();
+                    if excerpt.len() > 30 {
+                        jobs[idx].snippet = excerpt;
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[tauri::command]
+pub async fn fetch_job_detail(url: String, source: String) -> Result<String, String> {
+    let client = build_client()?;
+    fetch_job_detail_with_client(&client, &url, &source).await
 }
 
 #[tauri::command]

@@ -3,12 +3,12 @@ Purwakarta, Indonesia | +62 895-0190-1000 | burhanadu@gmail.com | [linkedin.com/
 
 ## SUMMARY
 
-- Mechatronics and Artificial Intelligence undergraduate at Universitas Pendidikan Indonesia (GPA 3.70/4.00, expected 2028) building end-to-end AI/ML, NLP, Computer Vision, TinyML/Embedded IoT, and full-stack software systems. Experienced across Python, PyTorch, Scikit-learn, XGBoost, ONNX INT8, OpenCV, FastAPI, TypeScript, React, Next.js, Rust, Tauri 2, Java, Flutter, and ESP32-S3 C++.
+- Mechatronics and Artificial Intelligence undergraduate at Universitas Pendidikan Indonesia (GPA 3.80/4.00, expected 2028) building end-to-end AI/ML, NLP, Computer Vision, TinyML/Embedded IoT, and full-stack software systems. Experienced across Python, PyTorch, Scikit-learn, XGBoost, ONNX INT8, OpenCV, FastAPI, TypeScript, React, Next.js, Rust, Tauri 2, Java, Flutter, and ESP32-S3 C++.
 
 ## EDUCATION
 
 ### Universitas Pendidikan Indonesia — B.Sc. Mechatronics & Artificial Intelligence | Aug 2024 – Present
-- GPA 3.70/4.00 (Expected 2028); Awarded Best Project App in Advanced Programming (SampahIn) and Best Project in IoT & Machine Learning (HelpBand, Semester 5); Calculus Teaching Assistant.
+- GPA 3.80/4.00 (Expected 2028); Awarded Best Project App in Advanced Programming (SampahIn) and Best Project in IoT & Machine Learning (HelpBand, Semester 5); Calculus Teaching Assistant.
 
 ## EXPERIENCE
 

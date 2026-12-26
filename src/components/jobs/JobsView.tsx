@@ -26,6 +26,8 @@ import {
 import type {
   AnswerTemplate,
   ApplicationStatus,
+  ExperienceFilterId,
+  IslandFilterId,
   JobListing,
   JobSortMode,
   MasterProfile,
@@ -35,13 +37,17 @@ import type {
 import { JobCaptureModal } from "./JobCaptureModal";
 import { StarredJobsLayer } from "./StarredJobsLayer";
 import {
+  EXPERIENCE_FILTERS,
   fetchJobDetailText,
   formatRelativePosted,
+  getExperienceMatchRank,
+  INDONESIA_ISLANDS,
   JOB_FIELD_PRESETS,
   JOB_PORTAL_FILTERS,
   JOB_SORT_OPTIONS,
   JOB_TYPE_FILTERS,
   JOBS_PER_PAGE,
+  matchesIslandFilter,
   openExternalJobUrl,
   searchJobsRealtime,
   sortJobListings,
@@ -55,7 +61,7 @@ import {
   SNAPPY_SPRING,
 } from "@/lib/motion";
 import { PastelBlobEmpty } from "@/components/ui/PastelBlob";
-import { Badge, Button, Card, Input } from "@/components/ui/primitives";
+import { Badge, type BadgeTone, Button, Card, Input } from "@/components/ui/primitives";
 import { ShelfSkeletonGrid } from "@/components/ui/Skeleton";
 
 interface JobsViewProps {
@@ -81,6 +87,34 @@ const SHELF_TINTS = [
   "bg-[#FFD9E6]/60",
 ];
 
+function getSourceBadgeTone(source: string): BadgeTone {
+  if (source === "LinkedIn") return "lavender";
+  if (source === "JobStreet") return "mint";
+  if (source === "Glints") return "peach";
+  return "neutral";
+}
+
+function getExpBadgeTone(expLabel?: string | null): BadgeTone {
+  if (!expLabel) return "neutral";
+  const lower = expLabel.toLowerCase();
+  if (
+    lower.includes("magang") ||
+    lower.includes("0–6") ||
+    lower.includes("0-6") ||
+    lower.includes("< 1") ||
+    lower.includes("fresh")
+  ) {
+    return "peach";
+  }
+  if (lower.includes("1–2") || lower.includes("1-2")) {
+    return "mint";
+  }
+  if (lower.includes("3–5") || lower.includes("3-5") || lower.includes("5+")) {
+    return "lavender";
+  }
+  return "butter";
+}
+
 export function JobsView({
   profile,
   answers,
@@ -102,8 +136,12 @@ export function JobsView({
   const [query, setQuery] = useState("Software Engineer AI");
   const [location, setLocation] = useState("Indonesia");
   const [jobType, setJobType] = useState("all");
-  const [portal, setPortal] = useState("all");
-  const [sortMode, setSortMode] = useState<JobSortMode>("newest");
+  const [portal, setPortal] = useState("top3");
+  const [sortMode, setSortMode] = useState<JobSortMode>("newest_top3");
+  const [islandFilter, setIslandFilter] = useState<IslandFilterId>("all");
+  const [subRegionFilter, setSubRegionFilter] = useState<string>("all");
+  const [expFilter, setExpFilter] = useState<ExperienceFilterId>("all");
+  const [includeRemoteId, setIncludeRemoteId] = useState<boolean>(true);
   const [sortOpen, setSortOpen] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
   const [captureOpen, setCaptureOpen] = useState(false);
@@ -120,10 +158,27 @@ export function JobsView({
   const [detailText, setDetailText] = useState("");
   const [loadingDetail, setLoadingDetail] = useState(false);
 
-  const sortedJobs = useMemo(
-    () => sortJobListings(jobs, sortMode),
-    [jobs, sortMode]
+  const selectedIsland = useMemo(
+    () => INDONESIA_ISLANDS.find((item) => item.id === islandFilter) ?? null,
+    [islandFilter]
   );
+
+  const sortedJobs = useMemo(() => {
+    const baseSorted = sortJobListings(jobs, sortMode);
+    const islandMatched = baseSorted.filter((job) =>
+      matchesIslandFilter(job, islandFilter, subRegionFilter, includeRemoteId)
+    );
+    if (expFilter === "all") return islandMatched;
+
+    const exactMatches: JobListing[] = [];
+    const unspecifiedMatches: JobListing[] = [];
+    for (const job of islandMatched) {
+      const rank = getExperienceMatchRank(job, expFilter);
+      if (rank === 0) exactMatches.push(job);
+      else if (rank === 1) unspecifiedMatches.push(job);
+    }
+    return [...exactMatches, ...unspecifiedMatches];
+  }, [jobs, sortMode, islandFilter, subRegionFilter, includeRemoteId, expFilter]);
 
   useEffect(() => {
     if (!sortOpen && !filterOpen) return;
@@ -158,19 +213,57 @@ export function JobsView({
   }, [sortOpen, filterOpen]);
 
   const activeFilterCount =
-    (jobType !== "all" ? 1 : 0) + (portal !== "all" ? 1 : 0);
+    (jobType !== "all" ? 1 : 0) +
+    (portal !== "top3" ? 1 : 0) +
+    (islandFilter !== "all" ? 1 : 0) +
+    (subRegionFilter !== "all" ? 1 : 0) +
+    (expFilter !== "all" ? 1 : 0);
   const activeTypeLabel =
     JOB_TYPE_FILTERS.find((t) => t.id === jobType)?.label ?? "Semua";
   const activePortalLabel =
-    JOB_PORTAL_FILTERS.find((p) => p.id === portal)?.label ?? "Semua";
+    JOB_PORTAL_FILTERS.find((p) => p.id === portal)?.label ?? "Top 3 ID";
 
   const activeSortLabel =
     JOB_SORT_OPTIONS.find((opt) => opt.id === sortMode)?.label ??
-    "Terbaru (Semua Portal)";
+    "Terbaru (Top 3 ID)";
+
+  const resetAllFilters = () => {
+    setJobType("all");
+    setPortal("top3");
+    setIslandFilter("all");
+    setSubRegionFilter("all");
+    setExpFilter("all");
+    setIncludeRemoteId(true);
+    setLocation("Indonesia");
+    setCurrentPage(1);
+  };
+
+  const handleSelectIsland = (nextIsland: IslandFilterId) => {
+    setIslandFilter(nextIsland);
+    setSubRegionFilter("all");
+    setCurrentPage(1);
+    const meta = INDONESIA_ISLANDS.find((item) => item.id === nextIsland);
+    if (!meta || nextIsland === "all") {
+      setLocation("Indonesia");
+      return;
+    }
+    setLocation(meta.searchLocation || meta.label);
+  };
+
+  const handleSelectSubRegion = (nextSubId: string, searchLoc?: string) => {
+    setSubRegionFilter(nextSubId);
+    setCurrentPage(1);
+    if (nextSubId === "all") {
+      setLocation(selectedIsland?.searchLocation || selectedIsland?.label || "Indonesia");
+      return;
+    }
+    setLocation(searchLoc || nextSubId);
+  };
 
   const renderSortIcon = (id: JobSortMode, active: boolean) => {
     const cls = `h-3.5 w-3.5 shrink-0 ${active ? "text-[#4C5BD4]" : "text-[#6B7089]"}`;
     switch (id) {
+      case "newest_top3":
       case "newest":
         return <Clock className={cls} strokeWidth={1.75} />;
       case "salary_desc":
@@ -188,12 +281,13 @@ export function JobsView({
     return sortedJobs.slice(start, start + JOBS_PER_PAGE);
   }, [sortedJobs, currentPage]);
 
-  const handleSearch = async (customQuery?: string) => {
+  const handleSearch = async (customQuery?: string, customLocation?: string) => {
     const q = (customQuery ?? query).trim();
     if (!q) {
       onNotify("Masukkan kata kunci pencarian.");
       return;
     }
+    const targetLocation = (customLocation ?? location).trim() || "Indonesia";
     setLoading(true);
     setJobs([]);
     setWarnings([]);
@@ -202,10 +296,11 @@ export function JobsView({
     try {
       const res = await searchJobsRealtime({
         query: q,
-        location: location.trim() || "Indonesia",
+        location: targetLocation,
         jobType,
         portals: [portal],
         page: 1,
+        enrichDetails: true,
       });
       setJobs(res.jobs);
       setWarnings(res.warnings);
@@ -234,6 +329,7 @@ export function JobsView({
         jobType,
         portals: [portal],
         page: nextRemote,
+        enrichDetails: true,
       });
       const existing = new Set(jobs.map((j) => j.url));
       const fresh = res.jobs.filter((j) => !existing.has(j.url));
@@ -474,9 +570,114 @@ export function JobsView({
               onClick={() => void handleSearch()}
             >
               <Search className="h-4 w-4" strokeWidth={1.5} />
-              {loading ? "Mencari..." : "Cari"}
+              {loading ? "Memverifikasi..." : "Cari"}
             </Button>
           </div>
+        </div>
+
+        {loading && (
+          <p className="text-[11px] font-medium text-[#4C5BD4]">
+            Mencari & memverifikasi pengalaman dari Top 3 ID...
+          </p>
+        )}
+
+        {/* Filter Pulau + Pengalaman */}
+        <div className="space-y-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="inline-flex items-center gap-1.5 rounded-[12px] border border-[#E7E8F0] bg-[#FAFBFD] px-2.5 py-1.5 text-xs text-[#6B7089]">
+              <MapPin className="h-3.5 w-3.5 text-[#4C5BD4]" strokeWidth={1.75} />
+              <span className="font-medium">Pulau</span>
+              <select
+                aria-label="Filter Pulau"
+                value={islandFilter}
+                onChange={(e) => handleSelectIsland(e.target.value as IslandFilterId)}
+                className="bg-transparent font-semibold text-[#23263A] focus:outline-none cursor-pointer"
+              >
+                {INDONESIA_ISLANDS.map((island) => (
+                  <option key={island.id} value={island.id}>
+                    {island.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="inline-flex items-center gap-1.5 rounded-[12px] border border-[#E7E8F0] bg-[#FAFBFD] px-2.5 py-1.5 text-xs text-[#6B7089]">
+              <Briefcase className="h-3.5 w-3.5 text-[#4C5BD4]" strokeWidth={1.75} />
+              <span className="font-medium">Pengalaman</span>
+              <select
+                aria-label="Filter Pengalaman"
+                value={expFilter}
+                onChange={(e) => {
+                  setExpFilter(e.target.value as ExperienceFilterId);
+                  setCurrentPage(1);
+                }}
+                className="bg-transparent font-semibold text-[#23263A] focus:outline-none cursor-pointer"
+              >
+                {EXPERIENCE_FILTERS.map((exp) => (
+                  <option key={exp.id} value={exp.id}>
+                    {exp.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            {islandFilter !== "all" && islandFilter !== "remote_id" && (
+              <button
+                type="button"
+                aria-pressed={includeRemoteId}
+                onClick={() => {
+                  setIncludeRemoteId((prev) => !prev);
+                  setCurrentPage(1);
+                }}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-medium transition-colors cursor-pointer ${
+                  includeRemoteId
+                    ? "border-[#AAB6FF] bg-[#EEF0FF] text-[#4C5BD4]"
+                    : "border-[#E7E8F0] bg-white text-[#6B7089] hover:border-[#C9D0F0]"
+                }`}
+              >
+                {includeRemoteId && <Check className="h-3 w-3" strokeWidth={2.25} />}
+                <span>Sertakan Remote ID</span>
+              </button>
+            )}
+          </div>
+
+          {selectedIsland?.subRegions && selectedIsland.subRegions.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="mr-1 text-[11px] font-medium text-[#9398B0]">
+                Sub-wilayah:
+              </span>
+              <button
+                type="button"
+                onClick={() => handleSelectSubRegion("all")}
+                className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
+                  subRegionFilter === "all"
+                    ? "border-[#AAB6FF] bg-[#EEF0FF] text-[#4C5BD4]"
+                    : "border-[#E7E8F0] bg-white text-[#6B7089] hover:border-[#C9D0F0] hover:text-[#23263A]"
+                }`}
+              >
+                Semua {selectedIsland.label}
+              </button>
+              {selectedIsland.subRegions.map((sub) => {
+                const active = subRegionFilter === sub.id;
+                return (
+                  <button
+                    key={sub.id}
+                    type="button"
+                    onClick={() =>
+                      handleSelectSubRegion(sub.id, sub.searchLocation)
+                    }
+                    className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
+                      active
+                        ? "border-[#AAB6FF] bg-[#EEF0FF] text-[#4C5BD4]"
+                        : "border-[#E7E8F0] bg-white text-[#6B7089] hover:border-[#C9D0F0] hover:text-[#23263A]"
+                    }`}
+                  >
+                    {sub.label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {/* Preset & Filter Pills */}
@@ -516,10 +717,10 @@ export function JobsView({
                 {activeFilterCount > 0
                   ? `: ${[
                       jobType !== "all" ? activeTypeLabel : null,
-                      portal !== "all" ? activePortalLabel : null,
+                      portal !== "top3" ? activePortalLabel : null,
                     ]
                       .filter(Boolean)
-                      .join(" · ")}`
+                      .join(" · ") || `${activeFilterCount} aktif`}`
                   : ""}
               </span>
               {activeFilterCount > 0 && (
@@ -555,10 +756,7 @@ export function JobsView({
                       {activeFilterCount > 0 && (
                         <button
                           type="button"
-                          onClick={() => {
-                            setJobType("all");
-                            setPortal("all");
-                          }}
+                          onClick={resetAllFilters}
                           className="text-[11px] font-medium text-[#4C5BD4] hover:underline cursor-pointer"
                         >
                           Reset
@@ -654,7 +852,7 @@ export function JobsView({
             Mulai cari lowongan
           </p>
           <p className="text-xs text-[#6B7089]">
-            Prioritas LinkedIn + Portal ID (Dealls, Kalibrr, JobStreet) + Remote Global.
+            Prioritas Top 3 ID (LinkedIn, JobStreet, Glints) lengkap dengan filter Pulau &amp; Pengalaman.
           </p>
         </Card>
       ) : (
@@ -689,11 +887,7 @@ export function JobsView({
                         <div className="flex min-w-0 items-center gap-1.5">
                           <Badge
                             className="max-w-[95px] truncate"
-                            tone={
-                              job.source === "LinkedIn"
-                                ? "lavender"
-                                : "neutral"
-                            }
+                            tone={getSourceBadgeTone(job.source)}
                           >
                             {job.source}
                           </Badge>
@@ -751,6 +945,11 @@ export function JobsView({
                             />
                             <span className="truncate">{job.location}</span>
                           </p>
+                          <div className="pt-0.5">
+                            <Badge tone={getExpBadgeTone(job.expLabel)}>
+                              {job.expLabel || "Tidak disebutkan"}
+                            </Badge>
+                          </div>
                         </div>
 
                         <div className="flex items-center justify-between border-t border-[#E7E8F0] pt-3 text-[11px] text-[#9398B0]">
@@ -847,11 +1046,16 @@ export function JobsView({
                 <div className="flex items-start justify-between gap-4 border-b border-[#E7E8F0] px-6 py-5">
                   <div className="space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Badge tone="lavender">{activeJob.source}</Badge>
+                      <Badge tone={getSourceBadgeTone(activeJob.source)}>
+                        {activeJob.source}
+                      </Badge>
                       <Badge
                         tone={activeJob.jobType === "Magang" ? "peach" : "mint"}
                       >
                         {activeJob.jobType}
+                      </Badge>
+                      <Badge tone={getExpBadgeTone(activeJob.expLabel)}>
+                        {activeJob.expLabel || "Tidak disebutkan"}
                       </Badge>
                       {activeJob.salary && (
                         <Badge tone="mint">{activeJob.salary}</Badge>
