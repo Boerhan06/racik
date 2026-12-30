@@ -127,7 +127,7 @@ export function ExportModal({
           onClick={(e) => {
             if (e.target === e.currentTarget) onClose();
           }}
-          className="no-print fixed inset-0 z-50 flex items-center justify-center bg-[#23263A]/30 p-4 backdrop-blur-[2px]"
+          className="no-print fixed inset-0 z-50 flex items-center justify-center bg-[#1B0F2E]/30 p-4 backdrop-blur-[2px]"
         >
           <motion.div
             initial={{ opacity: 0, scale: 0.95, y: 12 }}
@@ -139,7 +139,7 @@ export function ExportModal({
             <Card className="w-full max-h-[90vh] overflow-y-auto p-6 shadow-[var(--shadow-float)] space-y-5">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
-                  <h2 className="text-[18px] font-semibold text-[#23263A]">
+                  <h2 className="text-[18px] font-semibold text-[#1B0F2E]">
                     Export CV
                   </h2>
                   <Badge tone="lavender">A4</Badge>
@@ -161,8 +161,8 @@ export function ExportModal({
               <div
                 className={`rounded-[14px] p-4 space-y-2.5 ${
                   audit.passed
-                    ? "bg-[#CFF1E3]/60 text-[#1F6B50]"
-                    : "bg-[#F9C6CF]/50 text-[#8A1F3A]"
+                    ? "bg-[#F3EEF9]/60 text-[#4C1D95]"
+                    : "bg-[#F3EEF9]/50 text-[#4C1D95]"
                 }`}
               >
                 <div className="flex items-center justify-between gap-2 text-xs font-semibold">
@@ -190,7 +190,7 @@ export function ExportModal({
                 )}
 
                 {audit.warnings.length > 0 && (
-                  <div className="rounded-[10px] bg-[#FFF1C2] px-3 py-2 text-xs text-[#7A5B00] space-y-1">
+                  <div className="rounded-[10px] bg-[#F3EEF9] px-3 py-2 text-xs text-[#4C1D95] space-y-1">
                     <p className="flex items-center gap-1.5 font-semibold">
                       <AlertTriangle className="h-3.5 w-3.5" strokeWidth={1.75} />
                       Catatan ({audit.warnings.length})
@@ -209,7 +209,7 @@ export function ExportModal({
                       type="checkbox"
                       checked={overrideGate}
                       onChange={(e) => setOverrideGate(e.target.checked)}
-                      className="rounded border-[#8A1F3A]/40"
+                      className="rounded border-[#4C1D95]/40"
                     />
                     <span>Saya sudah review dan tetap ingin export</span>
                   </label>
@@ -218,10 +218,10 @@ export function ExportModal({
 
               {/* Bahasa Heading Tunggal */}
               <div className="flex items-center justify-between gap-3">
-                <span className="text-xs font-medium text-[#6B7089]">
+                <span className="text-xs font-medium text-[#5C4D73]">
                   Bahasa Heading CV
                 </span>
-                <div className="flex rounded-full border border-[#E7E8F0] bg-[#F7F7FB] p-0.5">
+                <div className="flex rounded-full border border-[#E6DDF2] bg-[#FAF8FD] p-0.5">
                   {(
                     [
                       { id: "en", label: "English (ATS)" },
@@ -234,8 +234,8 @@ export function ExportModal({
                       onClick={() => onLanguageChange(opt.id)}
                       className={`rounded-full px-3 py-1 text-xs font-medium cursor-pointer transition-colors ${
                         language === opt.id
-                          ? "bg-[#BFC8FF] text-[#23263A]"
-                          : "text-[#6B7089]"
+                          ? "bg-[#4C1D95] text-white"
+                          : "text-[#5C4D73]"
                       }`}
                     >
                       {opt.label}
@@ -254,20 +254,20 @@ export function ExportModal({
                   onClick={() => setFormat("docx")}
                   className={`flex flex-col items-start gap-2 rounded-[14px] border p-3.5 text-left transition-colors cursor-pointer ${
                     format === "docx"
-                      ? "border-[#4C5BD4] bg-[#EEF0FF]/70"
-                      : "border-[#E7E8F0] bg-white hover:bg-[#F7F7FB]"
+                      ? "border-[#4C1D95] bg-[#F3EEF9]/70"
+                      : "border-[#E6DDF2] bg-white hover:bg-[#FAF8FD]"
                   }`}
                 >
                   <div className="flex w-full items-center justify-between">
                     <FileText
-                      className="h-5 w-5 text-[#4C5BD4]"
+                      className="h-5 w-5 text-[#4C1D95]"
                       strokeWidth={1.5}
                     />
                     <Badge tone="mint">ATS</Badge>
                   </div>
                   <div>
-                    <p className="text-sm font-semibold text-[#23263A]">DOCX</p>
-                    <p className="text-[11px] text-[#6B7089]">Word siap edit</p>
+                    <p className="text-sm font-semibold text-[#1B0F2E]">DOCX</p>
+                    <p className="text-[11px] text-[#5C4D73]">Word siap edit</p>
                   </div>
                 </motion.button>
 
@@ -279,24 +279,24 @@ export function ExportModal({
                   onClick={() => setFormat("pdf")}
                   className={`flex flex-col items-start gap-2 rounded-[14px] border p-3.5 text-left transition-colors cursor-pointer ${
                     format === "pdf"
-                      ? "border-[#4C5BD4] bg-[#EEF0FF]/70"
-                      : "border-[#E7E8F0] bg-white hover:bg-[#F7F7FB]"
+                      ? "border-[#4C1D95] bg-[#F3EEF9]/70"
+                      : "border-[#E6DDF2] bg-white hover:bg-[#FAF8FD]"
                   }`}
                 >
                   <Printer
-                    className="h-5 w-5 text-[#4C5BD4]"
+                    className="h-5 w-5 text-[#4C1D95]"
                     strokeWidth={1.5}
                   />
                   <div>
-                    <p className="text-sm font-semibold text-[#23263A]">PDF</p>
-                    <p className="text-[11px] text-[#6B7089]">Siap kirim A4</p>
+                    <p className="text-sm font-semibold text-[#1B0F2E]">PDF</p>
+                    <p className="text-[11px] text-[#5C4D73]">Siap kirim A4</p>
                   </div>
                 </motion.button>
               </div>
 
               {/* Nama file */}
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#6B7089]">
+                <label className="text-xs font-medium text-[#5C4D73]">
                   Nama File
                 </label>
                 <div className="flex items-center gap-2">
@@ -305,19 +305,19 @@ export function ExportModal({
                     onChange={(e) => setFileName(e.target.value)}
                     placeholder="Burhan_Abdur_Rahman_CV"
                   />
-                  <span className="text-xs font-medium text-[#6B7089]">
+                  <span className="text-xs font-medium text-[#5C4D73]">
                     .{format}
                   </span>
                 </div>
               </div>
 
               {/* Ringkasan */}
-              <div className="flex flex-wrap items-center gap-2 rounded-[12px] bg-[#F7F7FB] px-3.5 py-2.5 text-xs text-[#6B7089]">
+              <div className="flex flex-wrap items-center gap-2 rounded-[12px] bg-[#FAF8FD] px-3.5 py-2.5 text-xs text-[#5C4D73]">
                 <span
                   className="h-3 w-3 rounded-full border border-white shadow-xs"
                   style={{ backgroundColor: accentHex }}
                 />
-                <strong className="text-[#23263A]">{templateMeta.name}</strong>
+                <strong className="text-[#1B0F2E]">{templateMeta.name}</strong>
                 <span>·</span>
                 <span>{fontMeta.label}</span>
               </div>

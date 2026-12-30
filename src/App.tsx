@@ -92,19 +92,31 @@ type ScreenId =
   | "answers"
   | "settings";
 
-const SIDEBAR_NAV: Array<{
-  id: ScreenId;
-  label: string;
-  icon: typeof Home;
+const SIDEBAR_GROUPS: Array<{
+  title: string;
+  items: Array<{ id: ScreenId; label: string; icon: typeof Home }>;
 }> = [
-  { id: "home", label: "Beranda", icon: Home },
-  { id: "jobs", label: "Lowongan", icon: Briefcase },
-  { id: "vault", label: "Brankas", icon: Archive },
-  { id: "import", label: "Dokumen", icon: FileUp },
-  { id: "editor", label: "Editor", icon: FileEdit },
-  { id: "templates", label: "Template", icon: LayoutTemplate },
-  { id: "answers", label: "Jawaban", icon: MessageSquareText },
-  { id: "settings", label: "Pengaturan", icon: Settings },
+  {
+    title: "Karier",
+    items: [
+      { id: "home", label: "Beranda", icon: Home },
+      { id: "jobs", label: "Lowongan", icon: Briefcase },
+      { id: "vault", label: "Brankas", icon: Archive },
+    ],
+  },
+  {
+    title: "CV & Lamaran",
+    items: [
+      { id: "import", label: "Dokumen", icon: FileUp },
+      { id: "editor", label: "Editor", icon: FileEdit },
+      { id: "templates", label: "Template", icon: LayoutTemplate },
+      { id: "answers", label: "Jawaban", icon: MessageSquareText },
+    ],
+  },
+  {
+    title: "Sistem",
+    items: [{ id: "settings", label: "Pengaturan", icon: Settings }],
+  },
 ];
 
 const MOBILE_PRIMARY_NAV: Array<{
@@ -472,7 +484,8 @@ export default function App() {
 
   const isDesktop = isTauriRuntime();
   const activeScreenLabel =
-    SIDEBAR_NAV.find((item) => item.id === screen)?.label ?? "Beranda";
+    SIDEBAR_GROUPS.flatMap((g) => g.items).find((item) => item.id === screen)
+      ?.label ?? "Beranda";
   const isMoreScreenActive = MOBILE_MORE_NAV.some((item) => item.id === screen);
   const titleContextLabel = jobDraft.company
     ? `${jobDraft.company}${jobDraft.role ? ` - ${jobDraft.role}` : ""}`
@@ -523,7 +536,7 @@ export default function App() {
         ) : (
         <div className="flex min-h-0 flex-1 flex-col md:flex-row">
           {/* Header Atas Khusus Mobile */}
-          <header className="md:hidden no-print sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-[#E7E8F0] bg-white/95 px-4 py-2.5 backdrop-blur-xs">
+          <header className="md:hidden no-print sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-[#E6DDF2] bg-white/95 px-4 py-2.5 backdrop-blur-xs">
             <button
               type="button"
               onClick={() => {
@@ -534,10 +547,10 @@ export default function App() {
             >
               <RacikLogo className="h-8 w-8 shrink-0 rounded-[9px] shadow-xs" />
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold leading-tight text-[#23263A]">
+                <p className="truncate text-sm font-semibold leading-tight text-[#1B0F2E]">
                   {activeScreenLabel}
                 </p>
-                <p className="truncate text-[11px] leading-tight text-[#6B7089]">
+                <p className="truncate text-[11px] leading-tight text-[#5C4D73]">
                   Racik
                 </p>
               </div>
@@ -548,7 +561,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => void handleInstallGlobalUpdate()}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#4C5BD4] px-3 text-xs font-semibold text-white shadow-xs transition-colors active:bg-[#3B49C2] cursor-pointer"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#4C1D95] px-3 text-xs font-semibold text-white shadow-xs transition-colors active:bg-[#3B0764] cursor-pointer"
                   title={`Pasang pembaruan v${updateState.version}`}
                 >
                   <Download className="h-3.5 w-3.5 shrink-0" />
@@ -561,7 +574,7 @@ export default function App() {
                 onClick={() => void handleSignOut()}
                 aria-label="Keluar dari akun Google"
                 title="Keluar dari akun Google"
-                className="flex h-11 w-11 items-center justify-center rounded-[12px] text-[#6B7089] transition-colors hover:bg-[#F2F3F9] hover:text-[#B91C1C] cursor-pointer"
+                className="flex h-11 w-11 items-center justify-center rounded-[12px] text-[#5C4D73] transition-colors hover:bg-[#F3EEF9] hover:text-[#B91C1C] cursor-pointer"
               >
                 <LogOut className="h-[18px] w-[18px]" strokeWidth={1.75} />
               </button>
@@ -570,7 +583,7 @@ export default function App() {
 
           {/* Sidebar Kiri Ramping (Desktop / Tablet) */}
           <aside
-            className={`no-print hidden md:flex w-[84px] lg:w-[208px] shrink-0 flex-col justify-between border-r border-[#E7E8F0] bg-white px-3 py-6 ${
+            className={`no-print hidden md:flex w-[84px] lg:w-[208px] shrink-0 flex-col justify-between border-r border-[#E6DDF2] bg-white px-3 py-6 ${
               isDesktop ? "h-full overflow-y-auto" : "sticky top-0 h-[100dvh]"
             }`}
           >
@@ -586,49 +599,57 @@ export default function App() {
             >
               <RacikLogo className="h-9 w-9 shrink-0 rounded-[10px] shadow-xs" />
               <div className="hidden lg:block">
-                <p className="text-base font-semibold leading-none tracking-tight text-[#23263A]">
+                <p className="text-base font-semibold leading-none tracking-tight text-[#1B0F2E]">
                   Racik
                 </p>
-                <p className="mt-1 text-[11px] text-[#6B7089]">CV Offline</p>
+                <p className="mt-1 text-[11px] text-[#5C4D73]">CV Offline</p>
               </div>
             </motion.button>
 
-            {/* Menu Utama dengan shared layoutId pill */}
-            <nav className="space-y-1">
-              {SIDEBAR_NAV.map((item) => {
-                const Icon = item.icon;
-                const active = screen === item.id;
-                return (
-                  <motion.button
-                    key={item.id}
-                    type="button"
-                    whileTap={{ scale: 0.97 }}
-                    transition={SNAPPY_SPRING}
-                    onClick={() => setScreen(item.id)}
-                    title={item.label}
-                    className={`relative flex w-full items-center justify-center lg:justify-start gap-3 rounded-[12px] px-3 py-2.5 text-sm font-medium transition-colors cursor-pointer ${
-                      active
-                        ? "text-[#4C5BD4]"
-                        : "text-[#6B7089] hover:text-[#23263A]"
-                    }`}
-                  >
-                    {active && (
-                      <motion.span
-                        layoutId="sidebar-active-pill"
+            {/* Menu Utama terkelompok (Miller's Law & antislop-ui Scaffold Sidebar) */}
+            <nav aria-label="Navigasi utama" className="space-y-5">
+              {SIDEBAR_GROUPS.map((group) => (
+                <div key={group.title} className="space-y-1">
+                  <p className="hidden lg:block px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[#8677A1]">
+                    {group.title}
+                  </p>
+                  {group.items.map((item) => {
+                    const Icon = item.icon;
+                    const active = screen === item.id;
+                    return (
+                      <motion.button
+                        key={item.id}
+                        type="button"
+                        whileTap={{ scale: 0.97 }}
                         transition={SNAPPY_SPRING}
-                        className="absolute inset-0 rounded-[12px] bg-[#EEF0FF]"
-                      />
-                    )}
-                    <Icon
-                      className="relative z-10 h-[18px] w-[18px] shrink-0"
-                      strokeWidth={1.5}
-                    />
-                    <span className="relative z-10 hidden lg:inline">
-                      {item.label}
-                    </span>
-                  </motion.button>
-                );
-              })}
+                        onClick={() => setScreen(item.id)}
+                        title={item.label}
+                        aria-current={active ? "page" : undefined}
+                        className={`relative flex min-h-[40px] w-full items-center justify-center lg:justify-start gap-3 rounded-[10px] px-3 py-2 text-sm font-medium transition-colors cursor-pointer ${
+                          active
+                            ? "text-white"
+                            : "text-[#5C4D73] hover:bg-[#F3EEF9] hover:text-[#1B0F2E]"
+                        }`}
+                      >
+                        {active && (
+                          <motion.span
+                            layoutId="sidebar-active-pill"
+                            transition={SNAPPY_SPRING}
+                            className="absolute inset-0 rounded-[10px] bg-[#4C1D95] shadow-[0_4px_12px_-4px_rgba(76,29,149,0.5)]"
+                          />
+                        )}
+                        <Icon
+                          className="relative z-10 h-[18px] w-[18px] shrink-0"
+                          strokeWidth={active ? 2 : 1.6}
+                        />
+                        <span className="relative z-10 hidden lg:inline">
+                          {item.label}
+                        </span>
+                      </motion.button>
+                    );
+                  })}
+                </div>
+              ))}
             </nav>
           </div>
 
@@ -641,7 +662,7 @@ export default function App() {
                 whileTap={{ scale: 0.97 }}
                 transition={SNAPPY_SPRING}
                 onClick={() => void handleInstallGlobalUpdate()}
-                className="flex w-full items-center justify-center lg:justify-start gap-2 rounded-[12px] bg-[#4C5BD4] px-3 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#3B49C2] cursor-pointer"
+                className="flex w-full items-center justify-center lg:justify-start gap-2 rounded-[12px] bg-[#4C1D95] px-3 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#3B0764] cursor-pointer"
                 title={`Pasang pembaruan v${updateState.version}`}
               >
                 <Download className="h-3.5 w-3.5 shrink-0" />
@@ -657,23 +678,23 @@ export default function App() {
               whileTap={{ scale: 0.97 }}
               transition={SNAPPY_SPRING}
               onClick={() => setDonateOpen(true)}
-              className="flex w-full items-center justify-center lg:justify-start gap-2.5 rounded-[12px] bg-[#FFF1C2]/75 px-3 py-2 text-xs font-semibold text-[#7A5B00] shadow-[var(--shadow-control)] transition-colors hover:bg-[#FFF1C2] cursor-pointer"
+              className="flex min-h-[40px] w-full items-center justify-center lg:justify-start gap-2.5 rounded-[10px] border border-[#E6DDF2] bg-[#F3EEF9] px-3 py-2 text-xs font-semibold text-[#4C1D95] transition-colors hover:bg-[#E9E0F7] cursor-pointer"
               title="Dukung Racik via Saweria"
             >
-              <Heart className="h-3.5 w-3.5 shrink-0 fill-[#D97706] text-[#D97706]" />
+              <Heart className="h-3.5 w-3.5 shrink-0 fill-[#4C1D95] text-[#4C1D95]" />
               <span className="hidden lg:inline">Dukung (Saweria)</span>
             </motion.button>
 
-            <div className="flex items-center justify-between gap-2 rounded-full bg-[#F7F7FB] px-3 py-2 text-[11px] font-medium text-[#6B7089]">
+            <div className="flex items-center justify-between gap-2 rounded-full bg-[#FAF8FD] px-3 py-2 text-[11px] font-medium text-[#5C4D73]">
               <span className="hidden lg:inline-flex items-center gap-1.5 truncate">
-                <Cloud className="h-3.5 w-3.5 shrink-0 text-[#4C5BD4]" />
+                <Cloud className="h-3.5 w-3.5 shrink-0 text-[#4C1D95]" />
                 <span className="truncate">{authUser.email}</span>
               </span>
               <button
                 type="button"
                 onClick={() => void handleSignOut()}
                 title="Keluar dari akun Google"
-                className="mx-auto lg:mx-0 inline-flex items-center gap-1 text-[#6B7089] hover:text-[#B91C1C] cursor-pointer"
+                className="mx-auto lg:mx-0 inline-flex items-center gap-1 text-[#5C4D73] hover:text-[#B91C1C] cursor-pointer"
               >
                 <LogOut className="h-3.5 w-3.5" />
               </button>
@@ -846,7 +867,7 @@ export default function App() {
           {/* Navigasi Bawah Khusus Mobile */}
           <nav
             aria-label="Navigasi utama mobile"
-            className="md:hidden no-print fixed inset-x-0 bottom-0 z-40 border-t border-[#E7E8F0] bg-white/95 backdrop-blur-sm pb-safe"
+            className="md:hidden no-print fixed inset-x-0 bottom-0 z-40 border-t border-[#E6DDF2] bg-white/95 backdrop-blur-sm pb-safe"
           >
             <div className="grid grid-cols-5">
               {MOBILE_PRIMARY_NAV.map((item) => {
@@ -862,13 +883,13 @@ export default function App() {
                     }}
                     className={`flex min-h-[52px] flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] font-medium transition-colors cursor-pointer ${
                       active
-                        ? "text-[#4C5BD4]"
-                        : "text-[#6B7089] active:text-[#23263A]"
+                        ? "text-[#4C1D95]"
+                        : "text-[#5C4D73] active:text-[#1B0F2E]"
                     }`}
                   >
                     <span
                       className={`flex h-7 w-11 items-center justify-center rounded-full transition-colors ${
-                        active ? "bg-[#EEF0FF]" : ""
+                        active ? "bg-[#F3EEF9]" : ""
                       }`}
                     >
                       <Icon className="h-[18px] w-[18px]" strokeWidth={active ? 2 : 1.75} />
@@ -884,13 +905,13 @@ export default function App() {
                 onClick={() => setMobileMoreOpen((prev) => !prev)}
                 className={`flex min-h-[52px] flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] font-medium transition-colors cursor-pointer ${
                   mobileMoreOpen || isMoreScreenActive
-                    ? "text-[#4C5BD4]"
-                    : "text-[#6B7089] active:text-[#23263A]"
+                    ? "text-[#4C1D95]"
+                    : "text-[#5C4D73] active:text-[#1B0F2E]"
                 }`}
               >
                 <span
                   className={`flex h-7 w-11 items-center justify-center rounded-full transition-colors ${
-                    mobileMoreOpen || isMoreScreenActive ? "bg-[#EEF0FF]" : ""
+                    mobileMoreOpen || isMoreScreenActive ? "bg-[#F3EEF9]" : ""
                   }`}
                 >
                   <MoreHorizontal
@@ -915,7 +936,7 @@ export default function App() {
                   exit={{ opacity: 0 }}
                   transition={FADE_TRANSITION}
                   onClick={() => setMobileMoreOpen(false)}
-                  className="fixed inset-0 z-40 bg-[#23263A]/35 backdrop-blur-[1px]"
+                  className="fixed inset-0 z-40 bg-[#1B0F2E]/35 backdrop-blur-[1px]"
                 />
                 <motion.div
                   role="dialog"
@@ -925,16 +946,16 @@ export default function App() {
                   animate={{ y: 0 }}
                   exit={{ y: "100%" }}
                   transition={SNAPPY_SPRING}
-                  className="fixed inset-x-0 bottom-0 z-50 rounded-t-[20px] border-t border-[#E7E8F0] bg-white px-4 pt-3 pb-safe shadow-[var(--shadow-float)]"
+                  className="fixed inset-x-0 bottom-0 z-50 rounded-t-[20px] border-t border-[#E6DDF2] bg-white px-4 pt-3 pb-safe shadow-[var(--shadow-float)]"
                 >
                   <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-[#DCE0EE]" />
                   <div className="flex items-center justify-between pb-2">
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-[#23263A]">
+                      <p className="text-sm font-semibold text-[#1B0F2E]">
                         Menu Lainnya
                       </p>
                       {authUser.email && (
-                        <p className="truncate text-[11px] text-[#6B7089]">
+                        <p className="truncate text-[11px] text-[#5C4D73]">
                           {authUser.email}
                         </p>
                       )}
@@ -943,7 +964,7 @@ export default function App() {
                       type="button"
                       aria-label="Tutup"
                       onClick={() => setMobileMoreOpen(false)}
-                      className="flex h-11 w-11 items-center justify-center rounded-[12px] text-[#6B7089] hover:bg-[#F2F3F9] hover:text-[#23263A] cursor-pointer"
+                      className="flex h-11 w-11 items-center justify-center rounded-[12px] text-[#5C4D73] hover:bg-[#F3EEF9] hover:text-[#1B0F2E] cursor-pointer"
                     >
                       <X className="h-5 w-5" />
                     </button>
@@ -963,8 +984,8 @@ export default function App() {
                           }}
                           className={`flex min-h-[48px] w-full items-center gap-3 rounded-[12px] px-3.5 py-2.5 text-sm font-medium transition-colors cursor-pointer ${
                             active
-                              ? "bg-[#EEF0FF] font-semibold text-[#4C5BD4]"
-                              : "text-[#23263A] active:bg-[#F2F3F9]"
+                              ? "bg-[#F3EEF9] font-semibold text-[#4C1D95]"
+                              : "text-[#1B0F2E] active:bg-[#F3EEF9]"
                           }`}
                         >
                           <Icon className="h-5 w-5 shrink-0" strokeWidth={1.75} />
@@ -973,7 +994,7 @@ export default function App() {
                       );
                     })}
 
-                    <div className="my-2 border-t border-[#ECEEF5]" />
+                    <div className="my-2 border-t border-[#E6DDF2]" />
 
                     <button
                       type="button"
@@ -981,9 +1002,9 @@ export default function App() {
                         setMobileMoreOpen(false);
                         setDonateOpen(true);
                       }}
-                      className="flex min-h-[48px] w-full items-center gap-3 rounded-[12px] bg-[#FFF1C2]/75 px-3.5 py-2.5 text-sm font-semibold text-[#7A5B00] transition-colors active:bg-[#FFF1C2] cursor-pointer"
+                      className="flex min-h-[48px] w-full items-center gap-3 rounded-[12px] bg-[#F3EEF9]/75 px-3.5 py-2.5 text-sm font-semibold text-[#4C1D95] transition-colors active:bg-[#F3EEF9] cursor-pointer"
                     >
-                      <Heart className="h-5 w-5 shrink-0 fill-[#D97706] text-[#D97706]" />
+                      <Heart className="h-5 w-5 shrink-0 fill-[#4C1D95] text-[#4C1D95]" />
                       <span>Dukung (Saweria)</span>
                     </button>
 
@@ -1038,7 +1059,7 @@ export default function App() {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 10, scale: 0.96 }}
               transition={FADE_TRANSITION}
-              className="no-print fixed bottom-20 left-4 right-4 md:bottom-6 md:left-auto md:right-6 z-50 rounded-[12px] bg-[#23263A] px-4 py-2.5 text-xs font-medium text-white shadow-[var(--shadow-float)]"
+              className="no-print fixed bottom-20 left-4 right-4 md:bottom-6 md:left-auto md:right-6 z-50 rounded-[12px] bg-[#1B0F2E] px-4 py-2.5 text-xs font-medium text-white shadow-[var(--shadow-float)]"
             >
               {toast}
             </motion.div>

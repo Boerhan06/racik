@@ -78,7 +78,7 @@ export function JdDrawer({
           onClick={(e) => {
             if (e.target === e.currentTarget) onClose();
           }}
-          className="no-print fixed inset-0 z-40 flex justify-end bg-[#23263A]/25 backdrop-blur-[2px]"
+          className="no-print fixed inset-0 z-40 flex justify-end bg-[#1B0F2E]/25 backdrop-blur-[2px]"
         >
           <motion.div
             initial={{ x: "100%" }}
@@ -88,8 +88,8 @@ export function JdDrawer({
             className="flex h-full w-full max-w-[440px] flex-col bg-white shadow-[var(--shadow-float)]"
           >
             {/* Header */}
-            <div className="flex items-center justify-between border-b border-[#E7E8F0] px-6 py-4">
-              <h2 className="text-[18px] font-semibold text-[#23263A]">
+            <div className="flex items-center justify-between border-b border-[#E6DDF2] px-6 py-4">
+              <h2 className="text-[18px] font-semibold text-[#1B0F2E]">
                 Sesuaikan Lowongan
               </h2>
               <Button
@@ -106,7 +106,7 @@ export function JdDrawer({
             <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="text-xs font-medium text-[#6B7089]">
+                  <label className="text-xs font-medium text-[#5C4D73]">
                     Perusahaan
                   </label>
                   <Input
@@ -118,7 +118,7 @@ export function JdDrawer({
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-xs font-medium text-[#6B7089]">
+                  <label className="text-xs font-medium text-[#5C4D73]">
                     Posisi
                   </label>
                   <Input
@@ -133,7 +133,7 @@ export function JdDrawer({
 
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-medium text-[#6B7089]">
+                  <label className="text-xs font-medium text-[#5C4D73]">
                     Job Description
                   </label>
                   <input
@@ -164,7 +164,7 @@ export function JdDrawer({
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="text-xs font-medium text-[#6B7089]">
+                  <label className="text-xs font-medium text-[#5C4D73]">
                     Maks poin
                   </label>
                   <Input
@@ -181,7 +181,7 @@ export function JdDrawer({
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-xs font-medium text-[#6B7089]">
+                  <label className="text-xs font-medium text-[#5C4D73]">
                     Maks proyek
                   </label>
                   <Input
@@ -226,7 +226,7 @@ export function JdDrawer({
               </div>
 
               {/* Skor & Chip */}
-              <div className="rounded-[16px] border border-[#E7E8F0] bg-[#F7F7FB] p-5 space-y-5">
+              <div className="rounded-[16px] border border-[#E6DDF2] bg-[#FAF8FD] p-5 space-y-5">
                 <div className="flex items-center gap-4">
                   <div className="relative h-20 w-20 shrink-0">
                     <svg className="h-20 w-20 -rotate-90" viewBox="0 0 96 96">
@@ -235,7 +235,7 @@ export function JdDrawer({
                         cy="48"
                         r={radius}
                         fill="none"
-                        stroke="#E7E8F0"
+                        stroke="#E6DDF2"
                         strokeWidth="8"
                       />
                       <motion.circle
@@ -243,7 +243,7 @@ export function JdDrawer({
                         cy="48"
                         r={radius}
                         fill="none"
-                        stroke={pct >= 60 ? "#1F6B50" : "#4C5BD4"}
+                        stroke={pct >= 60 ? "#4C1D95" : "#4C1D95"}
                         strokeWidth="8"
                         strokeLinecap="round"
                         strokeDasharray={circumference}
@@ -253,17 +253,17 @@ export function JdDrawer({
                       />
                     </svg>
                     <div className="absolute inset-0 flex items-center justify-center">
-                      <span className="text-base font-semibold text-[#23263A]">
+                      <span className="text-base font-semibold text-[#1B0F2E]">
                         {pct}%
                       </span>
                     </div>
                   </div>
 
                   <div className="space-y-1">
-                    <p className="text-sm font-semibold text-[#23263A]">
+                    <p className="text-sm font-semibold text-[#1B0F2E]">
                       Kecocokan JD
                     </p>
-                    <p className="text-xs text-[#6B7089]">
+                    <p className="text-xs text-[#5C4D73]">
                       {report.totalKeywords > 0
                         ? `${report.matched.length}/${report.totalKeywords} kata kunci cocok`
                         : "Belum ada JD"}
@@ -274,7 +274,7 @@ export function JdDrawer({
                 {report.totalKeywords > 0 && (
                   <div className="space-y-4">
                     <div className="space-y-2">
-                      <p className="text-xs font-semibold text-[#1F6B50]">
+                      <p className="text-xs font-semibold text-[#4C1D95]">
                         Sudah ada ({report.matched.length})
                       </p>
                       <motion.div
@@ -290,13 +290,13 @@ export function JdDrawer({
                             </motion.span>
                           ))
                         ) : (
-                          <span className="text-xs text-[#9398B0]">—</span>
+                          <span className="text-xs text-[#8677A1]">—</span>
                         )}
                       </motion.div>
                     </div>
 
                     <div className="space-y-2">
-                      <p className="text-xs font-semibold text-[#8A3D1C]">
+                      <p className="text-xs font-semibold text-[#4C1D95]">
                         Belum ada ({report.missing.length})
                       </p>
                       <motion.div
@@ -317,9 +317,9 @@ export function JdDrawer({
                       </motion.div>
                     </div>
 
-                    <div className="flex items-center gap-2 rounded-[10px] bg-white px-3 py-2 text-[11px] text-[#6B7089]">
+                    <div className="flex items-center gap-2 rounded-[10px] bg-white px-3 py-2 text-[11px] text-[#5C4D73]">
                       <ShieldCheck
-                        className="h-3.5 w-3.5 shrink-0 text-[#4C5BD4]"
+                        className="h-3.5 w-3.5 shrink-0 text-[#4C1D95]"
                         strokeWidth={1.75}
                       />
                       <span>
@@ -332,7 +332,7 @@ export function JdDrawer({
             </div>
 
             {/* Footer */}
-            <div className="flex items-center justify-between gap-2 border-t border-[#E7E8F0] px-6 py-4">
+            <div className="flex items-center justify-between gap-2 border-t border-[#E6DDF2] px-6 py-4">
               <Button variant="secondary" onClick={onClose}>
                 Tutup
               </Button>

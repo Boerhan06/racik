@@ -174,7 +174,7 @@ export function ImportView({
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-[28px] font-semibold tracking-tight text-[#23263A]">
+        <h1 className="text-[28px] font-semibold tracking-tight text-[#1B0F2E]">
           Import Dokumen
         </h1>
 
@@ -227,8 +227,8 @@ export function ImportView({
           onDrop={handleDrop}
           className={`border-2 border-dashed p-10 text-center transition-colors ${
             dragging
-              ? "border-[#4C5BD4] bg-[#EEF0FF]/70"
-              : "border-[#D5D9EE] bg-white hover:border-[#AAB6FF]"
+              ? "border-[#4C1D95] bg-[#F3EEF9]/70"
+              : "border-[#D5D9EE] bg-white hover:border-[#5B21B6]"
           }`}
         >
           <input
@@ -243,7 +243,7 @@ export function ImportView({
           <div className="mx-auto max-w-sm space-y-4">
             <PastelBlobEmpty variant="upload" />
             <div className="space-y-2">
-              <p className="text-base font-semibold text-[#23263A]">
+              <p className="text-base font-semibold text-[#1B0F2E]">
                 Tarik dokumen ke sini
               </p>
               <div className="flex justify-center gap-1.5">
@@ -266,7 +266,7 @@ export function ImportView({
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={SNAPPY_SPRING}
-        className="flex items-center gap-2.5 rounded-[12px] bg-[#FFF1C2] px-4 py-3 text-xs font-medium text-[#7A5B00]"
+        className="flex items-center gap-2.5 rounded-[12px] bg-[#F3EEF9] px-4 py-3 text-xs font-medium text-[#4C1D95]"
       >
         <AlertTriangle className="h-4 w-4 shrink-0" strokeWidth={1.75} />
         <span>
@@ -286,7 +286,7 @@ export function ImportView({
         <Card className="p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <h2 className="text-[18px] font-semibold text-[#23263A]">
+              <h2 className="text-[18px] font-semibold text-[#1B0F2E]">
                 Daftar File
               </h2>
               <Badge tone="lavender">{queue.length}</Badge>
@@ -300,11 +300,11 @@ export function ImportView({
           </div>
 
           {queue.length === 0 ? (
-            <div className="rounded-[12px] bg-[#F7F7FB] px-4 py-6 text-center text-sm text-[#6B7089]">
+            <div className="rounded-[12px] bg-[#FAF8FD] px-4 py-6 text-center text-sm text-[#5C4D73]">
               Belum ada file dipilih.
             </div>
           ) : (
-            <div className="divide-y divide-[#E7E8F0] rounded-[14px] border border-[#E7E8F0] overflow-hidden">
+            <div className="divide-y divide-[#E6DDF2] rounded-[14px] border border-[#E6DDF2] overflow-hidden">
               <AnimatePresence mode="popLayout">
                 {queue.map((item) => {
                   const Icon = fileIcon(item.name);
@@ -319,14 +319,14 @@ export function ImportView({
                       className="flex flex-wrap items-center justify-between gap-3 bg-white px-4 py-3"
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-[#EEF0FF] text-[#4C5BD4]">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-[#F3EEF9] text-[#4C1D95]">
                           <Icon className="h-4 w-4" strokeWidth={1.5} />
                         </div>
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-medium text-[#23263A]">
+                          <p className="truncate text-sm font-medium text-[#1B0F2E]">
                             {item.name}
                           </p>
-                          <p className="text-xs text-[#6B7089]">
+                          <p className="text-xs text-[#5C4D73]">
                             {formatFileSize(item.size)}
                             {item.note ? ` · ${item.note}` : ""}
                           </p>
@@ -360,7 +360,7 @@ export function ImportView({
                           aria-label={`Hapus ${item.name}`}
                         >
                           <Trash2
-                            className="h-4 w-4 text-[#9398B0]"
+                            className="h-4 w-4 text-[#8677A1]"
                             strokeWidth={1.5}
                           />
                         </Button>

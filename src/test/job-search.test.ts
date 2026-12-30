@@ -8,6 +8,7 @@ import {
   JOB_FIELD_PRESETS_UMUM,
   JOB_PORTAL_FILTERS,
   matchesIslandFilter,
+  matchesPortalFilter,
   sortJobListings,
   STARRED_CATEGORIES,
   TOP3_ID_SOURCES,
@@ -269,8 +270,13 @@ describe("inferJobCategory & general presets", () => {
     expect(TOP3_ID_SOURCES.has("KitaLulus")).toBe(true);
     expect(TOP3_ID_SOURCES.has("Disnakerja")).toBe(true);
     expect(TOP3_ID_SOURCES.has("LokerBUMN")).toBe(true);
+    expect(JOB_PORTAL_FILTERS[0].id).toBe("linkedin");
     expect(JOB_PORTAL_FILTERS.some((p) => p.id === "kitalulus")).toBe(true);
     expect(JOB_PORTAL_FILTERS.some((p) => p.id === "disnakerja")).toBe(true);
     expect(JOB_PORTAL_FILTERS.some((p) => p.id === "lokerbumn")).toBe(true);
+    expect(matchesPortalFilter(makeJob({ source: "LinkedIn" }), "linkedin")).toBe(true);
+    expect(matchesPortalFilter(makeJob({ source: "Kalibrr" }), "linkedin")).toBe(false);
+    expect(matchesPortalFilter(makeJob({ source: "KitaLulus" }), "linkedin")).toBe(false);
+    expect(matchesPortalFilter(makeJob({ source: "Dealls" }), "linkedin")).toBe(false);
   });
 });

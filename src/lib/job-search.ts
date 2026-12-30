@@ -35,9 +35,9 @@ export const JOB_FIELD_PRESETS_UMUM = [
 ] as const;
 
 export const JOB_PORTAL_FILTERS = [
+  { id: "linkedin", label: "LinkedIn (Top 1)" },
   { id: "top3", label: "Portal ID Utama (LinkedIn, KitaLulus, Kalibrr, Dealls, BUMN)" },
   { id: "all", label: "Semua Portal" },
-  { id: "linkedin", label: "LinkedIn" },
   { id: "kitalulus", label: "KitaLulus" },
   { id: "kalibrr", label: "Kalibrr" },
   { id: "dealls", label: "Dealls" },
@@ -50,6 +50,38 @@ export const JOB_PORTAL_FILTERS = [
   { id: "beasiswa", label: "Beasiswa & Magang" },
 ] as const;
 
+export function matchesPortalFilter(job: JobListing, portal: string): boolean {
+  const p = portal.trim().toLowerCase();
+  if (!p || p === "all") return true;
+  const src = job.source.trim().toLowerCase();
+  if (p === "linkedin") return src === "linkedin";
+  if (p === "kitalulus") return src === "kitalulus";
+  if (p === "kalibrr") return src === "kalibrr";
+  if (p === "dealls") return src === "dealls";
+  if (p === "disnakerja") return src === "disnakerja";
+  if (p === "lokerbumn") return src === "lokerbumn";
+  if (p === "jobstreet") return src === "jobstreet";
+  if (p === "glints") return src === "glints";
+  if (p === "top3" || p === "indonesia") return TOP3_ID_SOURCES.has(job.source);
+  if (p === "beasiswa") {
+    return (
+      src === "beasiswa.id" ||
+      src === "opportunitiesforyouth" ||
+      src === "youthop" ||
+      job.jobType.toLowerCase() === "beasiswa"
+    );
+  }
+  if (p === "remote") {
+    return (
+      !TOP3_ID_SOURCES.has(job.source) &&
+      src !== "beasiswa.id" &&
+      src !== "opportunitiesforyouth" &&
+      src !== "youthop"
+    );
+  }
+  return true;
+}
+
 export const JOB_TYPE_FILTERS = [
   { id: "all", label: "Semua" },
   { id: "fulltime", label: "Kerja" },
@@ -58,9 +90,9 @@ export const JOB_TYPE_FILTERS = [
 ] as const;
 
 export const JOB_SORT_OPTIONS: Array<{ id: JobSortMode; label: string }> = [
-  { id: "newest_top3", label: "Terbaru (Top 3 ID)" },
+  { id: "linkedin_first", label: "Prioritas LinkedIn (Top 1)" },
+  { id: "newest_top3", label: "Terbaru (Portal ID)" },
   { id: "newest", label: "Terbaru (Semua Portal)" },
-  { id: "linkedin_first", label: "Prioritas LinkedIn" },
   { id: "salary_desc", label: "Gaji Terbesar" },
   { id: "company_az", label: "Perusahaan A–Z" },
 ];

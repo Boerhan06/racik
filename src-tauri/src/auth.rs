@@ -9,15 +9,19 @@ use std::os::windows::process::CommandExt;
 #[cfg(target_os = "windows")]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
+#[cfg(target_os = "android")]
+use tauri_plugin_opener::OpenerExt;
+
 static OAUTH_GENERATION: AtomicU64 = AtomicU64::new(0);
 
-fn open_in_system_browser(url: &str) -> Result<(), String> {
+fn open_in_system_browser(app: &tauri::AppHandle, url: &str) -> Result<(), String> {
     if !url.starts_with("http://") && !url.starts_with("https://") {
         return Err("URL OAuth tidak valid.".to_string());
     }
 
     #[cfg(target_os = "windows")]
     {
+        let _ = app;
         // Gunakan PowerShell Start-Process dengan single-quote agar karakter '&' pada URL OAuth tidak terpotong oleh cmd.exe
         let escaped = url.replace('\'', "''");
         std::process::Command::new("powershell.exe")
@@ -35,6 +39,7 @@ fn open_in_system_browser(url: &str) -> Result<(), String> {
     }
     #[cfg(target_os = "macos")]
     {
+        let _ = app;
         std::process::Command::new("open")
             .arg(url)
             .spawn()
@@ -42,6 +47,7 @@ fn open_in_system_browser(url: &str) -> Result<(), String> {
     }
     #[cfg(all(unix, not(target_os = "macos"), not(target_os = "android")))]
     {
+        let _ = app;
         std::process::Command::new("xdg-open")
             .arg(url)
             .spawn()
@@ -49,11 +55,11 @@ fn open_in_system_browser(url: &str) -> Result<(), String> {
     }
     #[cfg(target_os = "android")]
     {
-        let _ = url;
-        return Err("Login OAuth di Android menggunakan alur browser web.".to_string());
+        app.opener()
+            .open_url(url, None::<&str>)
+            .map_err(|e| format!("Gagal membuka browser Android: {e}"))?;
     }
 
-    #[cfg(not(target_os = "android"))]
     Ok(())
 }
 
@@ -74,7 +80,11 @@ fn extract_query_param(request_line: &str, key: &str) -> Option<String> {
 /// lalu menangkap callback `http://127.0.0.1:<port>/auth/callback?code=...`.
 /// Jika tombol login diklik ulang, listener lama otomatis dibatalkan sehingga port langsung dilepas.
 #[tauri::command]
-pub async fn oauth_wait_callback(auth_url: String, port: Option<u16>) -> Result<String, String> {
+pub async fn oauth_wait_callback(
+    app: tauri::AppHandle,
+    auth_url: String,
+    port: Option<u16>,
+) -> Result<String, String> {
     let listen_port = port.unwrap_or(43821);
     let my_gen = OAUTH_GENERATION.fetch_add(1, Ordering::SeqCst) + 1;
 
@@ -102,7 +112,7 @@ pub async fn oauth_wait_callback(auth_url: String, port: Option<u16>) -> Result<
             .set_nonblocking(true)
             .map_err(|e| format!("Gagal mengatur listener OAuth: {e}"))?;
 
-        open_in_system_browser(&auth_url)?;
+        open_in_system_browser(&app, &auth_url)?;
 
         let deadline = Instant::now() + Duration::from_secs(180);
         loop {

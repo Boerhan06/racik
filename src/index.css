@@ -1,44 +1,44 @@
 @import "tailwindcss";
 
 :root {
-  /* Warna Permukaan & Border */
-  --bg-app: #f7f7fb;
+  /* Sistem 2 Warna: Ungu Gelap (#4C1D95) + Putih (#FFFFFF) */
+  --bg-app: #faf8fd;
   --surface-card: #ffffff;
-  --surface-subtle: #f2f3f9;
-  --border-subtle: #e7e8f0;
+  --surface-subtle: #f3eef9;
+  --border-subtle: #e6ddf2;
 
-  /* Warna Primer (Pastel Lavender-Blue) */
-  --primary-pastel: #bfc8ff;
-  --primary-pastel-hover: #aab6ff;
-  --primary-soft: #eef0ff;
-  --primary-accent: #4c5bd4;
+  /* Warna Primer (Ungu Gelap) */
+  --primary-pastel: #4c1d95;
+  --primary-pastel-hover: #3b0764;
+  --primary-soft: #f3eef9;
+  --primary-accent: #4c1d95;
 
-  /* Warna Sekunder Pastel (Aksen Kecil) */
-  --pastel-mint: #cff1e3;
-  --pastel-mint-text: #1f6b50;
-  --pastel-peach: #ffe0cf;
-  --pastel-peach-text: #8a3d1c;
-  --pastel-pink: #ffd9e6;
-  --pastel-pink-text: #8a1f4a;
-  --pastel-butter: #fff1c2;
-  --pastel-butter-text: #7a5b00;
-  --pastel-rose: #f9c6cf;
-  --pastel-rose-text: #8a1f3a;
+  /* Tonal Sekunder (Tetap dalam keluarga Ungu + Putih) */
+  --pastel-mint: #f3eef9;
+  --pastel-mint-text: #4c1d95;
+  --pastel-peach: #f3eef9;
+  --pastel-peach-text: #4c1d95;
+  --pastel-pink: #f3eef9;
+  --pastel-pink-text: #4c1d95;
+  --pastel-butter: #f3eef9;
+  --pastel-butter-text: #4c1d95;
+  --pastel-rose: #f3eef9;
+  --pastel-rose-text: #4c1d95;
 
-  /* Tipografi & Teks */
-  --text-primary: #23263a;
-  --text-secondary: #6b7089;
-  --text-muted: #9398b0;
+  /* Tipografi & Teks (Tinta Ungu Gelap) */
+  --text-primary: #1b0f2e;
+  --text-secondary: #5c4d73;
+  --text-muted: #8677a1;
 
   --font-sans: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif;
-  --text-page-title: 1.75rem; /* 28px */
-  --text-section-title: 1.125rem; /* 18px */
-  --text-body: 0.875rem; /* 14px */
-  --text-caption: 0.75rem; /* 12px */
+  --text-page-title: clamp(1.375rem, 2.2vw, 1.75rem);
+  --text-section-title: 1.125rem;
+  --text-body: 0.875rem;
+  --text-caption: 0.75rem;
 
-  /* Radius */
-  --radius-control: 12px;
-  --radius-card: 16px;
+  /* Radius Terukur */
+  --radius-control: 10px;
+  --radius-card: 14px;
   --radius-pill: 999px;
 
   /* Spacing Grid (8px) */
@@ -50,11 +50,11 @@
   --space-6: 24px;
   --space-8: 32px;
 
-  /* Bayangan Lebih Gelap & Berlapis */
-  --shadow-control: 0 2px 6px -1px rgba(20, 23, 42, 0.14), 0 1px 3px -1px rgba(20, 23, 42, 0.10);
-  --shadow-soft: 0 12px 28px -10px rgba(20, 23, 42, 0.22), 0 4px 12px -3px rgba(20, 23, 42, 0.14), 0 1px 3px 0 rgba(20, 23, 42, 0.08);
-  --shadow-hover: 0 18px 36px -10px rgba(20, 23, 42, 0.28), 0 6px 16px -4px rgba(20, 23, 42, 0.18);
-  --shadow-float: 0 26px 56px -12px rgba(15, 18, 36, 0.38), 0 10px 24px -6px rgba(15, 18, 36, 0.22);
+  /* Elevasi Terkendali (antislop-ui R-12: mayoritas datar, elevasi hanya untuk fokus/hover/modal) */
+  --shadow-control: 0 1px 2px 0 rgba(27, 15, 46, 0.06);
+  --shadow-soft: 0 2px 8px -2px rgba(27, 15, 46, 0.07), 0 1px 2px 0 rgba(27, 15, 46, 0.04);
+  --shadow-hover: 0 10px 24px -8px rgba(76, 29, 149, 0.18), 0 3px 8px -2px rgba(27, 15, 46, 0.08);
+  --shadow-float: 0 20px 44px -12px rgba(27, 15, 46, 0.24), 0 8px 18px -6px rgba(76, 29, 149, 0.14);
 }
 
 @layer base {
@@ -93,11 +93,11 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #dcdfec;
+  background: #d8c7f3;
   border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #c5cae0;
+  background: #b79ce6;
 }
 
 /* Skeleton shimmer efek kerangka loading */
@@ -113,10 +113,10 @@
 .skeleton-shimmer {
   background: linear-gradient(
     90deg,
-    #e8eaf4 0%,
-    #f5f6fc 45%,
-    #dfe3f6 55%,
-    #e8eaf4 100%
+    #efe9f8 0%,
+    #faf8fd 45%,
+    #e5daf5 55%,
+    #efe9f8 100%
   );
   background-size: 200% 100%;
   animation: racik-shimmer 1.55s ease-in-out infinite;

@@ -52,8 +52,8 @@ const STARRED_TYPES = ["Semua", "Magang", "Full-time", "Remote", "Beasiswa"];
 
 const STATUS_STYLE: Record<ApplicationStatus, string> = {
   todo: "border-[#E2E4EE] bg-[#F5F6FA] text-[#4B506B]",
-  applied: "border-[#C9D0F8] bg-[#EEF0FF] text-[#4C5BD4]",
-  interview: "border-[#FDE68A] bg-[#FEF3C7] text-[#B45309]",
+  applied: "border-[#C9D0F8] bg-[#F3EEF9] text-[#4C1D95]",
+  interview: "border-[#D8C7F3] bg-[#FEF3C7] text-[#4C1D95]",
   offer: "border-[#BBF7D0] bg-[#DCFCE7] text-[#15803D]",
   rejected: "border-[#FECACA] bg-[#FEE2E2] text-[#B91C1C]",
 };
@@ -171,7 +171,7 @@ export function StarredJobsLayer({
     "Belum Dilamar Dulu";
 
   const renderSortIcon = (id: StarredSortMode, active: boolean) => {
-    const cls = `h-3.5 w-3.5 shrink-0 ${active ? "text-[#4C5BD4]" : "text-[#6B7089]"}`;
+    const cls = `h-3.5 w-3.5 shrink-0 ${active ? "text-[#4C1D95]" : "text-[#5C4D73]"}`;
     switch (id) {
       case "status_todo_first":
         return <ListTodo className={cls} strokeWidth={1.75} />;
@@ -193,10 +193,10 @@ export function StarredJobsLayer({
     return (
       <Card className="p-12 text-center space-y-3">
         <PastelBlobEmpty variant="documents" />
-        <p className="text-sm font-semibold text-[#23263A]">
+        <p className="text-sm font-semibold text-[#1B0F2E]">
           Daftar Target Lamar masih kosong
         </p>
-        <p className="text-xs text-[#6B7089]">
+        <p className="text-xs text-[#5C4D73]">
           Klik ikon bintang pada kartu lowongan di tab Jelajahi untuk memasukkannya ke daftar target lamaran kamu.
         </p>
         <div className="pt-1">
@@ -214,27 +214,27 @@ export function StarredJobsLayer({
       <Card className="p-4 space-y-3.5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-[#EEF0FF] text-[#4C5BD4]">
+            <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-[#F3EEF9] text-[#4C1D95]">
               <ListTodo className="h-4 w-4" strokeWidth={1.75} />
             </span>
             <div>
-              <p className="text-sm font-semibold text-[#23263A]">
+              <p className="text-sm font-semibold text-[#1B0F2E]">
                 Progres Lamaran: {doneCount} / {starredJobs.length} sudah diproses
               </p>
-              <p className="text-[11px] text-[#6B7089]">
+              <p className="text-[11px] text-[#5C4D73]">
                 Centang baris saat sudah melamar, atau ubah statusnya langsung di tabel.
               </p>
             </div>
           </div>
 
           <div className="flex w-full sm:w-auto items-center gap-2.5 sm:min-w-[180px]">
-            <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#ECEEF5]">
+            <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#E6DDF2]">
               <div
-                className="h-full rounded-full bg-[#4C5BD4] transition-all duration-300"
+                className="h-full rounded-full bg-[#4C1D95] transition-all duration-300"
                 style={{ width: `${progressPct}%` }}
               />
             </div>
-            <span className="text-xs font-semibold text-[#4C5BD4] tabular-nums">
+            <span className="text-xs font-semibold text-[#4C1D95] tabular-nums">
               {progressPct}%
             </span>
           </div>
@@ -247,8 +247,8 @@ export function StarredJobsLayer({
             onClick={() => setStatusFilter("all")}
             className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
               statusFilter === "all"
-                ? "border-[#4C5BD4] bg-[#4C5BD4] text-white"
-                : "border-[#E7E8F0] bg-white text-[#4B506B] hover:border-[#C9D0F0]"
+                ? "border-[#4C1D95] bg-[#4C1D95] text-white"
+                : "border-[#E6DDF2] bg-white text-[#4B506B] hover:border-[#CBBBE8]"
             }`}
           >
             <span>Semua</span>
@@ -256,7 +256,7 @@ export function StarredJobsLayer({
               className={`rounded-full px-1.5 text-[10px] font-semibold ${
                 statusFilter === "all"
                   ? "bg-white/20 text-white"
-                  : "bg-[#F2F3F9] text-[#6B7089]"
+                  : "bg-[#F3EEF9] text-[#5C4D73]"
               }`}
             >
               {starredJobs.length}
@@ -273,16 +273,16 @@ export function StarredJobsLayer({
                 onClick={() => setStatusFilter(opt.id)}
                 className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
                   active
-                    ? "border-[#4C5BD4] bg-[#EEF0FF] font-semibold text-[#4C5BD4]"
-                    : "border-[#E7E8F0] bg-white text-[#4B506B] hover:border-[#C9D0F0]"
+                    ? "border-[#4C1D95] bg-[#F3EEF9] font-semibold text-[#4C1D95]"
+                    : "border-[#E6DDF2] bg-white text-[#4B506B] hover:border-[#CBBBE8]"
                 }`}
               >
                 <span>{opt.label}</span>
                 <span
                   className={`rounded-full px-1.5 text-[10px] font-semibold ${
                     active
-                      ? "bg-[#4C5BD4] text-white"
-                      : "bg-[#F2F3F9] text-[#6B7089]"
+                      ? "bg-[#4C1D95] text-white"
+                      : "bg-[#F3EEF9] text-[#5C4D73]"
                   }`}
                 >
                   {count}
@@ -298,7 +298,7 @@ export function StarredJobsLayer({
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative w-full sm:flex-1 sm:min-w-[220px]">
             <Search
-              className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-[#9398B0]"
+              className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-[#8677A1]"
               strokeWidth={1.5}
             />
             <Input
@@ -316,10 +316,10 @@ export function StarredJobsLayer({
               aria-haspopup="menu"
               aria-expanded={filterOpen}
               onClick={() => setFilterOpen((o) => !o)}
-              className={`inline-flex h-10 items-center gap-2 rounded-[12px] border bg-white px-3.5 text-xs font-medium text-[#23263A] shadow-[var(--shadow-control)] transition-colors cursor-pointer ${
+              className={`inline-flex h-10 items-center gap-2 rounded-[12px] border bg-white px-3.5 text-xs font-medium text-[#1B0F2E] shadow-[var(--shadow-control)] transition-colors cursor-pointer ${
                 filterOpen || activeFilterCount > 0
-                  ? "border-[#AAB6FF] bg-[#F7F8FF] text-[#4C5BD4]"
-                  : "border-[#E7E8F0] hover:border-[#C9D0F0]"
+                  ? "border-[#5B21B6] bg-[#F7F8FF] text-[#4C1D95]"
+                  : "border-[#E6DDF2] hover:border-[#CBBBE8]"
               }`}
             >
               <SlidersHorizontal className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -335,11 +335,11 @@ export function StarredJobsLayer({
                   : ""}
               </span>
               {activeFilterCount > 0 && (
-                <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-[#4C5BD4] px-1 text-[10px] font-semibold text-white">
+                <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-[#4C1D95] px-1 text-[10px] font-semibold text-white">
                   {activeFilterCount}
                 </span>
               )}
-              <ChevronDown className="h-3.5 w-3.5 text-[#6B7089]" />
+              <ChevronDown className="h-3.5 w-3.5 text-[#5C4D73]" />
             </button>
 
             <AnimatePresence>
@@ -350,11 +350,11 @@ export function StarredJobsLayer({
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: -6, scale: 0.97 }}
                   transition={SNAPPY_SPRING}
-                  className="absolute left-0 sm:left-auto sm:right-0 z-40 mt-2 w-64 max-w-[calc(100vw-2.5rem)] origin-top-left sm:origin-top-right rounded-[16px] border border-[#E7E8F0] bg-white p-2 shadow-[var(--shadow-float)] space-y-2"
+                  className="absolute left-0 sm:left-auto sm:right-0 z-40 mt-2 w-64 max-w-[calc(100vw-2.5rem)] origin-top-left sm:origin-top-right rounded-[16px] border border-[#E6DDF2] bg-white p-2 shadow-[var(--shadow-float)] space-y-2"
                 >
                   <div>
                     <div className="flex items-center justify-between px-2.5 py-1">
-                      <span className="text-[10px] font-semibold uppercase tracking-wider text-[#9398B0]">
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-[#8677A1]">
                         Kategori Pekerjaan
                       </span>
                       {activeFilterCount > 0 && (
@@ -364,7 +364,7 @@ export function StarredJobsLayer({
                             setCategoryFilter("Semua");
                             setTypeFilter("Semua");
                           }}
-                          className="text-[11px] font-medium text-[#4C5BD4] hover:underline cursor-pointer"
+                          className="text-[11px] font-medium text-[#4C1D95] hover:underline cursor-pointer"
                         >
                           Reset
                         </button>
@@ -380,13 +380,13 @@ export function StarredJobsLayer({
                             onClick={() => setCategoryFilter(cat)}
                             className={`flex w-full items-center justify-between rounded-[10px] px-2.5 py-1.5 text-left text-xs transition-colors cursor-pointer ${
                               active
-                                ? "bg-[#EEF0FF] font-semibold text-[#4C5BD4]"
-                                : "font-medium text-[#23263A] hover:bg-[#F2F3F9]"
+                                ? "bg-[#F3EEF9] font-semibold text-[#4C1D95]"
+                                : "font-medium text-[#1B0F2E] hover:bg-[#F3EEF9]"
                             }`}
                           >
                             <span>{cat}</span>
                             {active && (
-                              <Check className="h-3.5 w-3.5 text-[#4C5BD4]" />
+                              <Check className="h-3.5 w-3.5 text-[#4C1D95]" />
                             )}
                           </button>
                         );
@@ -394,9 +394,9 @@ export function StarredJobsLayer({
                     </div>
                   </div>
 
-                  <div className="border-t border-[#ECEEF5] pt-2">
+                  <div className="border-t border-[#E6DDF2] pt-2">
                     <div className="px-2.5 py-1">
-                      <span className="text-[10px] font-semibold uppercase tracking-wider text-[#9398B0]">
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-[#8677A1]">
                         Tipe Lowongan
                       </span>
                     </div>
@@ -410,13 +410,13 @@ export function StarredJobsLayer({
                             onClick={() => setTypeFilter(t)}
                             className={`flex w-full items-center justify-between rounded-[10px] px-2.5 py-1.5 text-left text-xs transition-colors cursor-pointer ${
                               active
-                                ? "bg-[#EEF0FF] font-semibold text-[#4C5BD4]"
-                                : "font-medium text-[#23263A] hover:bg-[#F2F3F9]"
+                                ? "bg-[#F3EEF9] font-semibold text-[#4C1D95]"
+                                : "font-medium text-[#1B0F2E] hover:bg-[#F3EEF9]"
                             }`}
                           >
                             <span>{t}</span>
                             {active && (
-                              <Check className="h-3.5 w-3.5 text-[#4C5BD4]" />
+                              <Check className="h-3.5 w-3.5 text-[#4C1D95]" />
                             )}
                           </button>
                         );
@@ -435,18 +435,18 @@ export function StarredJobsLayer({
               aria-haspopup="listbox"
               aria-expanded={sortOpen}
               onClick={() => setSortOpen((o) => !o)}
-              className={`inline-flex h-10 items-center gap-2 rounded-[12px] border bg-white px-3.5 text-xs font-medium text-[#23263A] shadow-[var(--shadow-control)] transition-colors cursor-pointer ${
+              className={`inline-flex h-10 items-center gap-2 rounded-[12px] border bg-white px-3.5 text-xs font-medium text-[#1B0F2E] shadow-[var(--shadow-control)] transition-colors cursor-pointer ${
                 sortOpen
-                  ? "border-[#AAB6FF] ring-3 ring-[#BFC8FF]/45"
-                  : "border-[#E7E8F0] hover:border-[#C9D0F0]"
+                  ? "border-[#5B21B6] ring-3 ring-[#4C1D95]/45"
+                  : "border-[#E6DDF2] hover:border-[#CBBBE8]"
               }`}
             >
-              <ArrowUpDown className="h-3.5 w-3.5 text-[#4C5BD4]" />
-              <span className="text-[#6B7089]">Urutkan:</span>
-              <span className="font-semibold text-[#23263A]">
+              <ArrowUpDown className="h-3.5 w-3.5 text-[#4C1D95]" />
+              <span className="text-[#5C4D73]">Urutkan:</span>
+              <span className="font-semibold text-[#1B0F2E]">
                 {activeSortLabel}
               </span>
-              <ChevronDown className="h-3.5 w-3.5 text-[#6B7089]" />
+              <ChevronDown className="h-3.5 w-3.5 text-[#5C4D73]" />
             </button>
 
             <AnimatePresence>
@@ -457,7 +457,7 @@ export function StarredJobsLayer({
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: -6, scale: 0.97 }}
                   transition={SNAPPY_SPRING}
-                  className="absolute right-0 z-40 mt-2 w-60 max-w-[calc(100vw-2.5rem)] origin-top-right rounded-[16px] border border-[#E7E8F0] bg-white p-1.5 shadow-[var(--shadow-float)]"
+                  className="absolute right-0 z-40 mt-2 w-60 max-w-[calc(100vw-2.5rem)] origin-top-right rounded-[16px] border border-[#E6DDF2] bg-white p-1.5 shadow-[var(--shadow-float)]"
                 >
                   {STARRED_SORT_OPTIONS.map((opt) => {
                     const active = sortMode === opt.id;
@@ -471,8 +471,8 @@ export function StarredJobsLayer({
                         }}
                         className={`flex w-full items-center justify-between gap-2 rounded-[10px] px-3 py-2 text-left text-xs transition-colors cursor-pointer ${
                           active
-                            ? "bg-[#EEF0FF] font-semibold text-[#4C5BD4]"
-                            : "font-medium text-[#23263A] hover:bg-[#F2F3F9]"
+                            ? "bg-[#F3EEF9] font-semibold text-[#4C1D95]"
+                            : "font-medium text-[#1B0F2E] hover:bg-[#F3EEF9]"
                         }`}
                       >
                         <span className="flex items-center gap-2">
@@ -480,7 +480,7 @@ export function StarredJobsLayer({
                           <span>{opt.label}</span>
                         </span>
                         {active && (
-                          <Check className="h-3.5 w-3.5 text-[#4C5BD4]" />
+                          <Check className="h-3.5 w-3.5 text-[#4C1D95]" />
                         )}
                       </button>
                     );
@@ -495,10 +495,10 @@ export function StarredJobsLayer({
       {/* Tabel To-Do List & Tracker Lamaran */}
       {filtered.length === 0 ? (
         <Card className="p-10 text-center space-y-2">
-          <p className="text-sm font-semibold text-[#23263A]">
+          <p className="text-sm font-semibold text-[#1B0F2E]">
             Tidak ada lowongan yang cocok dengan filter ini
           </p>
-          <p className="text-xs text-[#6B7089]">
+          <p className="text-xs text-[#5C4D73]">
             Coba ubah status, kata kunci, atau reset filter kategori dan tipe.
           </p>
         </Card>
@@ -540,7 +540,7 @@ export function StarredJobsLayer({
                               ? "border-[#FCA5A5] bg-[#FEE2E2] text-[#B91C1C]"
                               : status === "offer"
                               ? "border-[#16A34A] bg-[#16A34A] text-white"
-                              : "border-[#4C5BD4] bg-[#4C5BD4] text-white"
+                              : "border-[#4C1D95] bg-[#4C1D95] text-white"
                             : "border-[#CBD0E0] bg-white"
                         }`}
                       >
@@ -554,25 +554,25 @@ export function StarredJobsLayer({
                       <button
                         type="button"
                         onClick={() => onOpenJob(job)}
-                        className={`block w-full text-left text-sm font-semibold leading-snug break-words transition-colors active:text-[#4C5BD4] cursor-pointer ${
+                        className={`block w-full text-left text-sm font-semibold leading-snug break-words transition-colors active:text-[#4C1D95] cursor-pointer ${
                           isRejected
-                            ? "line-through text-[#6B7089]"
-                            : "text-[#23263A]"
+                            ? "line-through text-[#5C4D73]"
+                            : "text-[#1B0F2E]"
                         }`}
                       >
                         {job.title}
                       </button>
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#6B7089]">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#5C4D73]">
                         <span className="font-medium text-[#4B506B]">
                           {job.company}
                         </span>
                         {job.location && (
                           <span className="inline-flex items-center gap-0.5">
-                            <MapPin className="h-3 w-3 shrink-0 text-[#9398B0]" />
+                            <MapPin className="h-3 w-3 shrink-0 text-[#8677A1]" />
                             <span className="break-words">{job.location}</span>
                           </span>
                         )}
-                        <span className="rounded bg-[#F2F3F9] px-1.5 py-0.5 text-[10px] font-medium text-[#6B7089]">
+                        <span className="rounded bg-[#F3EEF9] px-1.5 py-0.5 text-[10px] font-medium text-[#5C4D73]">
                           {job.source}
                         </span>
                         <Badge
@@ -601,7 +601,7 @@ export function StarredJobsLayer({
                         <option
                           key={opt.id}
                           value={opt.id}
-                          className="bg-white text-[#23263A]"
+                          className="bg-white text-[#1B0F2E]"
                         >
                           {opt.label}
                         </option>
@@ -617,7 +617,7 @@ export function StarredJobsLayer({
                           e.target.value as StarredJobCategory
                         )
                       }
-                      className="h-10 w-full min-w-0 rounded-[10px] border border-[#E7E8F0] bg-white px-2.5 text-xs font-medium text-[#4C5BD4] cursor-pointer focus:border-[#AAB6FF] focus:outline-none"
+                      className="h-10 w-full min-w-0 rounded-[10px] border border-[#E6DDF2] bg-white px-2.5 text-xs font-medium text-[#4C1D95] cursor-pointer focus:border-[#5B21B6] focus:outline-none"
                     >
                       {STARRED_CATEGORIES.map((c) => (
                         <option key={c} value={c}>
@@ -644,7 +644,7 @@ export function StarredJobsLayer({
                           }
                         }}
                         placeholder="Tulis catatan (jadwal tes, link form, HR)..."
-                        className="h-10 min-w-0 flex-1 rounded-[10px] border border-[#AAB6FF] bg-white px-3 text-xs text-[#23263A] focus:outline-none"
+                        className="h-10 min-w-0 flex-1 rounded-[10px] border border-[#5B21B6] bg-white px-3 text-xs text-[#1B0F2E] focus:outline-none"
                       />
                       <Button
                         size="sm"
@@ -674,8 +674,8 @@ export function StarredJobsLayer({
                   )}
 
                   {/* Baris Bawah: Tanggal / Gaji + Aksi 44x44px */}
-                  <div className="flex items-center justify-between gap-2 border-t border-[#ECEEF5] pt-2">
-                    <div className="min-w-0 space-y-0.5 text-[11px] text-[#6B7089]">
+                  <div className="flex items-center justify-between gap-2 border-t border-[#E6DDF2] pt-2">
+                    <div className="min-w-0 space-y-0.5 text-[11px] text-[#5C4D73]">
                       <p className="truncate">
                         {formatRelativePosted(job.postedTs, job.postedAt)}
                         {job.appliedAt && status !== "todo"
@@ -704,8 +704,8 @@ export function StarredJobsLayer({
                         }}
                         className={`flex h-11 w-11 items-center justify-center rounded-[10px] transition-colors cursor-pointer ${
                           job.notes || isEditingNote
-                            ? "bg-[#FEF3C7] text-[#B45309]"
-                            : "text-[#6B7089] active:bg-[#ECEEF5]"
+                            ? "bg-[#FEF3C7] text-[#4C1D95]"
+                            : "text-[#5C4D73] active:bg-[#E6DDF2]"
                         }`}
                       >
                         <StickyNote className="h-4 w-4" />
@@ -715,7 +715,7 @@ export function StarredJobsLayer({
                         title="Buka link lowongan"
                         aria-label="Buka link lowongan"
                         onClick={() => void openExternalJobUrl(job.url)}
-                        className="flex h-11 w-11 items-center justify-center rounded-[10px] text-[#6B7089] transition-colors active:bg-[#EEF0FF] active:text-[#4C5BD4] cursor-pointer"
+                        className="flex h-11 w-11 items-center justify-center rounded-[10px] text-[#5C4D73] transition-colors active:bg-[#F3EEF9] active:text-[#4C1D95] cursor-pointer"
                       >
                         <ExternalLink className="h-4 w-4" />
                       </button>
@@ -724,7 +724,7 @@ export function StarredJobsLayer({
                         title="Hapus dari Target Lamar"
                         aria-label="Hapus dari Target Lamar"
                         onClick={() => onToggleStar(job)}
-                        className="flex h-11 w-11 items-center justify-center rounded-[10px] text-[#9398B0] transition-colors active:bg-[#FEE2E2] active:text-[#B91C1C] cursor-pointer"
+                        className="flex h-11 w-11 items-center justify-center rounded-[10px] text-[#8677A1] transition-colors active:bg-[#FEE2E2] active:text-[#B91C1C] cursor-pointer"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -740,15 +740,15 @@ export function StarredJobsLayer({
           <div className="overflow-x-auto">
             <table className="w-full min-w-[780px] border-collapse text-left">
               <thead>
-                <tr className="border-b border-[#E7E8F0] bg-[#FAFBFD] text-[11px] font-semibold uppercase tracking-wider text-[#6B7089]">
+                <tr className="border-b border-[#E6DDF2] bg-[#FAFBFD] text-[11px] font-semibold uppercase tracking-wider text-[#5C4D73]">
                   <th className="w-11 px-4 py-3 text-center" title="Tandai sudah dilamar">
-                    <Check className="mx-auto h-3.5 w-3.5 text-[#9398B0]" />
+                    <Check className="mx-auto h-3.5 w-3.5 text-[#8677A1]" />
                   </th>
                   <th className="px-3 py-3">
                     <button
                       type="button"
                       onClick={() => setSortMode("company_az")}
-                      className="inline-flex items-center gap-1 hover:text-[#4C5BD4] cursor-pointer"
+                      className="inline-flex items-center gap-1 hover:text-[#4C1D95] cursor-pointer"
                     >
                       <span>Posisi & Perusahaan</span>
                       <ArrowUpDown className="h-3 w-3 opacity-60" />
@@ -758,7 +758,7 @@ export function StarredJobsLayer({
                     <button
                       type="button"
                       onClick={() => setSortMode("category_az")}
-                      className="inline-flex items-center gap-1 hover:text-[#4C5BD4] cursor-pointer"
+                      className="inline-flex items-center gap-1 hover:text-[#4C1D95] cursor-pointer"
                     >
                       <span>Kategori & Tipe</span>
                       <ArrowUpDown className="h-3 w-3 opacity-60" />
@@ -774,7 +774,7 @@ export function StarredJobsLayer({
                             : "status_todo_first"
                         )
                       }
-                      className="inline-flex items-center gap-1 hover:text-[#4C5BD4] cursor-pointer"
+                      className="inline-flex items-center gap-1 hover:text-[#4C1D95] cursor-pointer"
                     >
                       <span>Status</span>
                       <ArrowUpDown className="h-3 w-3 opacity-60" />
@@ -784,7 +784,7 @@ export function StarredJobsLayer({
                     <button
                       type="button"
                       onClick={() => setSortMode("posted_newest")}
-                      className="inline-flex items-center gap-1 hover:text-[#4C5BD4] cursor-pointer"
+                      className="inline-flex items-center gap-1 hover:text-[#4C1D95] cursor-pointer"
                     >
                       <span>Tanggal</span>
                       <ArrowUpDown className="h-3 w-3 opacity-60" />
@@ -794,7 +794,7 @@ export function StarredJobsLayer({
                 </tr>
               </thead>
 
-              <tbody className="divide-y divide-[#ECEEF5] text-xs">
+              <tbody className="divide-y divide-[#E6DDF2] text-xs">
                 {filtered.map((job) => {
                   const status: ApplicationStatus = job.applyStatus || "todo";
                   const isDone = status !== "todo";
@@ -833,8 +833,8 @@ export function StarredJobsLayer({
                                 ? "border-[#FCA5A5] bg-[#FEE2E2] text-[#B91C1C]"
                                 : status === "offer"
                                 ? "border-[#16A34A] bg-[#16A34A] text-white"
-                                : "border-[#4C5BD4] bg-[#4C5BD4] text-white"
-                              : "border-[#CBD0E0] bg-white hover:border-[#4C5BD4]"
+                                : "border-[#4C1D95] bg-[#4C1D95] text-white"
+                              : "border-[#CBD0E0] bg-white hover:border-[#4C1D95]"
                           }`}
                         >
                           {isDone && (
@@ -849,25 +849,25 @@ export function StarredJobsLayer({
                           <button
                             type="button"
                             onClick={() => onOpenJob(job)}
-                            className={`text-left text-[13px] font-semibold leading-snug transition-colors hover:text-[#4C5BD4] cursor-pointer ${
+                            className={`text-left text-[13px] font-semibold leading-snug transition-colors hover:text-[#4C1D95] cursor-pointer ${
                               isRejected
-                                ? "line-through text-[#6B7089]"
-                                : "text-[#23263A]"
+                                ? "line-through text-[#5C4D73]"
+                                : "text-[#1B0F2E]"
                             }`}
                           >
                             {job.title}
                           </button>
-                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-[#6B7089]">
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-[#5C4D73]">
                             <span className="font-medium text-[#4B506B]">
                               {job.company}
                             </span>
                             {job.location && (
                               <span className="inline-flex items-center gap-0.5">
-                                <MapPin className="h-3 w-3 text-[#9398B0]" />
+                                <MapPin className="h-3 w-3 text-[#8677A1]" />
                                 {job.location}
                               </span>
                             )}
-                            <span className="rounded bg-[#F2F3F9] px-1.5 py-0.5 text-[10px] font-medium text-[#6B7089]">
+                            <span className="rounded bg-[#F3EEF9] px-1.5 py-0.5 text-[10px] font-medium text-[#5C4D73]">
                               {job.source}
                             </span>
                           </div>
@@ -888,7 +888,7 @@ export function StarredJobsLayer({
                                   }
                                 }}
                                 placeholder="Tulis catatan (jadwal tes, link form, HR)..."
-                                className="h-7 flex-1 rounded-[8px] border border-[#AAB6FF] bg-white px-2.5 text-[11px] text-[#23263A] focus:outline-none"
+                                className="h-7 flex-1 rounded-[8px] border border-[#5B21B6] bg-white px-2.5 text-[11px] text-[#1B0F2E] focus:outline-none"
                               />
                               <Button
                                 size="sm"
@@ -930,7 +930,7 @@ export function StarredJobsLayer({
                                 e.target.value as StarredJobCategory
                               )
                             }
-                            className="max-w-full rounded-[8px] border border-[#E7E8F0] bg-white px-2 py-1 text-[11px] font-medium text-[#4C5BD4] cursor-pointer focus:border-[#AAB6FF] focus:outline-none"
+                            className="max-w-full rounded-[8px] border border-[#E6DDF2] bg-white px-2 py-1 text-[11px] font-medium text-[#4C1D95] cursor-pointer focus:border-[#5B21B6] focus:outline-none"
                           >
                             {STARRED_CATEGORIES.map((c) => (
                               <option key={c} value={c}>
@@ -964,14 +964,14 @@ export function StarredJobsLayer({
                               <option
                                 key={opt.id}
                                 value={opt.id}
-                                className="bg-white text-[#23263A]"
+                                className="bg-white text-[#1B0F2E]"
                               >
                                 {opt.label}
                               </option>
                             ))}
                           </select>
                           {job.appliedAt && status !== "todo" && (
-                            <p className="px-1 text-[10px] text-[#9398B0]">
+                            <p className="px-1 text-[10px] text-[#8677A1]">
                               Dilamar {formatShortDate(job.appliedAt)}
                             </p>
                           )}
@@ -979,7 +979,7 @@ export function StarredJobsLayer({
                       </td>
 
                       {/* Tanggal / Gaji */}
-                      <td className="px-3 py-3.5 align-top text-[11px] text-[#6B7089]">
+                      <td className="px-3 py-3.5 align-top text-[11px] text-[#5C4D73]">
                         <div className="space-y-0.5">
                           <p>
                             {formatRelativePosted(job.postedTs, job.postedAt)}
@@ -1009,8 +1009,8 @@ export function StarredJobsLayer({
                             }}
                             className={`flex h-7 w-7 items-center justify-center rounded-[8px] transition-colors cursor-pointer ${
                               job.notes || isEditingNote
-                                ? "bg-[#FEF3C7] text-[#B45309]"
-                                : "text-[#6B7089] hover:bg-[#ECEEF5] hover:text-[#23263A]"
+                                ? "bg-[#FEF3C7] text-[#4C1D95]"
+                                : "text-[#5C4D73] hover:bg-[#E6DDF2] hover:text-[#1B0F2E]"
                             }`}
                           >
                             <StickyNote className="h-3.5 w-3.5" />
@@ -1020,7 +1020,7 @@ export function StarredJobsLayer({
                             title="Buka link lowongan"
                             aria-label="Buka link lowongan"
                             onClick={() => void openExternalJobUrl(job.url)}
-                            className="flex h-7 w-7 items-center justify-center rounded-[8px] text-[#6B7089] transition-colors hover:bg-[#EEF0FF] hover:text-[#4C5BD4] cursor-pointer"
+                            className="flex h-7 w-7 items-center justify-center rounded-[8px] text-[#5C4D73] transition-colors hover:bg-[#F3EEF9] hover:text-[#4C1D95] cursor-pointer"
                           >
                             <ExternalLink className="h-3.5 w-3.5" />
                           </button>
@@ -1029,7 +1029,7 @@ export function StarredJobsLayer({
                             title="Hapus dari Target Lamar"
                             aria-label="Hapus dari Target Lamar"
                             onClick={() => onToggleStar(job)}
-                            className="flex h-7 w-7 items-center justify-center rounded-[8px] text-[#9398B0] transition-colors hover:bg-[#FEE2E2] hover:text-[#B91C1C] cursor-pointer"
+                            className="flex h-7 w-7 items-center justify-center rounded-[8px] text-[#8677A1] transition-colors hover:bg-[#FEE2E2] hover:text-[#B91C1C] cursor-pointer"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>

@@ -68,7 +68,7 @@ export function TitleBar({
   };
 
   return (
-    <header className="no-print flex h-[38px] shrink-0 select-none items-center justify-between border-b border-[#E7E8F0] bg-white/95 backdrop-blur-md">
+    <header className="no-print flex h-[38px] shrink-0 select-none items-center justify-between border-b border-[#E6DDF2] bg-white/95 backdrop-blur-md">
       {/* Kiri: Brand + Breadcrumb halaman aktif (draggable) */}
       <div
         data-tauri-drag-region
@@ -76,16 +76,16 @@ export function TitleBar({
         className="flex h-full flex-1 items-center gap-2.5 pl-3.5 pr-4"
       >
         <RacikLogo className="pointer-events-none h-5 w-5 shrink-0 rounded-[6px]" />
-        <span className="pointer-events-none text-xs font-semibold tracking-tight text-[#23263A]">
+        <span className="pointer-events-none text-xs font-semibold tracking-tight text-[#1B0F2E]">
           Racik
         </span>
         <span className="pointer-events-none text-xs text-[#CBD0E4]">/</span>
-        <span className="pointer-events-none text-xs font-medium text-[#6B7089]">
+        <span className="pointer-events-none text-xs font-medium text-[#5C4D73]">
           {activeScreenLabel}
         </span>
 
         {contextLabel && (
-          <span className="pointer-events-none ml-1 hidden max-w-[260px] truncate rounded-full bg-[#EEF0FF] px-2.5 py-0.5 text-[11px] font-medium text-[#4C5BD4] sm:inline-block">
+          <span className="pointer-events-none ml-1 hidden max-w-[260px] truncate rounded-full bg-[#F3EEF9] px-2.5 py-0.5 text-[11px] font-medium text-[#4C1D95] sm:inline-block">
             {contextLabel}
           </span>
         )}
@@ -97,7 +97,7 @@ export function TitleBar({
           <button
             type="button"
             onClick={onInstallUpdate}
-            className="mr-2 inline-flex items-center gap-1.5 rounded-full bg-[#4C5BD4] px-2.5 py-0.5 text-[11px] font-semibold text-white shadow-xs transition-colors hover:bg-[#3B49C2] cursor-pointer"
+            className="mr-2 inline-flex items-center gap-1.5 rounded-full bg-[#4C1D95] px-2.5 py-0.5 text-[11px] font-semibold text-white shadow-xs transition-colors hover:bg-[#3B0764] cursor-pointer"
             title={`Pasang pembaruan v${updateState.version}`}
           >
             <Download className="h-3 w-3" strokeWidth={2} />
@@ -106,7 +106,7 @@ export function TitleBar({
         )}
 
         {updateState?.status === "downloading" && (
-          <span className="mr-2 inline-flex items-center gap-1.5 rounded-full bg-[#EEF0FF] px-2.5 py-0.5 text-[11px] font-semibold text-[#4C5BD4]">
+          <span className="mr-2 inline-flex items-center gap-1.5 rounded-full bg-[#F3EEF9] px-2.5 py-0.5 text-[11px] font-semibold text-[#4C1D95]">
             Mengunduh {updateState.progress}%
           </span>
         )}
@@ -117,7 +117,7 @@ export function TitleBar({
         >
           {userEmail ? (
             <>
-              <span className="pointer-events-none inline-flex max-w-[180px] items-center gap-1.5 truncate rounded-full bg-[#EEF0FF] px-2.5 py-0.5 text-[10px] font-semibold text-[#4C5BD4]">
+              <span className="pointer-events-none inline-flex max-w-[180px] items-center gap-1.5 truncate rounded-full bg-[#F3EEF9] px-2.5 py-0.5 text-[10px] font-semibold text-[#4C1D95]">
                 <Cloud className="h-3 w-3 shrink-0" />
                 <span className="truncate">{userEmail}</span>
               </span>
@@ -126,7 +126,7 @@ export function TitleBar({
                   type="button"
                   onClick={onSignOut}
                   title="Keluar dari akun Google"
-                  className="inline-flex items-center gap-1 rounded-full border border-[#E7E8F0] bg-white px-2 py-0.5 text-[10px] font-medium text-[#6B7089] hover:border-[#FCA5A5] hover:text-[#B91C1C] cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-full border border-[#E6DDF2] bg-white px-2 py-0.5 text-[10px] font-medium text-[#5C4D73] hover:border-[#FCA5A5] hover:text-[#B91C1C] cursor-pointer"
                 >
                   <LogOut className="h-2.5 w-2.5" />
                   Keluar
@@ -134,8 +134,8 @@ export function TitleBar({
               )}
             </>
           ) : (
-            <span className="pointer-events-none inline-flex items-center gap-1.5 rounded-full bg-[#CFF1E3]/70 px-2.5 py-0.5 text-[10px] font-semibold text-[#1F6B50]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#1F6B50]" />
+            <span className="pointer-events-none inline-flex items-center gap-1.5 rounded-full bg-[#F3EEF9]/70 px-2.5 py-0.5 text-[10px] font-semibold text-[#4C1D95]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#4C1D95]" />
               Lokal · Offline
             </span>
           )}
@@ -145,7 +145,7 @@ export function TitleBar({
           type="button"
           onClick={() => void handleMinimize()}
           aria-label="Perkecil jendela"
-          className="flex h-full w-11 items-center justify-center text-[#6B7089] transition-colors hover:bg-[#F2F3F9] hover:text-[#23263A] cursor-pointer"
+          className="flex h-full w-11 items-center justify-center text-[#5C4D73] transition-colors hover:bg-[#F3EEF9] hover:text-[#1B0F2E] cursor-pointer"
         >
           <Minus className="h-3.5 w-3.5" strokeWidth={1.75} />
         </button>
@@ -154,7 +154,7 @@ export function TitleBar({
           type="button"
           onClick={() => void handleToggleMaximize()}
           aria-label={maximized ? "Pulihkan ukuran" : "Maksimalkan jendela"}
-          className="flex h-full w-11 items-center justify-center text-[#6B7089] transition-colors hover:bg-[#F2F3F9] hover:text-[#23263A] cursor-pointer"
+          className="flex h-full w-11 items-center justify-center text-[#5C4D73] transition-colors hover:bg-[#F3EEF9] hover:text-[#1B0F2E] cursor-pointer"
         >
           {maximized ? (
             <Copy className="h-3 w-3" strokeWidth={1.75} />
@@ -167,7 +167,7 @@ export function TitleBar({
           type="button"
           onClick={() => void handleClose()}
           aria-label="Tutup aplikasi"
-          className="flex h-full w-12 items-center justify-center text-[#6B7089] transition-colors hover:bg-[#E81123] hover:text-white cursor-pointer"
+          className="flex h-full w-12 items-center justify-center text-[#5C4D73] transition-colors hover:bg-[#E81123] hover:text-white cursor-pointer"
         >
           <X className="h-4 w-4" strokeWidth={1.75} />
         </button>

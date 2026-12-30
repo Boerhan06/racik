@@ -11,23 +11,24 @@ import { SNAPPY_SPRING } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 rounded-[12px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#BFC8FF] focus-visible:ring-offset-1 disabled:pointer-events-none disabled:opacity-50 cursor-pointer select-none",
+  "inline-flex items-center justify-center gap-2 rounded-[10px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4C1D95] focus-visible:ring-offset-1 disabled:pointer-events-none disabled:opacity-50 cursor-pointer select-none",
   {
     variants: {
       variant: {
         primary:
-          "bg-[#BFC8FF] text-[#23263A] hover:bg-[#AAB6FF] shadow-[0_8px_20px_-6px_rgba(35,44,118,0.45),0_2px_6px_-1px_rgba(20,23,42,0.18)]",
+          "bg-[#4C1D95] text-white hover:bg-[#3B0764] shadow-[0_6px_16px_-6px_rgba(76,29,149,0.55)]",
         secondary:
-          "bg-white text-[#23263A] border border-[#E7E8F0] shadow-[var(--shadow-control)] hover:bg-[#F2F3F9] hover:border-[#D7DAEA]",
-        ghost: "text-[#6B7089] hover:bg-[#F2F3F9] hover:text-[#23263A]",
-        soft: "bg-[#EEF0FF] text-[#4C5BD4] hover:bg-[#E1E5FF]",
-        danger: "bg-[#F9C6CF]/55 text-[#8A1F3A] hover:bg-[#F9C6CF]/85",
+          "bg-white text-[#1B0F2E] border border-[#E6DDF2] shadow-[var(--shadow-control)] hover:bg-[#F3EEF9] hover:border-[#CBBBE8]",
+        ghost: "text-[#5C4D73] hover:bg-[#F3EEF9] hover:text-[#1B0F2E]",
+        soft: "bg-[#F3EEF9] text-[#4C1D95] border border-[#E6DDF2] hover:bg-[#E9E0F7]",
+        danger:
+          "bg-white text-[#4C1D95] border border-[#4C1D95]/40 hover:bg-[#4C1D95] hover:text-white",
       },
       size: {
-        sm: "h-8 px-3 text-xs",
-        md: "h-10 px-4 text-sm",
-        lg: "h-12 px-5 text-sm font-semibold",
-        icon: "h-8 w-8 p-0",
+        sm: "min-h-[36px] md:min-h-0 h-9 md:h-8 px-3 text-xs",
+        md: "min-h-[44px] md:min-h-0 h-11 md:h-10 px-4 text-sm",
+        lg: "min-h-[48px] h-12 px-5 text-sm font-semibold",
+        icon: "h-10 w-10 md:h-8 md:w-8 p-0",
       },
     },
     defaultVariants: {
@@ -69,7 +70,7 @@ export function Input({
   return (
     <input
       className={cn(
-        "flex h-10 w-full rounded-[12px] border border-[#E7E8F0] bg-white px-3.5 py-2 text-sm text-[#23263A] placeholder:text-[#9398B0] shadow-[0_1px_3px_0_rgba(20,23,42,0.08)] transition-colors focus:border-[#AAB6FF] focus:outline-none focus:ring-3 focus:ring-[#BFC8FF]/45 disabled:bg-[#F2F3F9]",
+        "flex h-11 md:h-10 w-full rounded-[10px] border border-[#E6DDF2] bg-white px-3.5 py-2 text-sm text-[#1B0F2E] placeholder:text-[#8677A1] shadow-[var(--shadow-control)] transition-colors focus:border-[#4C1D95] focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 disabled:bg-[#F3EEF9]",
         className
       )}
       {...props}
@@ -84,7 +85,7 @@ export function Textarea({
   return (
     <textarea
       className={cn(
-        "flex w-full rounded-[12px] border border-[#E7E8F0] bg-white px-3.5 py-2.5 text-sm text-[#23263A] placeholder:text-[#9398B0] shadow-[0_1px_3px_0_rgba(20,23,42,0.08)] transition-colors focus:border-[#AAB6FF] focus:outline-none focus:ring-3 focus:ring-[#BFC8FF]/45 disabled:bg-[#F2F3F9]",
+        "flex w-full rounded-[10px] border border-[#E6DDF2] bg-white px-3.5 py-2.5 text-sm text-[#1B0F2E] placeholder:text-[#8677A1] shadow-[var(--shadow-control)] transition-colors focus:border-[#4C1D95] focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 disabled:bg-[#F3EEF9]",
         className
       )}
       {...props}
@@ -96,7 +97,7 @@ export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
       className={cn(
-        "rounded-[16px] border border-[#E7E8F0] bg-white shadow-[var(--shadow-soft)] transition-shadow duration-200",
+        "rounded-[14px] border border-[#E6DDF2] bg-white shadow-[var(--shadow-soft)] transition-all duration-150",
         className
       )}
       {...props}
@@ -121,18 +122,18 @@ export function Badge({
   tone?: BadgeTone;
 }) {
   const tones: Record<BadgeTone, string> = {
-    neutral: "bg-[#F2F3F9] text-[#6B7089]",
-    lavender: "bg-[#EEF0FF] text-[#4C5BD4]",
-    mint: "bg-[#CFF1E3] text-[#1F6B50]",
-    peach: "bg-[#FFE0CF] text-[#8A3D1C]",
-    pink: "bg-[#FFD9E6] text-[#8A1F4A]",
-    butter: "bg-[#FFF1C2] text-[#7A5B00]",
-    rose: "bg-[#F9C6CF] text-[#8A1F3A]",
+    neutral: "bg-[#FAF8FD] text-[#5C4D73] border border-[#E6DDF2]",
+    lavender: "bg-[#4C1D95] text-white",
+    mint: "bg-[#F3EEF9] text-[#4C1D95] border border-[#E6DDF2]",
+    peach: "bg-[#F3EEF9] text-[#4C1D95] border border-[#D8C7F3]",
+    pink: "bg-white text-[#4C1D95] border border-[#4C1D95]/35",
+    butter: "bg-[#F3EEF9] text-[#5B21B6] border border-[#E6DDF2]",
+    rose: "bg-white text-[#3B0764] border border-[#4C1D95]/50 font-semibold",
   };
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium",
+        "inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium",
         tones[tone],
         className
       )}
@@ -151,7 +152,7 @@ export function Toggle({
   label?: string;
 }) {
   return (
-    <label className="inline-flex items-center gap-2.5 cursor-pointer select-none">
+    <label className="inline-flex min-h-[44px] md:min-h-0 items-center gap-2.5 cursor-pointer select-none">
       <motion.button
         type="button"
         role="switch"
@@ -161,16 +162,16 @@ export function Toggle({
         transition={SNAPPY_SPRING}
         className={cn(
           "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full p-1 transition-colors cursor-pointer",
-          checked ? "justify-end bg-[#BFC8FF]" : "justify-start bg-[#E7E8F0]"
+          checked ? "justify-end bg-[#4C1D95]" : "justify-start bg-[#E6DDF2]"
         )}
       >
         <motion.span
           layout
           transition={SNAPPY_SPRING}
-          className="inline-block h-4 w-4 rounded-full bg-white shadow-[0_2px_5px_rgba(20,23,42,0.28)]"
+          className="inline-block h-4 w-4 rounded-full bg-white shadow-[0_1px_4px_rgba(27,15,46,0.28)]"
         />
       </motion.button>
-      {label && <span className="text-sm text-[#23263A]">{label}</span>}
+      {label && <span className="text-sm text-[#1B0F2E]">{label}</span>}
     </label>
   );
 }

@@ -50,6 +50,7 @@ import {
   JOB_TYPE_FILTERS,
   JOBS_PER_PAGE,
   matchesIslandFilter,
+  matchesPortalFilter,
   openExternalJobUrl,
   searchJobsRealtime,
   sortJobListings,
@@ -86,18 +87,15 @@ const DEFAULT_QUERY_TEKNIK = "Software Engineer AI";
 const DEFAULT_QUERY_UMUM = "Administrasi Staff";
 
 const SHELF_TINTS = [
-  "bg-[#EEF0FF]",
-  "bg-[#CFF1E3]/60",
-  "bg-[#FFE0CF]/60",
-  "bg-[#FFD9E6]/60",
+  "bg-[#FAF8FD]",
+  "bg-[#FAF8FD]",
+  "bg-[#FAF8FD]",
+  "bg-[#FAF8FD]",
 ];
 
 function getSourceBadgeTone(source: string): BadgeTone {
   if (source === "LinkedIn") return "lavender";
-  if (source === "KitaLulus" || source === "JobStreet") return "mint";
-  if (source === "LokerBUMN" || source === "Glints") return "peach";
-  if (source === "Disnakerja" || source === "Kalibrr" || source === "Dealls") return "butter";
-  return "neutral";
+  return "mint";
 }
 
 function getExpBadgeTone(expLabel?: string | null): BadgeTone {
@@ -143,8 +141,8 @@ export function JobsView({
   const [query, setQuery] = useState(DEFAULT_QUERY_TEKNIK);
   const [location, setLocation] = useState("Indonesia");
   const [jobType, setJobType] = useState("all");
-  const [portal, setPortal] = useState("top3");
-  const [sortMode, setSortMode] = useState<JobSortMode>("newest_top3");
+  const [portal, setPortal] = useState("linkedin");
+  const [sortMode, setSortMode] = useState<JobSortMode>("linkedin_first");
   const [islandFilter, setIslandFilter] = useState<IslandFilterId>("all");
   const [subRegionFilter, setSubRegionFilter] = useState<string>("all");
   const [expFilter, setExpFilter] = useState<ExperienceFilterId>("all");
@@ -172,7 +170,10 @@ export function JobsView({
 
   const sortedJobs = useMemo(() => {
     const baseSorted = sortJobListings(jobs, sortMode);
-    const islandMatched = baseSorted.filter((job) =>
+    const portalMatched = baseSorted.filter((job) =>
+      matchesPortalFilter(job, portal)
+    );
+    const islandMatched = portalMatched.filter((job) =>
       matchesIslandFilter(job, islandFilter, subRegionFilter, includeRemoteId)
     );
     if (expFilter === "all") return islandMatched;
@@ -185,7 +186,7 @@ export function JobsView({
       else if (rank === 1) unspecifiedMatches.push(job);
     }
     return [...exactMatches, ...unspecifiedMatches];
-  }, [jobs, sortMode, islandFilter, subRegionFilter, includeRemoteId, expFilter]);
+  }, [jobs, sortMode, portal, islandFilter, subRegionFilter, includeRemoteId, expFilter]);
 
   useEffect(() => {
     if (!sortOpen && !filterOpen) return;
@@ -221,18 +222,18 @@ export function JobsView({
 
   const activeFilterCount =
     (jobType !== "all" ? 1 : 0) +
-    (portal !== "top3" ? 1 : 0) +
+    (portal !== "linkedin" ? 1 : 0) +
     (islandFilter !== "all" ? 1 : 0) +
     (subRegionFilter !== "all" ? 1 : 0) +
     (expFilter !== "all" ? 1 : 0);
   const activeTypeLabel =
     JOB_TYPE_FILTERS.find((t) => t.id === jobType)?.label ?? "Semua";
   const activePortalLabel =
-    JOB_PORTAL_FILTERS.find((p) => p.id === portal)?.label ?? "Top 3 ID";
+    JOB_PORTAL_FILTERS.find((p) => p.id === portal)?.label ?? "LinkedIn (Top 1)";
 
   const activeSortLabel =
     JOB_SORT_OPTIONS.find((opt) => opt.id === sortMode)?.label ??
-    "Terbaru (Top 3 ID)";
+    "Prioritas LinkedIn (Top 1)";
 
   const activeFieldPresets =
     searchMode === "teknik" ? JOB_FIELD_PRESETS_TEKNIK : JOB_FIELD_PRESETS_UMUM;
@@ -256,7 +257,7 @@ export function JobsView({
 
   const resetAllFilters = () => {
     setJobType("all");
-    setPortal("top3");
+    setPortal("linkedin");
     setIslandFilter("all");
     setSubRegionFilter("all");
     setExpFilter("all");
@@ -288,7 +289,7 @@ export function JobsView({
   };
 
   const renderSortIcon = (id: JobSortMode, active: boolean) => {
-    const cls = `h-3.5 w-3.5 shrink-0 ${active ? "text-[#4C5BD4]" : "text-[#6B7089]"}`;
+    const cls = `h-3.5 w-3.5 shrink-0 ${active ? "text-[#4C1D95]" : "text-[#5C4D73]"}`;
     switch (id) {
       case "newest_top3":
       case "newest":
@@ -308,13 +309,18 @@ export function JobsView({
     return sortedJobs.slice(start, start + JOBS_PER_PAGE);
   }, [sortedJobs, currentPage]);
 
-  const handleSearch = async (customQuery?: string, customLocation?: string) => {
+  const handleSearch = async (
+    customQuery?: string,
+    customLocation?: string,
+    customPortal?: string
+  ) => {
     const q = (customQuery ?? query).trim();
     if (!q) {
       onNotify("Masukkan kata kunci pencarian.");
       return;
     }
     const targetLocation = (customLocation ?? location).trim() || "Indonesia";
+    const targetPortal = customPortal ?? portal;
     setLoading(true);
     setJobs([]);
     setWarnings([]);
@@ -325,16 +331,19 @@ export function JobsView({
         query: q,
         location: targetLocation,
         jobType,
-        portals: [portal],
+        portals: [targetPortal],
         page: 1,
         enrichDetails: true,
       });
-      setJobs(res.jobs);
+      const strictJobs = res.jobs.filter((j) =>
+        matchesPortalFilter(j, targetPortal)
+      );
+      setJobs(strictJobs);
       setWarnings(res.warnings);
-      setHasMoreRemote(res.hasMore ?? res.jobs.length >= 10);
+      setHasMoreRemote(res.hasMore ?? strictJobs.length >= 10);
       setActiveJob(null);
       setDetailText("");
-      onNotify(`Ditemukan ${res.jobs.length} lowongan.`);
+      onNotify(`Ditemukan ${strictJobs.length} lowongan.`);
     } catch (err) {
       onNotify(
         `Gagal mencari: ${err instanceof Error ? err.message : String(err)}`
@@ -409,17 +418,17 @@ export function JobsView({
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-[28px] font-semibold tracking-tight text-[#23263A]">
+          <h1 className="text-[28px] font-semibold tracking-tight text-[#1B0F2E]">
             Lowongan
           </h1>
-          <div className="inline-flex rounded-[12px] border border-[#E7E8F0] bg-[#F7F7FB] p-1">
+          <div className="inline-flex rounded-[12px] border border-[#E6DDF2] bg-[#FAF8FD] p-1">
             <button
               type="button"
               onClick={() => setActiveLayer("explore")}
               className={`rounded-[9px] px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
                 activeLayer === "explore"
-                  ? "bg-white text-[#23263A] shadow-xs"
-                  : "text-[#6B7089] hover:text-[#23263A]"
+                  ? "bg-white text-[#1B0F2E] shadow-xs"
+                  : "text-[#5C4D73] hover:text-[#1B0F2E]"
               }`}
             >
               Jelajahi
@@ -429,20 +438,20 @@ export function JobsView({
               onClick={() => setActiveLayer("starred")}
               className={`inline-flex items-center gap-1.5 rounded-[9px] px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
                 activeLayer === "starred"
-                  ? "bg-white text-[#23263A] shadow-xs"
-                  : "text-[#6B7089] hover:text-[#23263A]"
+                  ? "bg-white text-[#1B0F2E] shadow-xs"
+                  : "text-[#5C4D73] hover:text-[#1B0F2E]"
               }`}
             >
               <Star
                 className={`h-3.5 w-3.5 ${
                   starredJobs.length > 0
-                    ? "fill-[#F59E0B] text-[#D97706]"
-                    : "text-[#6B7089]"
+                    ? "fill-[#F59E0B] text-[#4C1D95]"
+                    : "text-[#5C4D73]"
                 }`}
               />
               <span>Target Lamar</span>
               {starredJobs.length > 0 && (
-                <span className="rounded-full bg-[#FEF3C7] px-1.5 py-0.2 text-[10px] font-semibold text-[#B45309]">
+                <span className="rounded-full bg-[#FEF3C7] px-1.5 py-0.2 text-[10px] font-semibold text-[#4C1D95]">
                   {starredJobs.length}
                 </span>
               )}
@@ -472,23 +481,23 @@ export function JobsView({
             whileTap={{ scale: 0.98 }}
             transition={SNAPPY_SPRING}
             onClick={() => setSortOpen((prev) => !prev)}
-            className={`inline-flex min-h-[40px] max-w-full items-center gap-2 rounded-[12px] border bg-white px-3 text-xs font-medium text-[#23263A] shadow-[var(--shadow-control)] transition-colors cursor-pointer sm:gap-2.5 sm:px-3.5 ${
+            className={`inline-flex min-h-[40px] max-w-full items-center gap-2 rounded-[12px] border bg-white px-3 text-xs font-medium text-[#1B0F2E] shadow-[var(--shadow-control)] transition-colors cursor-pointer sm:gap-2.5 sm:px-3.5 ${
               sortOpen
-                ? "border-[#AAB6FF] ring-3 ring-[#BFC8FF]/45"
-                : "border-[#E7E8F0] hover:border-[#C9D0F0]"
+                ? "border-[#5B21B6] ring-3 ring-[#4C1D95]/45"
+                : "border-[#E6DDF2] hover:border-[#CBBBE8]"
             }`}
           >
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[8px] bg-[#EEF0FF] text-[#4C5BD4]">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[8px] bg-[#F3EEF9] text-[#4C1D95]">
               <ArrowUpDown className="h-3.5 w-3.5" strokeWidth={1.75} />
             </span>
-            <span className="hidden text-[#6B7089] sm:inline">Urutkan:</span>
-            <span className="min-w-0 truncate font-semibold text-[#23263A]">
+            <span className="hidden text-[#5C4D73] sm:inline">Urutkan:</span>
+            <span className="min-w-0 truncate font-semibold text-[#1B0F2E]">
               {activeSortLabel}
             </span>
             <motion.span
               animate={{ rotate: sortOpen ? 180 : 0 }}
               transition={SNAPPY_SPRING}
-              className="ml-0.5 shrink-0 text-[#6B7089]"
+              className="ml-0.5 shrink-0 text-[#5C4D73]"
             >
               <ChevronDown className="h-4 w-4" strokeWidth={1.75} />
             </motion.span>
@@ -503,7 +512,7 @@ export function JobsView({
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -6, scale: 0.97 }}
                 transition={SNAPPY_SPRING}
-                className="absolute left-0 z-40 mt-2 w-56 max-w-[calc(100vw-2rem)] origin-top-left rounded-[16px] border border-[#E7E8F0] bg-white p-1.5 shadow-[var(--shadow-float)] sm:left-auto sm:right-0 sm:origin-top-right"
+                className="absolute left-0 z-40 mt-2 w-56 max-w-[calc(100vw-2rem)] origin-top-left rounded-[16px] border border-[#E6DDF2] bg-white p-1.5 shadow-[var(--shadow-float)] sm:left-auto sm:right-0 sm:origin-top-right"
               >
                 {JOB_SORT_OPTIONS.map((opt) => {
                   const active = sortMode === opt.id;
@@ -520,8 +529,8 @@ export function JobsView({
                       }}
                       className={`flex w-full items-center justify-between gap-2.5 rounded-[10px] px-3 py-2 text-left text-xs transition-colors cursor-pointer ${
                         active
-                          ? "bg-[#EEF0FF] font-semibold text-[#4C5BD4]"
-                          : "font-medium text-[#23263A] hover:bg-[#F2F3F9]"
+                          ? "bg-[#F3EEF9] font-semibold text-[#4C1D95]"
+                          : "font-medium text-[#1B0F2E] hover:bg-[#F3EEF9]"
                       }`}
                     >
                       <span className="flex items-center gap-2.5">
@@ -530,7 +539,7 @@ export function JobsView({
                       </span>
                       {active && (
                         <Check
-                          className="h-3.5 w-3.5 shrink-0 text-[#4C5BD4]"
+                          className="h-3.5 w-3.5 shrink-0 text-[#4C1D95]"
                           strokeWidth={2.25}
                         />
                       )}
@@ -564,7 +573,7 @@ export function JobsView({
           <div
             role="tablist"
             aria-label="Mode pencarian lowongan"
-            className="inline-flex max-w-full flex-wrap rounded-[12px] border border-[#E7E8F0] bg-[#F7F7FB] p-1"
+            className="inline-flex max-w-full flex-wrap rounded-[12px] border border-[#E6DDF2] bg-[#FAF8FD] p-1"
           >
             <button
               type="button"
@@ -573,8 +582,8 @@ export function JobsView({
               onClick={() => handleSwitchSearchMode("teknik")}
               className={`min-h-[40px] rounded-[9px] px-3.5 py-1.5 text-xs transition-colors cursor-pointer ${
                 searchMode === "teknik"
-                  ? "bg-white font-semibold text-[#4C5BD4] shadow-xs"
-                  : "font-medium text-[#6B7089] hover:text-[#23263A]"
+                  ? "bg-white font-semibold text-[#4C1D95] shadow-xs"
+                  : "font-medium text-[#5C4D73] hover:text-[#1B0F2E]"
               }`}
             >
               Teknik &amp; IT
@@ -586,14 +595,14 @@ export function JobsView({
               onClick={() => handleSwitchSearchMode("umum")}
               className={`min-h-[40px] rounded-[9px] px-3.5 py-1.5 text-xs transition-colors cursor-pointer ${
                 searchMode === "umum"
-                  ? "bg-white font-semibold text-[#4C5BD4] shadow-xs"
-                  : "font-medium text-[#6B7089] hover:text-[#23263A]"
+                  ? "bg-white font-semibold text-[#4C1D95] shadow-xs"
+                  : "font-medium text-[#5C4D73] hover:text-[#1B0F2E]"
               }`}
             >
               Umum
             </button>
           </div>
-          <span className="text-[11px] text-[#6B7089]">
+          <span className="text-[11px] text-[#5C4D73]">
             {searchMode === "teknik"
               ? "Fokus rekayasa, perangkat lunak, AI, dan data"
               : "Fokus administrasi, keuangan, pemasaran, kreatif, dan layanan"}
@@ -603,7 +612,7 @@ export function JobsView({
         <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
           <div className="relative min-w-0 md:col-span-6">
             <Search
-              className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-[#9398B0]"
+              className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-[#8677A1]"
               strokeWidth={1.5}
             />
             <Input
@@ -622,7 +631,7 @@ export function JobsView({
           </div>
           <div className="relative min-w-0 md:col-span-4">
             <MapPin
-              className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-[#9398B0]"
+              className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-[#8677A1]"
               strokeWidth={1.5}
             />
             <Input
@@ -648,7 +657,7 @@ export function JobsView({
         </div>
 
         {loading && (
-          <p className="text-[11px] font-medium text-[#4C5BD4]">
+          <p className="text-[11px] font-medium text-[#4C1D95]">
             Mencari &amp; memverifikasi pengalaman dari Top 3 ID...
           </p>
         )}
@@ -656,14 +665,14 @@ export function JobsView({
         {/* Filter Pulau + Pengalaman */}
         <div className="space-y-2.5">
           <div className="flex flex-wrap items-center gap-2">
-            <label className="inline-flex min-h-[40px] max-w-full min-w-0 items-center gap-1.5 rounded-[12px] border border-[#E7E8F0] bg-[#FAFBFD] px-2.5 py-1.5 text-xs text-[#6B7089]">
-              <MapPin className="h-3.5 w-3.5 shrink-0 text-[#4C5BD4]" strokeWidth={1.75} />
+            <label className="inline-flex min-h-[40px] max-w-full min-w-0 items-center gap-1.5 rounded-[12px] border border-[#E6DDF2] bg-[#FAFBFD] px-2.5 py-1.5 text-xs text-[#5C4D73]">
+              <MapPin className="h-3.5 w-3.5 shrink-0 text-[#4C1D95]" strokeWidth={1.75} />
               <span className="shrink-0 font-medium">Pulau</span>
               <select
                 aria-label="Filter Pulau"
                 value={islandFilter}
                 onChange={(e) => handleSelectIsland(e.target.value as IslandFilterId)}
-                className="min-w-0 max-w-full truncate bg-transparent font-semibold text-[#23263A] focus:outline-none cursor-pointer"
+                className="min-w-0 max-w-full truncate bg-transparent font-semibold text-[#1B0F2E] focus:outline-none cursor-pointer"
               >
                 {INDONESIA_ISLANDS.map((island) => (
                   <option key={island.id} value={island.id}>
@@ -673,8 +682,8 @@ export function JobsView({
               </select>
             </label>
 
-            <label className="inline-flex min-h-[40px] max-w-full min-w-0 items-center gap-1.5 rounded-[12px] border border-[#E7E8F0] bg-[#FAFBFD] px-2.5 py-1.5 text-xs text-[#6B7089]">
-              <Briefcase className="h-3.5 w-3.5 shrink-0 text-[#4C5BD4]" strokeWidth={1.75} />
+            <label className="inline-flex min-h-[40px] max-w-full min-w-0 items-center gap-1.5 rounded-[12px] border border-[#E6DDF2] bg-[#FAFBFD] px-2.5 py-1.5 text-xs text-[#5C4D73]">
+              <Briefcase className="h-3.5 w-3.5 shrink-0 text-[#4C1D95]" strokeWidth={1.75} />
               <span className="shrink-0 font-medium">Pengalaman</span>
               <select
                 aria-label="Filter Pengalaman"
@@ -683,7 +692,7 @@ export function JobsView({
                   setExpFilter(e.target.value as ExperienceFilterId);
                   setCurrentPage(1);
                 }}
-                className="min-w-0 max-w-full truncate bg-transparent font-semibold text-[#23263A] focus:outline-none cursor-pointer"
+                className="min-w-0 max-w-full truncate bg-transparent font-semibold text-[#1B0F2E] focus:outline-none cursor-pointer"
               >
                 {EXPERIENCE_FILTERS.map((exp) => (
                   <option key={exp.id} value={exp.id}>
@@ -703,8 +712,8 @@ export function JobsView({
                 }}
                 className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-medium transition-colors cursor-pointer sm:min-h-[34px] ${
                   includeRemoteId
-                    ? "border-[#AAB6FF] bg-[#EEF0FF] text-[#4C5BD4]"
-                    : "border-[#E7E8F0] bg-white text-[#6B7089] hover:border-[#C9D0F0]"
+                    ? "border-[#5B21B6] bg-[#F3EEF9] text-[#4C1D95]"
+                    : "border-[#E6DDF2] bg-white text-[#5C4D73] hover:border-[#CBBBE8]"
                 }`}
               >
                 {includeRemoteId && <Check className="h-3 w-3" strokeWidth={2.25} />}
@@ -729,7 +738,7 @@ export function JobsView({
                     `https://id.jobstreet.com/id/${qSlug}-jobs/in-${locSlug}?sortmode=ListedDate`
                   );
                 }}
-                className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-[#E7E8F0] bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#6B7089] transition-colors hover:border-[#AAB6FF] hover:text-[#4C5BD4] cursor-pointer sm:min-h-0"
+                className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-[#E6DDF2] bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#5C4D73] transition-colors hover:border-[#5B21B6] hover:text-[#4C1D95] cursor-pointer sm:min-h-0"
               >
                 <ExternalLink className="h-3 w-3" strokeWidth={1.75} />
                 <span>JobStreet</span>
@@ -744,7 +753,7 @@ export function JobsView({
                     `https://glints.com/id/opportunities/jobs/explore?keyword=${qEnc}&country=ID&locationName=${locEnc}&sortBy=LATEST`
                   );
                 }}
-                className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-[#E7E8F0] bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#6B7089] transition-colors hover:border-[#AAB6FF] hover:text-[#4C5BD4] cursor-pointer sm:min-h-0"
+                className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-[#E6DDF2] bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#5C4D73] transition-colors hover:border-[#5B21B6] hover:text-[#4C1D95] cursor-pointer sm:min-h-0"
               >
                 <ExternalLink className="h-3 w-3" strokeWidth={1.75} />
                 <span>Glints</span>
@@ -754,7 +763,7 @@ export function JobsView({
 
           {selectedIsland?.subRegions && selectedIsland.subRegions.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="mr-1 text-[11px] font-medium text-[#9398B0]">
+              <span className="mr-1 text-[11px] font-medium text-[#8677A1]">
                 Sub-wilayah:
               </span>
               <button
@@ -762,8 +771,8 @@ export function JobsView({
                 onClick={() => handleSelectSubRegion("all")}
                 className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
                   subRegionFilter === "all"
-                    ? "border-[#AAB6FF] bg-[#EEF0FF] text-[#4C5BD4]"
-                    : "border-[#E7E8F0] bg-white text-[#6B7089] hover:border-[#C9D0F0] hover:text-[#23263A]"
+                    ? "border-[#5B21B6] bg-[#F3EEF9] text-[#4C1D95]"
+                    : "border-[#E6DDF2] bg-white text-[#5C4D73] hover:border-[#CBBBE8] hover:text-[#1B0F2E]"
                 }`}
               >
                 Semua {selectedIsland.label}
@@ -779,8 +788,8 @@ export function JobsView({
                     }
                     className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
                       active
-                        ? "border-[#AAB6FF] bg-[#EEF0FF] text-[#4C5BD4]"
-                        : "border-[#E7E8F0] bg-white text-[#6B7089] hover:border-[#C9D0F0] hover:text-[#23263A]"
+                        ? "border-[#5B21B6] bg-[#F3EEF9] text-[#4C1D95]"
+                        : "border-[#E6DDF2] bg-white text-[#5C4D73] hover:border-[#CBBBE8] hover:text-[#1B0F2E]"
                     }`}
                   >
                     {sub.label}
@@ -817,10 +826,10 @@ export function JobsView({
               aria-haspopup="menu"
               aria-expanded={filterOpen}
               onClick={() => setFilterOpen((o) => !o)}
-              className={`inline-flex min-h-[40px] max-w-full items-center gap-2 rounded-full border bg-white px-3.5 py-1.5 text-xs font-medium text-[#23263A] shadow-[var(--shadow-control)] transition-colors cursor-pointer sm:min-h-0 ${
+              className={`inline-flex min-h-[40px] max-w-full items-center gap-2 rounded-full border bg-white px-3.5 py-1.5 text-xs font-medium text-[#1B0F2E] shadow-[var(--shadow-control)] transition-colors cursor-pointer sm:min-h-0 ${
                 filterOpen || activeFilterCount > 0
-                  ? "border-[#AAB6FF] bg-[#F7F8FF] text-[#4C5BD4]"
-                  : "border-[#E7E8F0] hover:border-[#C9D0F0]"
+                  ? "border-[#5B21B6] bg-[#F7F8FF] text-[#4C1D95]"
+                  : "border-[#E6DDF2] hover:border-[#CBBBE8]"
               }`}
             >
               <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
@@ -836,14 +845,14 @@ export function JobsView({
                   : ""}
               </span>
               {activeFilterCount > 0 && (
-                <span className="flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-[#4C5BD4] px-1 text-[10px] font-semibold text-white">
+                <span className="flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-[#4C1D95] px-1 text-[10px] font-semibold text-white">
                   {activeFilterCount}
                 </span>
               )}
               <motion.span
                 animate={{ rotate: filterOpen ? 180 : 0 }}
                 transition={SNAPPY_SPRING}
-                className="shrink-0 text-[#6B7089]"
+                className="shrink-0 text-[#5C4D73]"
               >
                 <ChevronDown className="h-3.5 w-3.5" strokeWidth={1.75} />
               </motion.span>
@@ -858,18 +867,18 @@ export function JobsView({
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: -6, scale: 0.97 }}
                   transition={SNAPPY_SPRING}
-                  className="absolute left-0 z-40 mt-2 w-60 max-w-[calc(100vw-2rem)] origin-top-left rounded-[16px] border border-[#E7E8F0] bg-white p-2 shadow-[var(--shadow-float)] space-y-2 sm:left-auto sm:right-0 sm:origin-top-right"
+                  className="absolute left-0 z-40 mt-2 w-60 max-w-[calc(100vw-2rem)] origin-top-left rounded-[16px] border border-[#E6DDF2] bg-white p-2 shadow-[var(--shadow-float)] space-y-2 sm:left-auto sm:right-0 sm:origin-top-right"
                 >
                   <div>
                     <div className="flex items-center justify-between px-2.5 py-1">
-                      <span className="text-[10px] font-semibold uppercase tracking-wider text-[#9398B0]">
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-[#8677A1]">
                         Tipe Lowongan
                       </span>
                       {activeFilterCount > 0 && (
                         <button
                           type="button"
                           onClick={resetAllFilters}
-                          className="text-[11px] font-medium text-[#4C5BD4] hover:underline cursor-pointer"
+                          className="text-[11px] font-medium text-[#4C1D95] hover:underline cursor-pointer"
                         >
                           Reset
                         </button>
@@ -887,14 +896,14 @@ export function JobsView({
                             onClick={() => setJobType(t.id)}
                             className={`flex w-full items-center justify-between rounded-[10px] px-2.5 py-1.5 text-left text-xs transition-colors cursor-pointer ${
                               active
-                                ? "bg-[#EEF0FF] font-semibold text-[#4C5BD4]"
-                                : "font-medium text-[#23263A] hover:bg-[#F2F3F9]"
+                                ? "bg-[#F3EEF9] font-semibold text-[#4C1D95]"
+                                : "font-medium text-[#1B0F2E] hover:bg-[#F3EEF9]"
                             }`}
                           >
                             <span>{t.label}</span>
                             {active && (
                               <Check
-                                className="h-3.5 w-3.5 text-[#4C5BD4]"
+                                className="h-3.5 w-3.5 text-[#4C1D95]"
                                 strokeWidth={2.25}
                               />
                             )}
@@ -904,9 +913,9 @@ export function JobsView({
                     </div>
                   </div>
 
-                  <div className="border-t border-[#ECEEF5] pt-2">
+                  <div className="border-t border-[#E6DDF2] pt-2">
                     <div className="px-2.5 py-1">
-                      <span className="text-[10px] font-semibold uppercase tracking-wider text-[#9398B0]">
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-[#8677A1]">
                         Portal Sumber
                       </span>
                     </div>
@@ -919,17 +928,21 @@ export function JobsView({
                             type="button"
                             role="menuitemradio"
                             aria-checked={active}
-                            onClick={() => setPortal(p.id)}
+                            onClick={() => {
+                              setPortal(p.id);
+                              setFilterOpen(false);
+                              void handleSearch(undefined, undefined, p.id);
+                            }}
                             className={`flex w-full items-center justify-between rounded-[10px] px-2.5 py-1.5 text-left text-xs transition-colors cursor-pointer ${
                               active
-                                ? "bg-[#EEF0FF] font-semibold text-[#4C5BD4]"
-                                : "font-medium text-[#23263A] hover:bg-[#F2F3F9]"
+                                ? "bg-[#F3EEF9] font-semibold text-[#4C1D95]"
+                                : "font-medium text-[#1B0F2E] hover:bg-[#F3EEF9]"
                             }`}
                           >
                             <span>{p.label}</span>
                             {active && (
                               <Check
-                                className="h-3.5 w-3.5 text-[#4C5BD4]"
+                                className="h-3.5 w-3.5 text-[#4C1D95]"
                                 strokeWidth={2.25}
                               />
                             )}
@@ -945,7 +958,7 @@ export function JobsView({
         </div>
 
         {warnings.length > 0 && (
-          <div className="rounded-[12px] bg-[#FFF1C2] px-3.5 py-2 text-xs text-[#7A5B00]">
+          <div className="rounded-[12px] bg-[#F3EEF9] px-3.5 py-2 text-xs text-[#4C1D95]">
             {warnings.join(" · ")}
           </div>
         )}
@@ -960,10 +973,10 @@ export function JobsView({
       ) : pagedJobs.length === 0 ? (
         <Card className="p-12 text-center space-y-3">
           <PastelBlobEmpty variant="documents" />
-          <p className="text-sm font-semibold text-[#23263A]">
+          <p className="text-sm font-semibold text-[#1B0F2E]">
             Mulai cari lowongan
           </p>
-          <p className="text-xs text-[#6B7089]">
+          <p className="text-xs text-[#5C4D73]">
             Prioritas Top 3 ID (LinkedIn, JobStreet, Glints) lengkap dengan filter Pulau &amp; Pengalaman.
           </p>
         </Card>
@@ -988,12 +1001,12 @@ export function JobsView({
                   >
                     <Card
                       onClick={() => void handleOpenJobModal(job)}
-                      className="group flex h-full flex-col overflow-hidden cursor-pointer transition-all hover:border-[#AAB6FF] hover:shadow-[var(--shadow-hover)]"
+                      className="group flex h-full flex-col overflow-hidden cursor-pointer transition-all hover:border-[#5B21B6] hover:shadow-[var(--shadow-hover)]"
                     >
                       <div
                         className={`flex items-center justify-between px-4 py-4 ${tint}`}
                       >
-                        <div className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-white text-sm font-bold text-[#23263A] shadow-[var(--shadow-control)]">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-white text-sm font-bold text-[#1B0F2E] shadow-[var(--shadow-control)]">
                           {initial}
                         </div>
                         <div className="flex min-w-0 items-center gap-1.5">
@@ -1025,12 +1038,12 @@ export function JobsView({
                               e.stopPropagation();
                               onToggleStar(job);
                             }}
-                            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/90 text-[#6B7089] shadow-xs transition-colors hover:bg-white hover:text-[#D97706] cursor-pointer"
+                            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/90 text-[#5C4D73] shadow-xs transition-colors hover:bg-white hover:text-[#4C1D95] cursor-pointer"
                           >
                             <Star
                               className={`h-3.5 w-3.5 ${
                                 starredUrlSet.has(job.url)
-                                  ? "fill-[#F59E0B] text-[#D97706]"
+                                  ? "fill-[#F59E0B] text-[#4C1D95]"
                                   : ""
                               }`}
                             />
@@ -1040,17 +1053,17 @@ export function JobsView({
 
                       <div className="flex flex-1 flex-col justify-between p-4 space-y-3">
                         <div className="space-y-1.5">
-                          <h3 className="line-clamp-2 text-sm font-semibold leading-snug text-[#23263A] group-hover:text-[#4C5BD4] transition-colors">
+                          <h3 className="line-clamp-2 text-sm font-semibold leading-snug text-[#1B0F2E] group-hover:text-[#4C1D95] transition-colors">
                             {job.title}
                           </h3>
-                          <p className="flex items-center gap-1.5 truncate text-xs text-[#6B7089]">
+                          <p className="flex items-center gap-1.5 truncate text-xs text-[#5C4D73]">
                             <Building2
                               className="h-3.5 w-3.5 shrink-0"
                               strokeWidth={1.5}
                             />
                             <span className="truncate">{job.company}</span>
                           </p>
-                          <p className="flex items-center gap-1.5 truncate text-xs text-[#6B7089]">
+                          <p className="flex items-center gap-1.5 truncate text-xs text-[#5C4D73]">
                             <MapPin
                               className="h-3.5 w-3.5 shrink-0"
                               strokeWidth={1.5}
@@ -1064,12 +1077,12 @@ export function JobsView({
                           </div>
                         </div>
 
-                        <div className="flex items-center justify-between border-t border-[#E7E8F0] pt-3 text-[11px] text-[#9398B0]">
+                        <div className="flex items-center justify-between border-t border-[#E6DDF2] pt-3 text-[11px] text-[#8677A1]">
                           <span className="truncate max-w-[140px]">
                             {job.salary ||
                               formatRelativePosted(job.postedTs, job.postedAt)}
                           </span>
-                          <span className="font-semibold text-[#4C5BD4] shrink-0">
+                          <span className="font-semibold text-[#4C1D95] shrink-0">
                             Lihat detail →
                           </span>
                         </div>
@@ -1083,13 +1096,13 @@ export function JobsView({
 
           {/* Pagination Bar (30 per halaman + Next muat lebih banyak) */}
           <Card className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
-            <span className="text-xs text-[#6B7089]">
+            <span className="text-xs text-[#5C4D73]">
               Menampilkan{" "}
-              <strong className="text-[#23263A]">
+              <strong className="text-[#1B0F2E]">
                 {(currentPage - 1) * JOBS_PER_PAGE + 1}–
                 {Math.min(currentPage * JOBS_PER_PAGE, sortedJobs.length)}
               </strong>{" "}
-              dari <strong className="text-[#23263A]">{sortedJobs.length}</strong>{" "}
+              dari <strong className="text-[#1B0F2E]">{sortedJobs.length}</strong>{" "}
               lowongan · Halaman {currentPage}
             </span>
 
@@ -1145,7 +1158,7 @@ export function JobsView({
             onClick={(e) => {
               if (e.target === e.currentTarget) setActiveJob(null);
             }}
-            className="no-print fixed inset-0 z-50 flex items-center justify-center bg-[#23263A]/35 p-4 backdrop-blur-[2px]"
+            className="no-print fixed inset-0 z-50 flex items-center justify-center bg-[#1B0F2E]/35 p-4 backdrop-blur-[2px]"
           >
             <motion.div
               initial={{ opacity: 0, scale: 0.95, y: 12 }}
@@ -1155,7 +1168,7 @@ export function JobsView({
               className="w-full max-w-2xl"
             >
               <Card className="flex max-h-[85vh] flex-col overflow-hidden shadow-[var(--shadow-float)]">
-                <div className="flex items-start justify-between gap-4 border-b border-[#E7E8F0] px-6 py-5">
+                <div className="flex items-start justify-between gap-4 border-b border-[#E6DDF2] px-6 py-5">
                   <div className="space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge tone={getSourceBadgeTone(activeJob.source)}>
@@ -1173,10 +1186,10 @@ export function JobsView({
                         <Badge tone="mint">{activeJob.salary}</Badge>
                       )}
                     </div>
-                    <h2 className="text-[20px] font-semibold text-[#23263A]">
+                    <h2 className="text-[20px] font-semibold text-[#1B0F2E]">
                       {activeJob.title}
                     </h2>
-                    <p className="flex items-center gap-1.5 text-sm text-[#6B7089]">
+                    <p className="flex items-center gap-1.5 text-sm text-[#5C4D73]">
                       <Briefcase className="h-3.5 w-3.5" strokeWidth={1.5} />
                       {activeJob.company} · {activeJob.location}
                     </p>
@@ -1192,13 +1205,13 @@ export function JobsView({
                   </Button>
                 </div>
 
-                <div className="flex-1 overflow-y-auto px-6 py-5 whitespace-pre-wrap text-sm leading-relaxed text-[#23263A]">
+                <div className="flex-1 overflow-y-auto px-6 py-5 whitespace-pre-wrap text-sm leading-relaxed text-[#1B0F2E]">
                   {loadingDetail
                     ? "Memuat deskripsi lengkap..."
                     : detailText || activeJob.snippet}
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E7E8F0] bg-[#FAFBFD] px-6 py-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E6DDF2] bg-[#FAFBFD] px-6 py-4">
                   <div className="flex items-center gap-2">
                     <Button
                       variant="secondary"
@@ -1214,7 +1227,7 @@ export function JobsView({
                       <Star
                         className={`h-4 w-4 ${
                           starredUrlSet.has(activeJob.url)
-                            ? "fill-[#F59E0B] text-[#D97706]"
+                            ? "fill-[#F59E0B] text-[#4C1D95]"
                             : ""
                         }`}
                         strokeWidth={1.5}

@@ -121,7 +121,7 @@ export function AnswersView({
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-2.5">
-          <h1 className="text-[28px] font-semibold tracking-tight text-[#23263A]">
+          <h1 className="text-[28px] font-semibold tracking-tight text-[#1B0F2E]">
             Bank Jawaban
           </h1>
           <Badge tone="lavender">{"{{company}}"}</Badge>
@@ -139,7 +139,7 @@ export function AnswersView({
       <Card className="p-4">
         <div className="grid gap-3 sm:grid-cols-3">
           <div className="space-y-1">
-            <label className="text-xs font-medium text-[#6B7089]">
+            <label className="text-xs font-medium text-[#5C4D73]">
               Perusahaan
             </label>
             <Input
@@ -149,7 +149,7 @@ export function AnswersView({
             />
           </div>
           <div className="space-y-1">
-            <label className="text-xs font-medium text-[#6B7089]">Posisi</label>
+            <label className="text-xs font-medium text-[#5C4D73]">Posisi</label>
             <Input
               placeholder={role || "Data Engineer"}
               value={ctxRole}
@@ -157,10 +157,10 @@ export function AnswersView({
             />
           </div>
           <div className="space-y-1">
-            <label className="text-xs font-medium text-[#6B7089]">
+            <label className="text-xs font-medium text-[#5C4D73]">
               Skill Cocok
             </label>
-            <div className="flex min-h-10 flex-wrap items-center gap-1.5 rounded-[12px] border border-[#E7E8F0] bg-[#F7F7FB] px-3 py-1.5">
+            <div className="flex min-h-10 flex-wrap items-center gap-1.5 rounded-[12px] border border-[#E6DDF2] bg-[#FAF8FD] px-3 py-1.5">
               {topSkills.length > 0 ? (
                 topSkills.slice(0, 4).map((s) => (
                   <Badge key={s} tone="mint">
@@ -168,7 +168,7 @@ export function AnswersView({
                   </Badge>
                 ))
               ) : (
-                <span className="text-xs text-[#9398B0]">Otomatis dari JD</span>
+                <span className="text-xs text-[#8677A1]">Otomatis dari JD</span>
               )}
             </div>
           </div>
@@ -185,9 +185,9 @@ export function AnswersView({
             exit={{ opacity: 0, y: -8, scale: 0.99 }}
             transition={FADE_TRANSITION}
           >
-            <Card className="border-[#BFC8FF] bg-[#FAFBFD] p-5 space-y-4">
+            <Card className="border-[#4C1D95] bg-[#FAFBFD] p-5 space-y-4">
               <div className="flex items-center justify-between">
-                <h2 className="text-[18px] font-semibold text-[#23263A]">
+                <h2 className="text-[18px] font-semibold text-[#1B0F2E]">
                   Edit Template
                 </h2>
                 <Button
@@ -200,7 +200,7 @@ export function AnswersView({
               </div>
               <div className="grid gap-3 sm:grid-cols-3">
                 <div className="sm:col-span-2 space-y-1">
-                  <label className="text-xs font-medium text-[#6B7089]">
+                  <label className="text-xs font-medium text-[#5C4D73]">
                     Pertanyaan
                   </label>
                   <Input
@@ -212,11 +212,11 @@ export function AnswersView({
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-xs font-medium text-[#6B7089]">
+                  <label className="text-xs font-medium text-[#5C4D73]">
                     Kategori
                   </label>
                   <select
-                    className="flex h-10 w-full rounded-[12px] border border-[#E7E8F0] bg-white px-3 text-sm text-[#23263A] focus:border-[#AAB6FF] focus:outline-none"
+                    className="flex h-10 w-full rounded-[12px] border border-[#E6DDF2] bg-white px-3 text-sm text-[#1B0F2E] focus:border-[#5B21B6] focus:outline-none"
                     value={editing.category}
                     onChange={(e) =>
                       setEditing({ ...editing, category: e.target.value })
@@ -231,7 +231,7 @@ export function AnswersView({
                 </div>
               </div>
               <div className="space-y-1">
-                <label className="text-xs font-medium text-[#6B7089]">
+                <label className="text-xs font-medium text-[#5C4D73]">
                   Tag
                 </label>
                 <Input
@@ -249,7 +249,7 @@ export function AnswersView({
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-xs font-medium text-[#6B7089]">
+                <label className="text-xs font-medium text-[#5C4D73]">
                   Jawaban
                 </label>
                 <Textarea
@@ -285,15 +285,15 @@ export function AnswersView({
                 onClick={() => setSelectedCategory(cat)}
                 className={`relative rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                   active
-                    ? "text-[#23263A]"
-                    : "bg-white text-[#6B7089] border border-[#E7E8F0] hover:bg-[#F2F3F9]"
+                    ? "text-white"
+                    : "bg-white text-[#5C4D73] border border-[#E6DDF2] hover:bg-[#F3EEF9]"
                 }`}
               >
                 {active && (
                   <motion.span
                     layoutId="answer-category-pill"
                     transition={SNAPPY_SPRING}
-                    className="absolute inset-0 rounded-full bg-[#BFC8FF]"
+                    className="absolute inset-0 rounded-full bg-[#4C1D95]"
                   />
                 )}
                 <span className="relative z-10">{cat}</span>
@@ -303,7 +303,7 @@ export function AnswersView({
         </div>
         <div className="relative w-full sm:w-60">
           <Search
-            className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[#9398B0]"
+            className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[#8677A1]"
             strokeWidth={1.5}
           />
           <Input
@@ -319,7 +319,7 @@ export function AnswersView({
       {filtered.length === 0 ? (
         <Card className="p-12 text-center space-y-3">
           <PastelBlobEmpty variant="answers" />
-          <p className="text-sm font-semibold text-[#23263A]">
+          <p className="text-sm font-semibold text-[#1B0F2E]">
             Tidak ada hasil
           </p>
         </Card>
@@ -344,12 +344,12 @@ export function AnswersView({
                   whileHover={CARD_HOVER}
                   transition={SNAPPY_SPRING}
                 >
-                  <Card className="flex h-full flex-col justify-between p-5 space-y-4 transition-colors hover:border-[#C9D0F0]">
+                  <Card className="flex h-full flex-col justify-between p-5 space-y-4 transition-colors hover:border-[#CBBBE8]">
                     <div className="space-y-2.5">
                       <div className="flex items-start justify-between gap-2">
                         <div className="space-y-1.5">
                           <Badge tone="lavender">{t.category}</Badge>
-                          <h3 className="text-sm font-semibold text-[#23263A]">
+                          <h3 className="text-sm font-semibold text-[#1B0F2E]">
                             {t.question}
                           </h3>
                         </div>
@@ -368,14 +368,14 @@ export function AnswersView({
                             title="Hapus"
                           >
                             <Trash2
-                              className="h-3.5 w-3.5 text-[#9398B0] hover:text-[#8A1F3A]"
+                              className="h-3.5 w-3.5 text-[#8677A1] hover:text-[#4C1D95]"
                               strokeWidth={1.5}
                             />
                           </Button>
                         </div>
                       </div>
 
-                      <p className="rounded-[12px] bg-[#F7F7FB] p-3.5 text-xs leading-relaxed text-[#23263A] whitespace-pre-wrap">
+                      <p className="rounded-[12px] bg-[#FAF8FD] p-3.5 text-xs leading-relaxed text-[#1B0F2E] whitespace-pre-wrap">
                         {rendered}
                       </p>
                     </div>
@@ -385,7 +385,7 @@ export function AnswersView({
                         {t.tags.slice(0, 3).map((tag) => (
                           <span
                             key={tag}
-                            className="text-[11px] text-[#9398B0]"
+                            className="text-[11px] text-[#8677A1]"
                           >
                             #{tag}
                           </span>

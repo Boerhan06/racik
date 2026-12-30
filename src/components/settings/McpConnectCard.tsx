@@ -97,11 +97,11 @@ export function McpConnectCard({
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-[12px] bg-[#EEF0FF] text-[#4C5BD4]">
+          <div className="flex h-9 w-9 items-center justify-center rounded-[12px] bg-[#F3EEF9] text-[#4C1D95]">
             <Plug className="h-4 w-4" strokeWidth={1.5} />
           </div>
           <div className="flex items-center gap-2">
-            <h2 className="text-[18px] font-semibold text-[#23263A]">
+            <h2 className="text-[18px] font-semibold text-[#1B0F2E]">
               Koneksi MCP AI
             </h2>
             <Badge tone="mint">Lokal</Badge>
@@ -143,15 +143,15 @@ export function McpConnectCard({
                 onClick={() => setClient(item.id)}
                 className={`relative rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                   active
-                    ? "text-[#23263A]"
-                    : "border border-[#E7E8F0] bg-white text-[#6B7089] hover:bg-[#F2F3F9]"
+                    ? "text-white"
+                    : "border border-[#E6DDF2] bg-white text-[#5C4D73] hover:bg-[#F3EEF9]"
                 }`}
               >
                 {active && (
                   <motion.span
                     layoutId="mcp-client-pill"
                     transition={SNAPPY_SPRING}
-                    className="absolute inset-0 rounded-full bg-[#BFC8FF]"
+                    className="absolute inset-0 rounded-full bg-[#4C1D95]"
                   />
                 )}
                 <span className="relative z-10">{item.label}</span>
@@ -166,7 +166,7 @@ export function McpConnectCard({
       {/* Path Server & Data */}
       <div className="grid gap-3 md:grid-cols-2">
         <div className="space-y-1">
-          <label className="text-xs font-medium text-[#6B7089]">
+          <label className="text-xs font-medium text-[#5C4D73]">
             Path Server MCP
           </label>
           <Input
@@ -176,7 +176,7 @@ export function McpConnectCard({
           />
         </div>
         <div className="space-y-1">
-          <label className="text-xs font-medium text-[#6B7089]">
+          <label className="text-xs font-medium text-[#5C4D73]">
             Path Data JSON
           </label>
           <Input
@@ -195,7 +195,7 @@ export function McpConnectCard({
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -4 }}
           transition={FADE_TRANSITION}
-          className="relative rounded-[14px] border border-[#E7E8F0] bg-[#F7F7FB] p-4"
+          className="relative rounded-[14px] border border-[#E6DDF2] bg-[#FAF8FD] p-4"
         >
           <div className="mb-2 flex items-center justify-between gap-2">
             <Badge tone="neutral">{selectedMeta.badge}</Badge>
@@ -216,18 +216,18 @@ export function McpConnectCard({
               )}
             </Button>
           </div>
-          <pre className="overflow-x-auto font-mono text-xs leading-relaxed text-[#23263A]">
+          <pre className="overflow-x-auto font-mono text-xs leading-relaxed text-[#1B0F2E]">
             {configJson}
           </pre>
         </motion.div>
       </AnimatePresence>
 
       {/* Collapsible Daftar Tools MCP */}
-      <div className="border-t border-[#E7E8F0] pt-3">
+      <div className="border-t border-[#E6DDF2] pt-3">
         <button
           type="button"
           onClick={() => setShowTools((v) => !v)}
-          className="flex w-full items-center justify-between text-xs font-semibold text-[#6B7089] hover:text-[#23263A] cursor-pointer"
+          className="flex w-full items-center justify-between text-xs font-semibold text-[#5C4D73] hover:text-[#1B0F2E] cursor-pointer"
         >
           <span className="flex items-center gap-1.5">
             <motion.span
@@ -253,12 +253,12 @@ export function McpConnectCard({
               {MCP_TOOLS_SUMMARY.map((t) => (
                 <div
                   key={t.name}
-                  className="flex items-center justify-between gap-2 rounded-[10px] bg-[#F7F7FB] px-3 py-2 text-xs"
+                  className="flex items-center justify-between gap-2 rounded-[10px] bg-[#FAF8FD] px-3 py-2 text-xs"
                 >
-                  <code className="font-mono font-medium text-[#4C5BD4]">
+                  <code className="font-mono font-medium text-[#4C1D95]">
                     {t.name}
                   </code>
-                  <span className="text-[#6B7089] truncate">{t.desc}</span>
+                  <span className="text-[#5C4D73] truncate">{t.desc}</span>
                 </div>
               ))}
             </motion.div>

@@ -331,15 +331,15 @@ export function EditorView({
       <aside className="no-print space-y-4 lg:col-span-3 xl:col-span-2">
         <Card className="p-4 space-y-2.5">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-semibold text-[#23263A]">Kelengkapan</span>
-            <span className="font-semibold text-[#4C5BD4]">{completeness}%</span>
+            <span className="font-semibold text-[#1B0F2E]">Kelengkapan</span>
+            <span className="font-semibold text-[#4C1D95]">{completeness}%</span>
           </div>
-          <div className="h-2 w-full overflow-hidden rounded-full bg-[#EEF0FF]">
+          <div className="h-2 w-full overflow-hidden rounded-full bg-[#F3EEF9]">
             <motion.div
               initial={false}
               animate={{ scaleX: completeness / 100 }}
               transition={SNAPPY_SPRING}
-              className="h-full w-full origin-left rounded-full bg-[#4C5BD4]"
+              className="h-full w-full origin-left rounded-full bg-[#4C1D95]"
             />
           </div>
         </Card>
@@ -359,15 +359,15 @@ export function EditorView({
                   onClick={() => setActiveSec(sec.id)}
                   className={`relative flex w-full items-center justify-between rounded-[12px] px-3 py-2.5 text-sm transition-colors cursor-pointer ${
                     active
-                      ? "font-semibold text-[#4C5BD4]"
-                      : "text-[#6B7089] hover:text-[#23263A]"
+                      ? "font-semibold text-[#4C1D95]"
+                      : "text-[#5C4D73] hover:text-[#1B0F2E]"
                   }`}
                 >
                   {active && (
                     <motion.span
                       layoutId="editor-section-pill"
                       transition={SNAPPY_SPRING}
-                      className="absolute inset-0 rounded-[12px] bg-[#EEF0FF]"
+                      className="absolute inset-0 rounded-[12px] bg-[#F3EEF9]"
                     />
                   )}
                   <span className="relative z-10 flex items-center gap-2.5 truncate">
@@ -376,7 +376,7 @@ export function EditorView({
                   </span>
                   <span
                     className={`relative z-10 h-2 w-2 shrink-0 rounded-full transition-colors ${
-                      filled ? "bg-[#1F6B50]" : "bg-[#DCE0EE]"
+                      filled ? "bg-[#4C1D95]" : "bg-[#DCE0EE]"
                     }`}
                     title={filled ? "Terisi" : "Kosong"}
                   />
@@ -390,7 +390,7 @@ export function EditorView({
       {/* KOLOM TENGAH: Form Seksi Aktif */}
       <section className="no-print space-y-4 lg:col-span-5 xl:col-span-5">
         <div className="flex items-center justify-between gap-3">
-          <h1 className="text-[22px] font-semibold tracking-tight text-[#23263A]">
+          <h1 className="text-[22px] font-semibold tracking-tight text-[#1B0F2E]">
             {activeSec}
           </h1>
           {activeSec !== "Kontak" && (
@@ -412,7 +412,7 @@ export function EditorView({
             {activeSec === "Kontak" ? (
               <Card className="p-5 space-y-4">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-[#6B7089]">
+                  <label className="text-xs font-medium text-[#5C4D73]">
                     Nama Lengkap
                   </label>
                   <Input
@@ -426,7 +426,7 @@ export function EditorView({
 
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-[#6B7089]">
+                    <label className="text-xs font-medium text-[#5C4D73]">
                       Headline
                     </label>
                     <Input
@@ -441,7 +441,7 @@ export function EditorView({
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-[#6B7089]">
+                    <label className="text-xs font-medium text-[#5C4D73]">
                       Status Target
                     </label>
                     <Input
@@ -458,7 +458,7 @@ export function EditorView({
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-xs font-medium text-[#6B7089]">
+                  <label className="text-xs font-medium text-[#5C4D73]">
                     Kontak
                   </label>
                   <div className="flex gap-2">
@@ -489,7 +489,7 @@ export function EditorView({
                           initial="initial"
                           animate="animate"
                           exit="exit"
-                          className="inline-flex items-center gap-1.5 rounded-full bg-[#F2F3F9] px-3 py-1 text-xs font-medium text-[#23263A]"
+                          className="inline-flex items-center gap-1.5 rounded-full bg-[#F3EEF9] px-3 py-1 text-xs font-medium text-[#1B0F2E]"
                         >
                           {c}
                           <button
@@ -502,7 +502,7 @@ export function EditorView({
                                 ),
                               })
                             }
-                            className="text-[#6B7089] hover:text-[#8A1F3A] cursor-pointer"
+                            className="text-[#5C4D73] hover:text-[#4C1D95] cursor-pointer"
                           >
                             ×
                           </button>
@@ -514,7 +514,7 @@ export function EditorView({
               </Card>
             ) : entries.length === 0 ? (
               <Card className="p-8 text-center space-y-3">
-                <p className="text-sm text-[#6B7089]">Belum ada isi.</p>
+                <p className="text-sm text-[#5C4D73]">Belum ada isi.</p>
                 <Button size="sm" variant="secondary" onClick={addEntryOrItem}>
                   <Plus className="h-3.5 w-3.5" strokeWidth={1.75} />
                   Tambah
@@ -538,7 +538,7 @@ export function EditorView({
                       >
                         <Card className="overflow-hidden">
                           {!isFlat && (
-                            <div className="flex items-center justify-between gap-2 px-4 py-3.5 bg-[#FAFBFD] border-b border-[#E7E8F0]">
+                            <div className="flex items-center justify-between gap-2 px-4 py-3.5 bg-[#FAFBFD] border-b border-[#E6DDF2]">
                               <button
                                 type="button"
                                 onClick={() =>
@@ -554,17 +554,17 @@ export function EditorView({
                                   <ChevronRight
                                     className={`h-4 w-4 ${
                                       opened
-                                        ? "text-[#4C5BD4]"
-                                        : "text-[#6B7089]"
+                                        ? "text-[#4C1D95]"
+                                        : "text-[#5C4D73]"
                                     }`}
                                     strokeWidth={1.75}
                                   />
                                 </motion.span>
                                 <div className="min-w-0">
-                                  <p className="truncate text-sm font-semibold text-[#23263A]">
+                                  <p className="truncate text-sm font-semibold text-[#1B0F2E]">
                                     {titlePart || "Entri baru"}
                                   </p>
-                                  <p className="text-[11px] text-[#6B7089]">
+                                  <p className="text-[11px] text-[#5C4D73]">
                                     {datePart || `${entry.bullets.length} poin`}
                                   </p>
                                 </div>
@@ -577,7 +577,7 @@ export function EditorView({
                                 aria-label="Hapus entri"
                               >
                                 <Trash2
-                                  className="h-4 w-4 text-[#9398B0] hover:text-[#8A1F3A]"
+                                  className="h-4 w-4 text-[#8677A1] hover:text-[#4C1D95]"
                                   strokeWidth={1.5}
                                 />
                               </Button>
@@ -596,7 +596,7 @@ export function EditorView({
                                 {!isFlat && (
                                   <div className="grid gap-2.5 sm:grid-cols-3">
                                     <div className="sm:col-span-2 space-y-1">
-                                      <label className="text-[11px] font-medium text-[#6B7089]">
+                                      <label className="text-[11px] font-medium text-[#5C4D73]">
                                         Judul / Perusahaan
                                       </label>
                                       <Input
@@ -614,7 +614,7 @@ export function EditorView({
                                       />
                                     </div>
                                     <div className="space-y-1">
-                                      <label className="text-[11px] font-medium text-[#6B7089]">
+                                      <label className="text-[11px] font-medium text-[#5C4D73]">
                                         Periode
                                       </label>
                                       <Input
@@ -673,11 +673,11 @@ export function EditorView({
                                             }
                                             setDragState(null);
                                           }}
-                                          className="group rounded-[12px] border border-[#E7E8F0] bg-white p-2.5 transition-colors hover:border-[#C9D0F0]"
+                                          className="group rounded-[12px] border border-[#E6DDF2] bg-white p-2.5 transition-colors hover:border-[#CBBBE8]"
                                         >
                                           <div className="flex items-start gap-2">
                                             <span
-                                              className="mt-2 cursor-grab text-[#9398B0] hover:text-[#4C5BD4]"
+                                              className="mt-2 cursor-grab text-[#8677A1] hover:text-[#4C1D95]"
                                               title="Tarik untuk ubah urutan"
                                             >
                                               <GripVertical
@@ -727,7 +727,7 @@ export function EditorView({
                                                   const f =
                                                     analyzeBulletFormula(b.text);
                                                   return (
-                                                    <div className="flex flex-wrap items-center gap-1 pt-1 border-t border-[#F2F3F9]">
+                                                    <div className="flex flex-wrap items-center gap-1 pt-1 border-t border-[#F3EEF9]">
                                                       {FORMULA_META.map((m) => {
                                                         const ok = f.flags[m.id];
                                                         return (
@@ -737,7 +737,7 @@ export function EditorView({
                                                             className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium transition-colors ${
                                                               ok
                                                                 ? m.chipClass
-                                                                : "border-[#E7E8F0] bg-[#F7F7FB] text-[#9398B0]"
+                                                                : "border-[#E6DDF2] bg-[#FAF8FD] text-[#8677A1]"
                                                             }`}
                                                           >
                                                             <span
@@ -775,7 +775,7 @@ export function EditorView({
                                               aria-label="Hapus poin"
                                             >
                                               <Trash2
-                                                className="h-3.5 w-3.5 text-[#9398B0] hover:text-[#8A1F3A]"
+                                                className="h-3.5 w-3.5 text-[#8677A1] hover:text-[#4C1D95]"
                                                 strokeWidth={1.5}
                                               />
                                             </Button>
@@ -829,7 +829,7 @@ export function EditorView({
               transition={SNAPPY_SPRING}
               onClick={() => setZoom(100)}
               title="Reset 100%"
-              className="w-11 text-center text-xs font-medium text-[#6B7089] hover:text-[#23263A] cursor-pointer"
+              className="w-11 text-center text-xs font-medium text-[#5C4D73] hover:text-[#1B0F2E] cursor-pointer"
             >
               {zoom}%
             </motion.button>
@@ -885,7 +885,7 @@ export function EditorView({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}
               transition={FADE_TRANSITION}
-              className="no-print flex flex-wrap items-center justify-between gap-1.5 rounded-[12px] border border-[#E7E8F0] bg-white px-3 py-2 shadow-[var(--shadow-control)]"
+              className="no-print flex flex-wrap items-center justify-between gap-1.5 rounded-[12px] border border-[#E6DDF2] bg-white px-3 py-2 shadow-[var(--shadow-control)]"
             >
               <div className="flex flex-wrap items-center gap-1.5">
                 {FORMULA_META.map((m) => (
@@ -899,7 +899,7 @@ export function EditorView({
                   </span>
                 ))}
               </div>
-              <span className="text-[10px] text-[#9398B0]">
+              <span className="text-[10px] text-[#8677A1]">
                 Hilang saat ekspor PDF
               </span>
             </motion.div>

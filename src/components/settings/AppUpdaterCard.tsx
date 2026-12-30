@@ -81,7 +81,7 @@ export function AppUpdaterCard({ onNotify }: AppUpdaterCardProps) {
     <Card className="p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <h2 className="text-[18px] font-semibold text-[#23263A]">
+          <h2 className="text-[18px] font-semibold text-[#1B0F2E]">
             Pembaruan Aplikasi
           </h2>
           <Badge tone="lavender">v{appVersion}</Badge>
@@ -120,27 +120,27 @@ export function AppUpdaterCard({ onNotify }: AppUpdaterCardProps) {
 
       {state.status === "downloading" && (
         <div className="space-y-1.5">
-          <div className="flex items-center justify-between text-xs text-[#6B7089]">
+          <div className="flex items-center justify-between text-xs text-[#5C4D73]">
             <span>Mengunduh v{state.version}...</span>
-            <span className="font-semibold text-[#4C5BD4]">
+            <span className="font-semibold text-[#4C1D95]">
               {state.progress}%
             </span>
           </div>
-          <div className="h-2 w-full overflow-hidden rounded-full bg-[#EEF0FF]">
+          <div className="h-2 w-full overflow-hidden rounded-full bg-[#F3EEF9]">
             <motion.div
               initial={false}
               animate={{ scaleX: state.progress / 100 }}
               transition={SNAPPY_SPRING}
-              className="h-full w-full origin-left rounded-full bg-[#4C5BD4]"
+              className="h-full w-full origin-left rounded-full bg-[#4C1D95]"
             />
           </div>
         </div>
       )}
 
       {state.status === "available" && state.notes && (
-        <div className="flex items-start gap-2 rounded-[12px] bg-[#F7F7FB] px-3.5 py-2.5 text-xs text-[#23263A]">
+        <div className="flex items-start gap-2 rounded-[12px] bg-[#FAF8FD] px-3.5 py-2.5 text-xs text-[#1B0F2E]">
           <Sparkles
-            className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#4C5BD4]"
+            className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#4C1D95]"
             strokeWidth={1.5}
           />
           <p className="whitespace-pre-wrap leading-relaxed">{state.notes}</p>
@@ -148,7 +148,7 @@ export function AppUpdaterCard({ onNotify }: AppUpdaterCardProps) {
       )}
 
       {state.status === "error" && (
-        <p className="rounded-[10px] bg-[#FFF1C2] px-3 py-2 text-xs text-[#7A5B00]">
+        <p className="rounded-[10px] bg-[#F3EEF9] px-3 py-2 text-xs text-[#4C1D95]">
           {state.message}
         </p>
       )}

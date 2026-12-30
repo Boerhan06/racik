@@ -36,7 +36,7 @@ export function TemplatesView({
       {/* Header */}
       <div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <h1 className="text-[28px] font-semibold tracking-tight text-[#23263A]">
+          <h1 className="text-[28px] font-semibold tracking-tight text-[#1B0F2E]">
             Template
           </h1>
           <Badge tone="lavender">A4 · ATS</Badge>
@@ -52,7 +52,7 @@ export function TemplatesView({
       <Card className="p-5">
         <div className="grid gap-6 md:grid-cols-2">
           <div className="space-y-2.5">
-            <label className="text-xs font-semibold uppercase tracking-wider text-[#6B7089]">
+            <label className="text-xs font-semibold uppercase tracking-wider text-[#5C4D73]">
               Warna Aksen
             </label>
             <div className="flex flex-wrap items-center gap-2">
@@ -71,15 +71,15 @@ export function TemplatesView({
                     title={sw.name}
                     className={`relative flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                       selected
-                        ? "border-[#4C5BD4] text-[#23263A]"
-                        : "border-[#E7E8F0] bg-white text-[#6B7089] hover:bg-[#F7F7FB]"
+                        ? "border-[#4C1D95] text-[#1B0F2E]"
+                        : "border-[#E6DDF2] bg-white text-[#5C4D73] hover:bg-[#FAF8FD]"
                     }`}
                   >
                     {selected && (
                       <motion.span
                         layoutId="accent-swatch-pill"
                         transition={SNAPPY_SPRING}
-                        className="absolute inset-0 rounded-full bg-[#EEF0FF]"
+                        className="absolute inset-0 rounded-full bg-[#F3EEF9]"
                       />
                     )}
                     <span
@@ -88,7 +88,7 @@ export function TemplatesView({
                     >
                       {selected && (
                         <Check
-                          className="h-2.5 w-2.5 text-[#23263A]"
+                          className="h-2.5 w-2.5 text-[#1B0F2E]"
                           strokeWidth={2.5}
                         />
                       )}
@@ -103,7 +103,7 @@ export function TemplatesView({
           </div>
 
           <div className="space-y-2.5">
-            <label className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#6B7089]">
+            <label className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#5C4D73]">
               <Type className="h-3.5 w-3.5" strokeWidth={1.5} />
               Font
             </label>
@@ -123,15 +123,15 @@ export function TemplatesView({
                     style={{ fontFamily: f.cssFamily }}
                     className={`relative rounded-[12px] border px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer ${
                       active
-                        ? "border-[#4C5BD4] text-[#4C5BD4]"
-                        : "border-[#E7E8F0] bg-white text-[#23263A] hover:bg-[#F7F7FB]"
+                        ? "border-[#4C1D95] text-[#4C1D95]"
+                        : "border-[#E6DDF2] bg-white text-[#1B0F2E] hover:bg-[#FAF8FD]"
                     }`}
                   >
                     {active && (
                       <motion.span
                         layoutId="font-active-pill"
                         transition={SNAPPY_SPRING}
-                        className="absolute inset-0 rounded-[11px] bg-[#EEF0FF]"
+                        className="absolute inset-0 rounded-[11px] bg-[#F3EEF9]"
                       />
                     )}
                     <span className="relative z-10">{f.label}</span>
@@ -164,8 +164,8 @@ export function TemplatesView({
               <Card
                 className={`flex h-full flex-col overflow-hidden transition-all ${
                   active
-                    ? "ring-2 ring-[#4C5BD4] shadow-[var(--shadow-float)]"
-                    : "hover:border-[#C9D0F0] hover:shadow-[var(--shadow-hover)]"
+                    ? "ring-2 ring-[#4C1D95] shadow-[var(--shadow-float)]"
+                    : "hover:border-[#CBBBE8] hover:shadow-[var(--shadow-hover)]"
                 }`}
               >
                 <button
@@ -173,9 +173,9 @@ export function TemplatesView({
                   onClick={() =>
                     onStyleChange({ ...styleConfig, templateId: tpl.id })
                   }
-                  className="relative h-64 overflow-hidden bg-[#F2F3F9] p-4 text-left cursor-pointer"
+                  className="relative h-64 overflow-hidden bg-[#F3EEF9] p-4 text-left cursor-pointer"
                 >
-                  <div className="h-full overflow-hidden rounded-[10px] border border-[#E7E8F0] bg-white shadow-[var(--shadow-control)]">
+                  <div className="h-full overflow-hidden rounded-[10px] border border-[#E6DDF2] bg-white shadow-[var(--shadow-control)]">
                     <CvPreview
                       profile={profile}
                       templateId={tpl.id}
@@ -189,7 +189,7 @@ export function TemplatesView({
                     <motion.span
                       layoutId="template-active-badge"
                       transition={SNAPPY_SPRING}
-                      className="absolute right-5 top-5 inline-flex items-center gap-1 rounded-full bg-[#BFC8FF] px-2.5 py-1 text-[11px] font-semibold text-[#23263A] shadow-xs"
+                      className="absolute right-5 top-5 inline-flex items-center gap-1 rounded-full bg-[#4C1D95] px-2.5 py-1 text-[11px] font-semibold text-white shadow-xs"
                     >
                       <Check className="h-3 w-3" strokeWidth={2.25} />
                       Aktif
@@ -199,7 +199,7 @@ export function TemplatesView({
 
                 <div className="flex flex-1 flex-col justify-between p-4 space-y-3">
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-sm font-semibold text-[#23263A]">
+                    <h3 className="text-sm font-semibold text-[#1B0F2E]">
                       {tpl.name}
                     </h3>
                     <Badge tone={active ? "lavender" : "neutral"}>

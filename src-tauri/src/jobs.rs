@@ -2759,7 +2759,12 @@ pub async fn search_jobs(
         }));
     }
     // 3 Portal Beasiswa & Magang (Beasiswa.id, OpportunitiesForYouth, YouthOp)
-    let want_beasiswa = only_scholarship || all || (job_type == "intern" && !top3) || active.contains("beasiswa");
+    // Jangan campurkan portal beasiswa saat user memilih 1 portal khusus (misalnya hanya "linkedin")
+    let is_single_specific_portal = !all && !top3 && !active.contains("beasiswa") && !active.contains("scholarship");
+    let want_beasiswa = only_scholarship
+        || all
+        || (job_type == "intern" && !top3 && !is_single_specific_portal)
+        || active.contains("beasiswa");
     if want_beasiswa {
         if job_type != "intern" {
             let c = client.clone();
@@ -2795,6 +2800,11 @@ pub async fn search_jobs(
             Ok(Err(err)) => warnings.push(err),
             Err(_) => {}
         }
+    }
+
+    // Pastikan bila user memilih khusus LinkedIn, hanya hasil dari LinkedIn yang dikembalikan
+    if active.len() == 1 && active.contains("linkedin") {
+        jobs.retain(|j| j.source.eq_ignore_ascii_case("linkedin"));
     }
 
     // Prioritaskan Top 3 portal Indonesia (LinkedIn, JobStreet, Glints), lalu terbaru di dalam tiap portal
@@ -2967,9 +2977,10 @@ pub async fn fetch_job_detail(url: String, source: String) -> Result<String, Str
 }
 
 #[tauri::command]
-pub fn open_external_url(url: String) -> Result<(), String> {
+pub fn open_external_url(app: tauri::AppHandle, url: String) -> Result<(), String> {
     #[cfg(target_os = "windows")]
     {
+        let _ = app;
         std::process::Command::new("cmd")
             .args(["/C", "start", "", &url])
             .spawn()
@@ -2977,6 +2988,7 @@ pub fn open_external_url(url: String) -> Result<(), String> {
     }
     #[cfg(target_os = "macos")]
     {
+        let _ = app;
         std::process::Command::new("open")
             .arg(&url)
             .spawn()
@@ -2984,6 +2996,7 @@ pub fn open_external_url(url: String) -> Result<(), String> {
     }
     #[cfg(all(unix, not(target_os = "macos"), not(target_os = "android")))]
     {
+        let _ = app;
         std::process::Command::new("xdg-open")
             .arg(&url)
             .spawn()
@@ -2991,10 +3004,11 @@ pub fn open_external_url(url: String) -> Result<(), String> {
     }
     #[cfg(target_os = "android")]
     {
-        let _ = url;
-        return Err("Buka tautan eksternal langsung dari browser Android.".to_string());
+        use tauri_plugin_opener::OpenerExt;
+        app.opener()
+            .open_url(&url, None::<&str>)
+            .map_err(|e| format!("Gagal membuka browser Android: {e}"))?;
     }
 
-    #[cfg(not(target_os = "android"))]
     Ok(())
 }

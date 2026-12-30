@@ -52,7 +52,7 @@ export function SettingsView({
     >
       <motion.h1
         variants={staggerItem}
-        className="text-[28px] font-semibold tracking-tight text-[#23263A]"
+        className="text-[28px] font-semibold tracking-tight text-[#1B0F2E]"
       >
         Pengaturan
       </motion.h1>
@@ -82,14 +82,14 @@ export function SettingsView({
 
       {/* Status Sistem (Key-Value) */}
       <motion.div variants={staggerItem}>
-        <Card className="divide-y divide-[#E7E8F0]">
+        <Card className="divide-y divide-[#E6DDF2]">
           <div className="flex items-center justify-between px-5 py-4">
             <div className="flex items-center gap-3">
               <ShieldCheck
-                className="h-4 w-4 text-[#1F6B50]"
+                className="h-4 w-4 text-[#4C1D95]"
                 strokeWidth={1.5}
               />
-              <span className="text-sm font-medium text-[#23263A]">
+              <span className="text-sm font-medium text-[#1B0F2E]">
                 Mode Privasi
               </span>
             </div>
@@ -98,8 +98,8 @@ export function SettingsView({
 
           <div className="flex items-center justify-between px-5 py-4">
             <div className="flex items-center gap-3">
-              <Database className="h-4 w-4 text-[#4C5BD4]" strokeWidth={1.5} />
-              <span className="text-sm font-medium text-[#23263A]">
+              <Database className="h-4 w-4 text-[#4C1D95]" strokeWidth={1.5} />
+              <span className="text-sm font-medium text-[#1B0F2E]">
                 Penyimpanan
               </span>
             </div>
@@ -113,7 +113,7 @@ export function SettingsView({
       {/* Cadangan Data */}
       <motion.div variants={staggerItem}>
         <Card className="p-5 space-y-4">
-          <h2 className="text-[18px] font-semibold text-[#23263A]">
+          <h2 className="text-[18px] font-semibold text-[#1B0F2E]">
             Cadangan Data
           </h2>
 
@@ -165,7 +165,7 @@ export function SettingsView({
       {/* Reset Master */}
       <motion.div variants={staggerItem}>
         <Card className="flex items-center justify-between gap-4 px-5 py-4">
-          <span className="text-sm font-medium text-[#23263A]">
+          <span className="text-sm font-medium text-[#1B0F2E]">
             Kosongkan Master CV
           </span>
           <Button

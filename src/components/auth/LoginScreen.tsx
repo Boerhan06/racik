@@ -48,7 +48,7 @@ export function LoginScreen({ onSignedIn }: LoginScreenProps) {
       >
         <div className="flex items-center gap-2.5">
           <RacikLogo className="h-9 w-9 shrink-0 rounded-[10px]" />
-          <span className="text-[15px] font-semibold tracking-tight text-[#23263A]">
+          <span className="text-[15px] font-semibold tracking-tight text-[#1B0F2E]">
             Racik
           </span>
         </div>
@@ -56,7 +56,7 @@ export function LoginScreen({ onSignedIn }: LoginScreenProps) {
         <div className="mt-7 space-y-2.5">
           <h1
             id="login-heading"
-            className="text-[24px] font-semibold leading-[1.25] tracking-[-0.02em] text-[#23263A]"
+            className="text-[24px] font-semibold leading-[1.25] tracking-[-0.02em] text-[#1B0F2E]"
           >
             Simpan CV dan lamaran di satu tempat
           </h1>
@@ -91,7 +91,7 @@ export function LoginScreen({ onSignedIn }: LoginScreenProps) {
               type="button"
               disabled={signingIn}
               onClick={() => void handleGoogleLogin()}
-              className="flex min-h-[46px] w-full items-center justify-center gap-2.5 rounded-[12px] bg-[#23263A] px-5 py-3 text-[14px] font-medium text-white transition-colors hover:bg-[#323650] active:bg-[#1A1C2C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4C5BD4] disabled:cursor-not-allowed disabled:opacity-65 cursor-pointer"
+              className="flex min-h-[46px] w-full items-center justify-center gap-2.5 rounded-[12px] bg-[#1B0F2E] px-5 py-3 text-[14px] font-medium text-white transition-colors hover:bg-[#323650] active:bg-[#1A1C2C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4C1D95] disabled:cursor-not-allowed disabled:opacity-65 cursor-pointer"
             >
               {signingIn ? (
                 <>
@@ -138,7 +138,7 @@ export function LoginScreen({ onSignedIn }: LoginScreenProps) {
           </p>
         )}
 
-        <p className="mt-5 text-[12px] leading-relaxed text-[#6B7089]">
+        <p className="mt-5 text-[12px] leading-relaxed text-[#5C4D73]">
           Halaman login Google akan terbuka di browser kamu.
         </p>
       </motion.section>

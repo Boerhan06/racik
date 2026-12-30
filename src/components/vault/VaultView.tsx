@@ -63,11 +63,11 @@ const CATEGORY_STYLE: Record<
   VaultCategory,
   { tint: string; tone: BadgeTone; icon: typeof FolderKanban }
 > = {
-  cv_lama: { tint: "bg-[#FFF1C2]/65", tone: "butter", icon: FileText },
-  proyek: { tint: "bg-[#EEF0FF]", tone: "lavender", icon: FolderKanban },
-  github: { tint: "bg-[#CFF1E3]/65", tone: "mint", icon: FolderGit2 },
-  portofolio: { tint: "bg-[#FFD9E6]/65", tone: "pink", icon: Globe },
-  catatan: { tint: "bg-[#FFE0CF]/65", tone: "peach", icon: StickyNote },
+  cv_lama: { tint: "bg-[#F3EEF9]/65", tone: "butter", icon: FileText },
+  proyek: { tint: "bg-[#F3EEF9]", tone: "lavender", icon: FolderKanban },
+  github: { tint: "bg-[#F3EEF9]/65", tone: "mint", icon: FolderGit2 },
+  portofolio: { tint: "bg-[#F3EEF9]/65", tone: "pink", icon: Globe },
+  catatan: { tint: "bg-[#F3EEF9]/65", tone: "peach", icon: StickyNote },
 };
 
 const TARGET_SECTIONS: Array<NonNullable<VaultItem["targetSection"]>> = [
@@ -281,7 +281,7 @@ export function VaultView({
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <h1 className="text-[28px] font-semibold tracking-tight text-[#23263A]">
+          <h1 className="text-[28px] font-semibold tracking-tight text-[#1B0F2E]">
             Brankas Diri
           </h1>
           <Badge tone="lavender">{items.length} arsip</Badge>
@@ -315,7 +315,7 @@ export function VaultView({
         <div className="grid gap-3 md:grid-cols-12">
           <div className="relative md:col-span-5">
             <FolderGit2
-              className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-[#4C5BD4]"
+              className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-[#4C1D95]"
               strokeWidth={1.5}
             />
             <Input
@@ -341,7 +341,7 @@ export function VaultView({
           </div>
           <div className="relative md:col-span-4">
             <Search
-              className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-[#9398B0]"
+              className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-[#8677A1]"
               strokeWidth={1.5}
             />
             <Input
@@ -355,7 +355,7 @@ export function VaultView({
 
         {/* Filter Kategori Pill dengan layoutId */}
         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-          <div className="flex flex-wrap items-center gap-1 rounded-full bg-[#F2F3F9] p-1">
+          <div className="flex flex-wrap items-center gap-1 rounded-full bg-[#F3EEF9] p-1">
             {VAULT_CATEGORIES.map((cat) => {
               const active = activeCategory === cat.id;
               return (
@@ -365,8 +365,8 @@ export function VaultView({
                   onClick={() => setActiveCategory(cat.id)}
                   className={`relative rounded-full px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
                     active
-                      ? "text-[#4C5BD4]"
-                      : "text-[#6B7089] hover:text-[#23263A]"
+                      ? "text-[#4C1D95]"
+                      : "text-[#5C4D73] hover:text-[#1B0F2E]"
                   }`}
                 >
                   {active && (
@@ -381,7 +381,7 @@ export function VaultView({
               );
             })}
           </div>
-          <span className="text-[11px] text-[#6B7089]">
+          <span className="text-[11px] text-[#5C4D73]">
             100% lokal · Klik &ldquo;Masukkan ke CV&rdquo; untuk menarik ke Master Profile
           </span>
         </div>
@@ -394,10 +394,10 @@ export function VaultView({
         <Card className="p-10 text-center space-y-4">
           <PastelBlobEmpty variant="documents" />
           <div className="space-y-1">
-            <h3 className="text-sm font-semibold text-[#23263A]">
+            <h3 className="text-sm font-semibold text-[#1B0F2E]">
               Brankas Diri masih kosong
             </h3>
-            <p className="text-xs text-[#6B7089]">
+            <p className="text-xs text-[#5C4D73]">
               Simpan CV lama, proyek, link portofolio, atau tarik repo GitHub kamu sebagai bahan baku CV.
             </p>
           </div>
@@ -433,12 +433,12 @@ export function VaultView({
                   whileTap={CARD_TAP}
                   transition={SNAPPY_SPRING}
                 >
-                  <Card className="group flex h-full flex-col overflow-hidden hover:border-[#AAB6FF] hover:shadow-[var(--shadow-hover)]">
+                  <Card className="group flex h-full flex-col overflow-hidden hover:border-[#5B21B6] hover:shadow-[var(--shadow-hover)]">
                     {/* Header Tint */}
                     <div
                       className={`flex items-center justify-between px-4 py-3.5 ${style.tint}`}
                     >
-                      <div className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-white text-[#23263A] shadow-[var(--shadow-control)]">
+                      <div className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-white text-[#1B0F2E] shadow-[var(--shadow-control)]">
                         <Icon className="h-4 w-4" strokeWidth={1.75} />
                       </div>
                       <div className="flex items-center gap-1.5">
@@ -446,7 +446,7 @@ export function VaultView({
                           {VAULT_CATEGORY_LABEL[item.category]}
                         </Badge>
                         {item.period && (
-                          <span className="rounded-full bg-white/85 px-2 py-0.5 text-[10px] font-medium text-[#6B7089]">
+                          <span className="rounded-full bg-white/85 px-2 py-0.5 text-[10px] font-medium text-[#5C4D73]">
                             {item.period}
                           </span>
                         )}
@@ -456,10 +456,10 @@ export function VaultView({
                     {/* Body */}
                     <div className="flex flex-1 flex-col justify-between p-4 space-y-3">
                       <div className="space-y-2">
-                        <h3 className="line-clamp-1 text-sm font-semibold text-[#23263A]">
+                        <h3 className="line-clamp-1 text-sm font-semibold text-[#1B0F2E]">
                           {item.title}
                         </h3>
-                        <p className="line-clamp-3 text-xs leading-relaxed text-[#6B7089] whitespace-pre-line">
+                        <p className="line-clamp-3 text-xs leading-relaxed text-[#5C4D73] whitespace-pre-line">
                           {item.content || "Belum ada catatan detail."}
                         </p>
 
@@ -490,7 +490,7 @@ export function VaultView({
                                     normalizeExternalUrl(item.githubUrl)
                                   )
                                 }
-                                className="inline-flex items-center gap-1 text-[11px] font-medium text-[#4C5BD4] hover:underline cursor-pointer"
+                                className="inline-flex items-center gap-1 text-[11px] font-medium text-[#4C1D95] hover:underline cursor-pointer"
                               >
                                 <FolderGit2 className="h-3 w-3" strokeWidth={1.75} />
                                 <span className="max-w-[165px] truncate">
@@ -507,7 +507,7 @@ export function VaultView({
                                     normalizeExternalUrl(item.liveUrl)
                                   )
                                 }
-                                className="inline-flex items-center gap-1 text-[11px] font-medium text-[#1F6B50] hover:underline cursor-pointer"
+                                className="inline-flex items-center gap-1 text-[11px] font-medium text-[#4C1D95] hover:underline cursor-pointer"
                               >
                                 <Link2 className="h-3 w-3" strokeWidth={1.75} />
                                 <span>Demo</span>
@@ -519,7 +519,7 @@ export function VaultView({
                       </div>
 
                       {/* Aksi Bawah */}
-                      <div className="flex items-center justify-between gap-2 border-t border-[#F2F3F9] pt-3">
+                      <div className="flex items-center justify-between gap-2 border-t border-[#F3EEF9] pt-3">
                         <Button
                           size="sm"
                           onClick={() => onApplyItemToCv(item)}
@@ -545,7 +545,7 @@ export function VaultView({
                           aria-label="Hapus item"
                         >
                           <Trash2
-                            className="h-3.5 w-3.5 text-[#9398B0] hover:text-[#8A1F3A]"
+                            className="h-3.5 w-3.5 text-[#8677A1] hover:text-[#4C1D95]"
                             strokeWidth={1.5}
                           />
                         </Button>
@@ -568,7 +568,7 @@ export function VaultView({
             exit={{ opacity: 0 }}
             transition={FADE_TRANSITION}
             onClick={() => setModalOpen(false)}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-[#23263A]/35 p-4 backdrop-blur-[2px]"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#1B0F2E]/35 p-4 backdrop-blur-[2px]"
           >
             <motion.div
               initial={{ opacity: 0, scale: 0.96, y: 12 }}
@@ -582,10 +582,10 @@ export function VaultView({
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Archive
-                      className="h-4 w-4 text-[#4C5BD4]"
+                      className="h-4 w-4 text-[#4C1D95]"
                       strokeWidth={1.75}
                     />
-                    <h2 className="text-base font-semibold text-[#23263A]">
+                    <h2 className="text-base font-semibold text-[#1B0F2E]">
                       {form.id ? "Edit Data Brankas" : "Tambah Data ke Brankas"}
                     </h2>
                   </div>
@@ -601,7 +601,7 @@ export function VaultView({
 
                 {/* Pilihan Kategori */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-[#6B7089]">
+                  <label className="text-xs font-medium text-[#5C4D73]">
                     Kategori
                   </label>
                   <div className="flex flex-wrap gap-1.5">
@@ -628,7 +628,7 @@ export function VaultView({
 
                 <div className="grid gap-3 sm:grid-cols-3">
                   <div className="sm:col-span-2 space-y-1">
-                    <label className="text-xs font-medium text-[#6B7089]">
+                    <label className="text-xs font-medium text-[#5C4D73]">
                       Judul Proyek / Dokumen / Portofolio
                     </label>
                     <Input
@@ -640,7 +640,7 @@ export function VaultView({
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="text-xs font-medium text-[#6B7089]">
+                    <label className="text-xs font-medium text-[#5C4D73]">
                       Tahun / Periode
                     </label>
                     <Input
@@ -655,7 +655,7 @@ export function VaultView({
 
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="space-y-1">
-                    <label className="text-xs font-medium text-[#6B7089]">
+                    <label className="text-xs font-medium text-[#5C4D73]">
                       Link GitHub (Referensi CV)
                     </label>
                     <Input
@@ -667,7 +667,7 @@ export function VaultView({
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="text-xs font-medium text-[#6B7089]">
+                    <label className="text-xs font-medium text-[#5C4D73]">
                       Link Portofolio / Live Demo
                     </label>
                     <Input
@@ -682,7 +682,7 @@ export function VaultView({
 
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="space-y-1">
-                    <label className="text-xs font-medium text-[#6B7089]">
+                    <label className="text-xs font-medium text-[#5C4D73]">
                       Tech Stack / Tag (pisah koma)
                     </label>
                     <Input
@@ -694,7 +694,7 @@ export function VaultView({
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="text-xs font-medium text-[#6B7089]">
+                    <label className="text-xs font-medium text-[#5C4D73]">
                       Masuk ke Seksi CV
                     </label>
                     <div className="flex flex-wrap gap-1 pt-0.5">
@@ -707,8 +707,8 @@ export function VaultView({
                           }
                           className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
                             form.targetSection === sec
-                              ? "bg-[#EEF0FF] text-[#4C5BD4]"
-                              : "bg-[#F2F3F9] text-[#6B7089] hover:text-[#23263A]"
+                              ? "bg-[#F3EEF9] text-[#4C1D95]"
+                              : "bg-[#F3EEF9] text-[#5C4D73] hover:text-[#1B0F2E]"
                           }`}
                         >
                           {sec}
@@ -719,7 +719,7 @@ export function VaultView({
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-xs font-medium text-[#6B7089]">
+                  <label className="text-xs font-medium text-[#5C4D73]">
                     Detail / Poin Pencapaian / Isi Dokumen (1 baris = 1 poin CV)
                   </label>
                   <Textarea

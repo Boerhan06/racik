@@ -34,7 +34,7 @@ export function ShelfSkeletonGrid({
         >
           <Card className="flex h-full flex-col overflow-hidden">
             {/* Header Tint Skeleton */}
-            <div className="flex items-center justify-between bg-[#F2F3F9] px-4 py-4">
+            <div className="flex items-center justify-between bg-[#F3EEF9] px-4 py-4">
               <SkeletonBlock className="h-10 w-10 rounded-[12px] shadow-[var(--shadow-control)]" />
               <div className="flex items-center gap-1.5">
                 <SkeletonBlock className="h-5 w-16 rounded-full" />
@@ -54,7 +54,7 @@ export function ShelfSkeletonGrid({
                 <SkeletonBlock className="h-5 w-28 rounded-full" />
               </div>
 
-              <div className="flex items-center justify-between border-t border-[#F2F3F9] pt-3">
+              <div className="flex items-center justify-between border-t border-[#F3EEF9] pt-3">
                 <SkeletonBlock className="h-3 w-16" />
                 <SkeletonBlock className="h-3 w-20" />
               </div>
