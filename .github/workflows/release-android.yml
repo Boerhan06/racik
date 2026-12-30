@@ -2,6 +2,11 @@ name: Release Android APK
 
 on:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Optional existing release tag (e.g. v0.2.8) to attach the signed APK'
+        required: false
+        default: ''
   push:
     tags:
       - 'v*'
@@ -65,15 +70,61 @@ jobs:
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
         run: npx tauri android build --apk --target aarch64
 
+      - name: Sign Android APK (zipalign + apksigner)
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          VERSION="$(node -p "require('./package.json').version")"
+          RAW_APK="$(find src-tauri/gen/android/app/build/outputs/apk -name '*.apk' | head -n 1)"
+          if [ -z "$RAW_APK" ]; then
+            echo "APK not found!" >&2
+            exit 1
+          fi
+          mkdir -p dist-android
+          KEYSTORE_PATH="/tmp/racik-release.jks"
+          KS_PASS="${ANDROID_KEYSTORE_PASS:-racik2026keystore}"
+          KEY_ALIAS="${ANDROID_KEY_ALIAS:-racik}"
+
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_PATH"
+          else
+            keytool -genkeypair -v \
+              -keystore "$KEYSTORE_PATH" \
+              -alias "$KEY_ALIAS" \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$KS_PASS" -keypass "$KS_PASS" \
+              -dname "CN=Racik, OU=Mobile, O=Racik, L=Indonesia, ST=Jawa Barat, C=ID"
+          fi
+
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0"
+          ALIGNED_APK="/tmp/racik-aligned.apk"
+          SIGNED_APK="dist-android/Racik_${VERSION}_android-arm64.apk"
+
+          "$BUILD_TOOLS/zipalign" -f -p 4 "$RAW_APK" "$ALIGNED_APK"
+          "$BUILD_TOOLS/apksigner" sign \
+            --ks "$KEYSTORE_PATH" \
+            --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass "pass:$KS_PASS" \
+            --key-pass "pass:$KS_PASS" \
+            --v1-signing-enabled true \
+            --v2-signing-enabled true \
+            --v3-signing-enabled true \
+            --out "$SIGNED_APK" \
+            "$ALIGNED_APK"
+          "$BUILD_TOOLS/apksigner" verify --verbose "$SIGNED_APK"
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: racik-android-apk
-          path: src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+          path: dist-android/*.apk
           if-no-files-found: error
 
       - name: Attach APK to GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') || github.event.inputs.release_tag != ''
         uses: softprops/action-gh-release@v2
         with:
-          files: src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+          tag_name: ${{ github.event.inputs.release_tag != '' && github.event.inputs.release_tag || github.ref_name }}
+          files: dist-android/*.apk
