@@ -94,8 +94,9 @@ const SHELF_TINTS = [
 
 function getSourceBadgeTone(source: string): BadgeTone {
   if (source === "LinkedIn") return "lavender";
-  if (source === "JobStreet") return "mint";
-  if (source === "Glints") return "peach";
+  if (source === "KitaLulus" || source === "JobStreet") return "mint";
+  if (source === "LokerBUMN" || source === "Glints") return "peach";
+  if (source === "Disnakerja" || source === "Kalibrr" || source === "Dealls") return "butter";
   return "neutral";
 }
 

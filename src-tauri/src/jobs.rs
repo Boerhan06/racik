@@ -263,9 +263,9 @@ fn extract_experience_from_text(text: &str) -> (Option<i32>, Option<i32>, Option
 fn source_priority(source: &str) -> u8 {
     match source {
         "LinkedIn" => 0,
-        "JobStreet" => 1,
-        "Glints" => 2,
-        "Dealls" | "Kalibrr" => 3,
+        "KitaLulus" | "JobStreet" | "Glints" => 1,
+        "Dealls" | "Kalibrr" => 2,
+        "Disnakerja" | "LokerBUMN" => 3,
         _ => 4,
     }
 }
@@ -1344,6 +1344,440 @@ async fn scrape_dealls(
     Ok(out)
 }
 
+fn parse_id_date_ts(text: &str) -> i64 {
+    let trimmed = text.trim();
+    if trimmed.is_empty() {
+        return 0;
+    }
+    if let Some(rel) = parse_relative_ts(trimmed) {
+        return rel;
+    }
+    let iso = parse_iso_ts(trimmed);
+    if iso > 0 {
+        return iso;
+    }
+    // Format Indonesia seperti "18 Des 2026", "5 Jan 2026", "20 Agu 2026"
+    let parts: Vec<&str> = trimmed.split_whitespace().collect();
+    if parts.len() >= 3 {
+        if let (Ok(day), Ok(year)) = (parts[0].parse::<i64>(), parts[2].parse::<i64>()) {
+            let m_lower = parts[1].to_lowercase();
+            let month = if m_lower.starts_with("jan") {
+                1
+            } else if m_lower.starts_with("feb") {
+                2
+            } else if m_lower.starts_with("mar") {
+                3
+            } else if m_lower.starts_with("apr") {
+                4
+            } else if m_lower.starts_with("mei") || m_lower.starts_with("may") {
+                5
+            } else if m_lower.starts_with("jun") {
+                6
+            } else if m_lower.starts_with("jul") {
+                7
+            } else if m_lower.starts_with("agu") || m_lower.starts_with("aug") {
+                8
+            } else if m_lower.starts_with("sep") {
+                9
+            } else if m_lower.starts_with("okt") || m_lower.starts_with("oct") {
+                10
+            } else if m_lower.starts_with("nov") {
+                11
+            } else if m_lower.starts_with("des") || m_lower.starts_with("dec") {
+                12
+            } else {
+                0
+            };
+            if month > 0 && (1970..=2100).contains(&year) && (1..=31).contains(&day) {
+                return (days_from_civil(year, month, day) * 86_400).min(now_ts());
+            }
+        }
+    }
+    0
+}
+
+fn parse_idr_salary_max(text: &str) -> i64 {
+    // Ekstrak angka terbesar dari format "Rp 5.000.000 - Rp 7.000.000" lalu konversi kasar ke USD tahunan untuk komparasi sorting
+    let mut max_idr: i64 = 0;
+    for chunk in text.split(|c: char| !c.is_ascii_digit() && c != '.') {
+        let digits: String = chunk.chars().filter(|c| c.is_ascii_digit()).collect();
+        if digits.len() >= 6 {
+            if let Ok(val) = digits.parse::<i64>() {
+                if val > max_idr {
+                    max_idr = val;
+                }
+            }
+        }
+    }
+    if max_idr > 100_000 {
+        (max_idr / 15_500) * 12
+    } else {
+        0
+    }
+}
+
+fn extract_id_location_hint(text: &str) -> String {
+    let lower = text.to_lowercase();
+    let cities = [
+        ("jakarta", "Jakarta, Indonesia"),
+        ("bandung", "Bandung, Jawa Barat"),
+        ("surabaya", "Surabaya, Jawa Timur"),
+        ("semarang", "Semarang, Jawa Tengah"),
+        ("yogyakarta", "Yogyakarta, Indonesia"),
+        ("jogja", "Yogyakarta, Indonesia"),
+        ("tangerang", "Tangerang, Banten"),
+        ("bekasi", "Bekasi, Jawa Barat"),
+        ("bogor", "Bogor, Jawa Barat"),
+        ("depok", "Depok, Jawa Barat"),
+        ("cikarang", "Cikarang, Jawa Barat"),
+        ("karawang", "Karawang, Jawa Barat"),
+        ("medan", "Medan, Sumatra Utara"),
+        ("palembang", "Palembang, Sumatra Selatan"),
+        ("pekanbaru", "Pekanbaru, Riau"),
+        ("batam", "Batam, Kepulauan Riau"),
+        ("makassar", "Makassar, Sulawesi Selatan"),
+        ("balikpapan", "Balikpapan, Kalimantan Timur"),
+        ("banjarmasin", "Banjarmasin, Kalimantan Selatan"),
+        ("pontianak", "Pontianak, Kalimantan Barat"),
+        ("denpasar", "Denpasar, Bali"),
+        ("bali", "Bali, Indonesia"),
+        ("malang", "Malang, Jawa Timur"),
+        ("sidoarjo", "Sidoarjo, Jawa Timur"),
+        ("gresik", "Gresik, Jawa Timur"),
+        ("solo", "Solo, Jawa Tengah"),
+        ("surakarta", "Surakarta, Jawa Tengah"),
+        ("purwakarta", "Purwakarta, Jawa Barat"),
+        ("subang", "Subang, Jawa Barat"),
+        ("lampung", "Lampung, Sumatra"),
+        ("padang", "Padang, Sumatra Barat"),
+        ("manado", "Manado, Sulawesi Utara"),
+    ];
+    for (needle, label) in cities {
+        if lower.contains(needle) {
+            return label.to_string();
+        }
+    }
+    "Indonesia".to_string()
+}
+
+fn wp_search_terms(query: &str) -> Vec<String> {
+    let words: Vec<&str> = query
+        .split_whitespace()
+        .map(|w| w.trim_matches(|c: char| !c.is_alphanumeric()))
+        .filter(|w| w.len() >= 2)
+        .collect();
+    if words.is_empty() {
+        return vec![String::new()];
+    }
+    let mut candidates = Vec::new();
+    if words.len() >= 2 {
+        candidates.push(format!("{} {}", words[0], words[1]));
+    }
+    candidates.push(words[0].to_string());
+    candidates
+}
+
+// 4b. KitaLulus Indonesia (SSR HTML terbuka — seluruh pulau Indonesia, IT & Umum)
+async fn scrape_kitalulus(
+    client: &reqwest::Client,
+    query: &str,
+    job_type: &str,
+    page: u32,
+) -> Result<Vec<JobListing>, String> {
+    let mut kw = query.trim().to_string();
+    if job_type == "intern"
+        && !kw.to_lowercase().contains("magang")
+        && !kw.to_lowercase().contains("intern")
+    {
+        kw = if kw.is_empty() {
+            "magang".to_string()
+        } else {
+            format!("{kw} magang")
+        };
+    }
+
+    let url = if kw.is_empty() {
+        format!("https://www.kitalulus.com/lowongan/cari?page={page}")
+    } else {
+        format!(
+            "https://www.kitalulus.com/lowongan/cari?keyword={}&page={page}",
+            urlencoding::encode(&kw)
+        )
+    };
+
+    let res = client
+        .get(&url)
+        .header(ACCEPT, "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
+        .header(ACCEPT_LANGUAGE, "id-ID,id;q=0.9,en;q=0.8")
+        .header(REFERER, "https://www.kitalulus.com/lowongan")
+        .send()
+        .await
+        .map_err(|_| "KitaLulus sementara tidak dapat diakses.".to_string())?;
+    if !res.status().is_success() {
+        return Err(format!("KitaLulus status {}", res.status()));
+    }
+    let html = res
+        .text()
+        .await
+        .map_err(|_| "KitaLulus: gagal membaca HTML.".to_string())?;
+
+    let doc = Html::parse_document(&html);
+    let card_sel = Selector::parse("a[href^='/lowongan/detail/']").unwrap();
+    let h3_sel = Selector::parse("h3").unwrap();
+    let p_sel = Selector::parse("p").unwrap();
+
+    let mut out = Vec::new();
+    let mut seen_urls = std::collections::HashSet::new();
+
+    for (idx, card) in doc.select(&card_sel).enumerate() {
+        let Some(href) = card.value().attr("href") else {
+            continue;
+        };
+        let clean_href = href.split('?').next().unwrap_or(href);
+        let full_url = format!("https://www.kitalulus.com{clean_href}");
+        if !seen_urls.insert(full_url.clone()) {
+            continue;
+        }
+
+        let title = card
+            .select(&h3_sel)
+            .next()
+            .map(|el| clean_text(&el.text().collect::<String>()))
+            .unwrap_or_default();
+        if title.is_empty() {
+            continue;
+        }
+
+        let paragraphs: Vec<String> = card
+            .select(&p_sel)
+            .map(|el| clean_text(&el.text().collect::<String>()))
+            .filter(|s| !s.is_empty())
+            .collect();
+
+        let company = paragraphs
+            .first()
+            .cloned()
+            .unwrap_or_else(|| "Perusahaan".to_string());
+
+        // Lewati kartu promosi survei/reward bawaan agar daftar tetap berisi lowongan kerja asli
+        if company.to_lowercase().contains("misi seru")
+            || title.to_lowercase().contains("misi seru")
+            || title.to_lowercase().contains("uang jajan tanpa ktp")
+        {
+            continue;
+        }
+
+        let loc = paragraphs
+            .get(1)
+            .cloned()
+            .unwrap_or_else(|| "Indonesia".to_string());
+        let edu = paragraphs.get(2).cloned().unwrap_or_default();
+        let raw_salary = paragraphs.get(3).cloned().unwrap_or_default();
+        let raw_date = paragraphs.get(4).cloned().unwrap_or_default();
+
+        let salary = if raw_salary.is_empty()
+            || raw_salary.to_lowercase().contains("nego")
+            || raw_salary.to_lowercase().contains("dirahasiakan")
+        {
+            None
+        } else {
+            Some(raw_salary.clone())
+        };
+        let salary_max = salary.as_deref().map(parse_idr_salary_max).unwrap_or(0);
+
+        let mut snippet_parts = Vec::new();
+        if !edu.is_empty() {
+            snippet_parts.push(edu);
+        }
+        if !raw_salary.is_empty() {
+            snippet_parts.push(raw_salary);
+        }
+        let snippet = if snippet_parts.is_empty() {
+            "Lowongan kerja KitaLulus Indonesia.".to_string()
+        } else {
+            snippet_parts.join(" • ")
+        };
+
+        let (exp_min_months, exp_max_months, exp_label) =
+            extract_experience_from_text(&format!("{title} {snippet}"));
+        let is_intern = title.to_lowercase().contains("magang")
+            || title.to_lowercase().contains("intern")
+            || job_type == "intern";
+
+        out.push(JobListing {
+            id: format!("kl_{page}_{idx}"),
+            title,
+            company,
+            location: loc,
+            source: "KitaLulus".to_string(),
+            job_type: if is_intern { "Magang" } else { "Full-time" }.to_string(),
+            posted_at: if raw_date.is_empty() {
+                "Terbaru".to_string()
+            } else {
+                raw_date.clone()
+            },
+            posted_ts: parse_id_date_ts(&raw_date),
+            url: full_url,
+            snippet,
+            salary,
+            salary_max,
+            exp_min_months,
+            exp_max_months,
+            exp_label,
+        });
+    }
+
+    Ok(out)
+}
+
+// 4c & 4d. Portal Lowongan Indonesia berbasis WordPress REST API (Disnakerja & LokerBUMN)
+async fn scrape_wp_id_board(
+    client: &reqwest::Client,
+    base_api_url: &str,
+    source_name: &str,
+    id_prefix: &str,
+    query: &str,
+    job_type: &str,
+    page: u32,
+) -> Result<Vec<JobListing>, String> {
+    let mut terms = wp_search_terms(query);
+    if job_type == "intern" && !query.to_lowercase().contains("magang") {
+        terms.insert(0, "magang".to_string());
+    }
+
+    let mut arr: Vec<serde_json::Value> = Vec::new();
+    for term in terms {
+        let search_param = if term.is_empty() {
+            String::new()
+        } else {
+            format!("&search={}", urlencoding::encode(&term))
+        };
+        let url = format!("{base_api_url}?per_page=20&page={page}{search_param}");
+        let res = match client
+            .get(&url)
+            .header(ACCEPT, "application/json")
+            .header(ACCEPT_LANGUAGE, "id-ID,id;q=0.9,en;q=0.8")
+            .send()
+            .await
+        {
+            Ok(r) => r,
+            Err(_) => return Err(format!("{source_name} sementara tidak merespons.")),
+        };
+        if !res.status().is_success() {
+            continue;
+        }
+        if let Ok(items) = res.json::<Vec<serde_json::Value>>().await {
+            if !items.is_empty() {
+                arr = items;
+                break;
+            }
+        }
+    }
+
+    let mut out = Vec::new();
+    for item in arr {
+        let raw_title = strip_html(item["title"]["rendered"].as_str().unwrap_or(""));
+        if raw_title.is_empty() {
+            continue;
+        }
+        let job_url = item["link"].as_str().unwrap_or("").to_string();
+        if job_url.is_empty() {
+            continue;
+        }
+        let raw_date = item["date_gmt"]
+            .as_str()
+            .or_else(|| item["date"].as_str())
+            .unwrap_or("");
+        let date_str = raw_date.chars().take(10).collect::<String>();
+        let excerpt = strip_html(item["excerpt"]["rendered"].as_str().unwrap_or(""));
+        let snippet: String = excerpt.chars().take(240).collect();
+
+        // Ekstrak nama perusahaan dari judul bila formatnya "Rekrutmen PT ..." atau "PT ..."
+        let company = if raw_title.to_lowercase().starts_with("pt ")
+            || raw_title.to_lowercase().starts_with("cv ")
+            || raw_title.to_lowercase().starts_with("bank ")
+        {
+            raw_title.clone()
+        } else if let Some(pos) = raw_title.find("PT ") {
+            raw_title[pos..].trim().to_string()
+        } else {
+            source_name.to_string()
+        };
+
+        let display_title = if raw_title == company {
+            format!("Lowongan Kerja {raw_title}")
+        } else {
+            raw_title.clone()
+        };
+
+        let location = extract_id_location_hint(&format!("{display_title} {snippet}"));
+        let (exp_min_months, exp_max_months, exp_label) =
+            extract_experience_from_text(&format!("{display_title} {snippet}"));
+        let is_intern = display_title.to_lowercase().contains("magang")
+            || display_title.to_lowercase().contains("intern")
+            || job_type == "intern";
+
+        out.push(JobListing {
+            id: format!("{id_prefix}_{}", item["id"].as_i64().unwrap_or(0)),
+            title: display_title,
+            company,
+            location,
+            source: source_name.to_string(),
+            job_type: if is_intern { "Magang" } else { "Full-time" }.to_string(),
+            posted_at: if date_str.is_empty() {
+                "Terbaru".to_string()
+            } else {
+                date_str
+            },
+            posted_ts: parse_iso_ts(raw_date),
+            url: job_url,
+            snippet,
+            salary: None,
+            salary_max: 0,
+            exp_min_months,
+            exp_max_months,
+            exp_label,
+        });
+    }
+    Ok(out)
+}
+
+async fn scrape_disnakerja(
+    client: &reqwest::Client,
+    query: &str,
+    job_type: &str,
+    page: u32,
+) -> Result<Vec<JobListing>, String> {
+    scrape_wp_id_board(
+        client,
+        "https://www.disnakerja.com/wp-json/wp/v2/posts",
+        "Disnakerja",
+        "dnk",
+        query,
+        job_type,
+        page,
+    )
+    .await
+}
+
+async fn scrape_lokerbumn(
+    client: &reqwest::Client,
+    query: &str,
+    job_type: &str,
+    page: u32,
+) -> Result<Vec<JobListing>, String> {
+    scrape_wp_id_board(
+        client,
+        "https://lokerbumn.com/wp-json/wp/v2/posts",
+        "LokerBUMN",
+        "lbumn",
+        query,
+        job_type,
+        page,
+    )
+    .await
+}
+
 // 5. Himalayas Public JSON API (Remote Global + Gaji Transparan)
 async fn scrape_himalayas(
     client: &reqwest::Client,
@@ -2244,6 +2678,30 @@ pub async fn search_jobs(
         let jt = job_type.clone();
         handles.push(tauri::async_runtime::spawn(async move {
             scrape_kalibrr(&c, &q, &jt, page_num).await
+        }));
+    }
+    if !only_scholarship && (all || top3 || active.contains("kitalulus") || active.contains("indonesia")) {
+        let c = client.clone();
+        let q = api_query.clone();
+        let jt = job_type.clone();
+        handles.push(tauri::async_runtime::spawn(async move {
+            scrape_kitalulus(&c, &q, &jt, page_num).await
+        }));
+    }
+    if !only_scholarship && (all || top3 || active.contains("disnakerja") || active.contains("indonesia")) {
+        let c = client.clone();
+        let q = api_query.clone();
+        let jt = job_type.clone();
+        handles.push(tauri::async_runtime::spawn(async move {
+            scrape_disnakerja(&c, &q, &jt, page_num).await
+        }));
+    }
+    if !only_scholarship && (all || top3 || active.contains("lokerbumn") || active.contains("indonesia")) {
+        let c = client.clone();
+        let q = api_query.clone();
+        let jt = job_type.clone();
+        handles.push(tauri::async_runtime::spawn(async move {
+            scrape_lokerbumn(&c, &q, &jt, page_num).await
         }));
     }
     if !only_scholarship && (all || active.contains("himalayas") || active.contains("remote")) {

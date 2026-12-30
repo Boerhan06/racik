@@ -35,11 +35,14 @@ export const JOB_FIELD_PRESETS_UMUM = [
 ] as const;
 
 export const JOB_PORTAL_FILTERS = [
-  { id: "top3", label: "Portal ID Utama (LinkedIn, Kalibrr, Dealls)" },
+  { id: "top3", label: "Portal ID Utama (LinkedIn, KitaLulus, Kalibrr, Dealls, BUMN)" },
   { id: "all", label: "Semua Portal" },
   { id: "linkedin", label: "LinkedIn" },
+  { id: "kitalulus", label: "KitaLulus" },
   { id: "kalibrr", label: "Kalibrr" },
   { id: "dealls", label: "Dealls" },
+  { id: "disnakerja", label: "Disnakerja" },
+  { id: "lokerbumn", label: "LokerBUMN" },
   { id: "jobstreet", label: "JobStreet (uji akses)" },
   { id: "glints", label: "Glints (uji akses)" },
   { id: "indonesia", label: "Semua Portal ID" },
@@ -64,27 +67,33 @@ export const JOB_SORT_OPTIONS: Array<{ id: JobSortMode; label: string }> = [
 
 export const TOP3_ID_SOURCES = new Set([
   "LinkedIn",
+  "KitaLulus",
   "JobStreet",
   "Glints",
   "Kalibrr",
   "Dealls",
+  "Disnakerja",
+  "LokerBUMN",
 ]);
 
 const SOURCE_PRIORITY: Record<string, number> = {
   LinkedIn: 1,
-  JobStreet: 2,
-  Glints: 3,
-  Kalibrr: 4,
-  Dealls: 5,
-  "Beasiswa.id": 6,
-  OpportunitiesForYouth: 7,
-  YouthOp: 8,
-  Arbeitnow: 9,
-  Himalayas: 10,
-  Remotive: 11,
-  Jobicy: 12,
-  "Working Nomads": 13,
-  RemoteOK: 14,
+  KitaLulus: 2,
+  JobStreet: 3,
+  Glints: 4,
+  Kalibrr: 5,
+  Dealls: 6,
+  Disnakerja: 7,
+  LokerBUMN: 8,
+  "Beasiswa.id": 9,
+  OpportunitiesForYouth: 10,
+  YouthOp: 11,
+  Arbeitnow: 12,
+  Himalayas: 13,
+  Remotive: 14,
+  Jobicy: 15,
+  "Working Nomads": 16,
+  RemoteOK: 17,
 };
 
 export interface IslandSubRegion {
