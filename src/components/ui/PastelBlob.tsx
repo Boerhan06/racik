@@ -3,7 +3,7 @@ export function PastelBlobEmpty({
 }: {
   variant?: "documents" | "upload" | "answers";
 }) {
-  const accent = variant === "upload" ? "#4C1D95" : "#5B21B6";
+  const accent = variant === "upload" ? "#6D28D9" : "#7C3AED";
 
   return (
     <svg

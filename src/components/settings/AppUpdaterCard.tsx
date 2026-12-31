@@ -122,7 +122,7 @@ export function AppUpdaterCard({ onNotify }: AppUpdaterCardProps) {
         <div className="space-y-1.5">
           <div className="flex items-center justify-between text-xs text-[#5C4D73]">
             <span>Mengunduh v{state.version}...</span>
-            <span className="font-semibold text-[#4C1D95]">
+            <span className="font-semibold text-[#6D28D9]">
               {state.progress}%
             </span>
           </div>
@@ -131,7 +131,7 @@ export function AppUpdaterCard({ onNotify }: AppUpdaterCardProps) {
               initial={false}
               animate={{ scaleX: state.progress / 100 }}
               transition={SNAPPY_SPRING}
-              className="h-full w-full origin-left rounded-full bg-[#4C1D95]"
+              className="h-full w-full origin-left rounded-full bg-[#6D28D9]"
             />
           </div>
         </div>
@@ -140,7 +140,7 @@ export function AppUpdaterCard({ onNotify }: AppUpdaterCardProps) {
       {state.status === "available" && state.notes && (
         <div className="flex items-start gap-2 rounded-[12px] bg-[#FAF8FD] px-3.5 py-2.5 text-xs text-[#1B0F2E]">
           <Sparkles
-            className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#4C1D95]"
+            className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#6D28D9]"
             strokeWidth={1.5}
           />
           <p className="whitespace-pre-wrap leading-relaxed">{state.notes}</p>
@@ -148,7 +148,7 @@ export function AppUpdaterCard({ onNotify }: AppUpdaterCardProps) {
       )}
 
       {state.status === "error" && (
-        <p className="rounded-[10px] bg-[#F3EEF9] px-3 py-2 text-xs text-[#4C1D95]">
+        <p className="rounded-[10px] bg-[#F3EEF9] px-3 py-2 text-xs text-[#6D28D9]">
           {state.message}
         </p>
       )}

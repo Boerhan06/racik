@@ -39,7 +39,7 @@ export function SaweriaDonateCard({ onNotify }: SaweriaProps) {
     <Card className="overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-4 bg-gradient-to-r from-[#F3EEF9]/65 via-[#F3EEF9]/45 to-[#F3EEF9]/55 px-5 py-4">
         <div className="flex items-center gap-3.5">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-white text-[#4C1D95] shadow-[var(--shadow-control)]">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-white text-[#6D28D9] shadow-[var(--shadow-control)]">
             <Coffee className="h-5 w-5" strokeWidth={1.75} />
           </div>
           <div className="space-y-0.5">
@@ -61,7 +61,7 @@ export function SaweriaDonateCard({ onNotify }: SaweriaProps) {
         <div className="flex flex-wrap items-center gap-2">
           <Button size="sm" variant="secondary" onClick={() => void handleCopy()}>
             {copied ? (
-              <Check className="h-3.5 w-3.5 text-[#4C1D95]" strokeWidth={2} />
+              <Check className="h-3.5 w-3.5 text-[#6D28D9]" strokeWidth={2} />
             ) : (
               <Copy className="h-3.5 w-3.5" strokeWidth={1.5} />
             )}
@@ -70,9 +70,9 @@ export function SaweriaDonateCard({ onNotify }: SaweriaProps) {
           <Button
             size="sm"
             onClick={() => void openExternalJobUrl(SAWERIA_URL)}
-            className="bg-[#F3EEF9] text-[#4C1D95] hover:bg-[#FFE699] shadow-[var(--shadow-control)]"
+            className="bg-[#F3EEF9] text-[#6D28D9] hover:bg-[#FFE699] shadow-[var(--shadow-control)]"
           >
-            <Heart className="h-3.5 w-3.5 fill-[#4C1D95] text-[#4C1D95]" />
+            <Heart className="h-3.5 w-3.5 fill-[#6D28D9] text-[#6D28D9]" />
             Traktir via Saweria
             <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} />
           </Button>
@@ -122,7 +122,7 @@ export function SaweriaDonateModal({
             <Card className="overflow-hidden shadow-[var(--shadow-float)]">
               <div className="flex items-center justify-between bg-gradient-to-r from-[#F3EEF9]/75 via-[#F3EEF9]/55 to-[#F3EEF9]/65 px-5 py-4">
                 <div className="flex items-center gap-2.5">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-[12px] bg-white text-[#4C1D95] shadow-[var(--shadow-control)]">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-[12px] bg-white text-[#6D28D9] shadow-[var(--shadow-control)]">
                     <Coffee className="h-4 w-4" strokeWidth={1.75} />
                   </div>
                   <div>
@@ -156,10 +156,10 @@ export function SaweriaDonateModal({
                   <button
                     type="button"
                     onClick={() => void handleCopy()}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-[8px] bg-white px-2.5 py-1 text-[11px] font-medium text-[#4C1D95] shadow-[var(--shadow-control)] hover:bg-[#F3EEF9] cursor-pointer"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-[8px] bg-white px-2.5 py-1 text-[11px] font-medium text-[#6D28D9] shadow-[var(--shadow-control)] hover:bg-[#F3EEF9] cursor-pointer"
                   >
                     {copied ? (
-                      <Check className="h-3 w-3 text-[#4C1D95]" />
+                      <Check className="h-3 w-3 text-[#6D28D9]" />
                     ) : (
                       <Copy className="h-3 w-3" />
                     )}
@@ -177,9 +177,9 @@ export function SaweriaDonateModal({
                       void openExternalJobUrl(SAWERIA_URL);
                       onClose();
                     }}
-                    className="bg-[#F3EEF9] text-[#4C1D95] hover:bg-[#FFE699] shadow-[var(--shadow-control)]"
+                    className="bg-[#F3EEF9] text-[#6D28D9] hover:bg-[#FFE699] shadow-[var(--shadow-control)]"
                   >
-                    <Heart className="h-3.5 w-3.5 fill-[#4C1D95] text-[#4C1D95]" />
+                    <Heart className="h-3.5 w-3.5 fill-[#6D28D9] text-[#6D28D9]" />
                     Buka Saweria
                     <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} />
                   </Button>

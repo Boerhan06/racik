@@ -179,7 +179,7 @@ export function HomeView({
                       mini
                     />
                   </div>
-                  <span className="absolute right-4 top-4 rounded-full bg-white/95 p-1.5 text-[#4C1D95] opacity-0 shadow-xs transition-all duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100">
+                  <span className="absolute right-4 top-4 rounded-full bg-white/95 p-1.5 text-[#6D28D9] opacity-0 shadow-xs transition-all duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100">
                     <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
                   </span>
                 </button>
@@ -236,7 +236,7 @@ export function HomeView({
                           mini
                         />
                       </div>
-                      <span className="absolute right-4 top-4 rounded-full bg-white/95 p-1.5 text-[#4C1D95] opacity-0 shadow-xs transition-all duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100">
+                      <span className="absolute right-4 top-4 rounded-full bg-white/95 p-1.5 text-[#6D28D9] opacity-0 shadow-xs transition-all duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100">
                         <ArrowUpRight
                           className="h-3.5 w-3.5"
                           strokeWidth={1.75}
@@ -278,7 +278,7 @@ export function HomeView({
                           aria-label={`Hapus ${app.company}`}
                         >
                           <Trash2
-                            className="h-4 w-4 text-[#8677A1] hover:text-[#4C1D95]"
+                            className="h-4 w-4 text-[#8677A1] hover:text-[#6D28D9]"
                             strokeWidth={1.5}
                           />
                         </Button>

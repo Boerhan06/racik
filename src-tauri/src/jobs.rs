@@ -490,10 +490,15 @@ async fn scrape_linkedin_chunk(
     let mut html_opt: Option<String> = None;
     let mut last_status = String::new();
 
-    for (attempt, target_url) in [&guest_url, &guest_url, &fallback_url].iter().enumerate() {
-        if attempt == 1 {
-            let _ = tauri::async_runtime::spawn_blocking(|| {
-                std::thread::sleep(Duration::from_millis(1200));
+    for (attempt, target_url) in [&guest_url, &guest_url, &guest_url, &fallback_url].iter().enumerate() {
+        if attempt > 0 {
+            let delay_ms = match attempt {
+                1 => 900,
+                2 => 1800,
+                _ => 1200,
+            };
+            let _ = tauri::async_runtime::spawn_blocking(move || {
+                std::thread::sleep(Duration::from_millis(delay_ms));
             })
             .await;
         }
@@ -643,8 +648,9 @@ async fn scrape_linkedin(
     .await?;
 
     // Fallback ke 30 hari terakhir jika keyword sangat spesifik & 7 hari terakhir kosong
-    let active_tpr = if combined.is_empty() {
-        combined = scrape_linkedin_chunk(
+    let mut active_tpr = "&f_TPR=r604800";
+    if combined.is_empty() {
+        if let Ok(r30) = scrape_linkedin_chunk(
             client,
             query,
             location,
@@ -654,11 +660,30 @@ async fn scrape_linkedin(
             0,
             "&f_TPR=r2592000",
         )
-        .await?;
-        "&f_TPR=r2592000"
-    } else {
-        "&f_TPR=r604800"
-    };
+        .await
+        {
+            combined = r30;
+            active_tpr = "&f_TPR=r2592000";
+        }
+    }
+    // Fallback terakhir tanpa batasan tanggal jika keyword sangat spesifik
+    if combined.is_empty() {
+        if let Ok(r_all) = scrape_linkedin_chunk(
+            client,
+            query,
+            location,
+            job_type,
+            base_start,
+            page,
+            0,
+            "",
+        )
+        .await
+        {
+            combined = r_all;
+            active_tpr = "";
+        }
+    }
 
     if !combined.is_empty() {
         let _ = tauri::async_runtime::spawn_blocking(|| {
@@ -2927,6 +2952,7 @@ async fn enrich_jobs_details(jobs: &mut [JobListing]) {
         Err(_) => return,
     };
 
+    // Batasi pengayaan detail agar tidak memicu rate-limit HTTP 429 LinkedIn pada pencarian berikutnya
     let targets: Vec<(usize, String, String)> = jobs
         .iter()
         .enumerate()
@@ -2934,11 +2960,17 @@ async fn enrich_jobs_details(jobs: &mut [JobListing]) {
             matches!(job.source.as_str(), "LinkedIn" | "JobStreet" | "Glints")
                 && job.exp_min_months.is_none()
         })
-        .take(18)
+        .take(6)
         .map(|(idx, job)| (idx, job.url.clone(), job.source.clone()))
         .collect();
 
-    for chunk in targets.chunks(5) {
+    for (chunk_i, chunk) in targets.chunks(2).enumerate() {
+        if chunk_i > 0 {
+            let _ = tauri::async_runtime::spawn_blocking(|| {
+                std::thread::sleep(Duration::from_millis(300));
+            })
+            .await;
+        }
         let mut handles = Vec::new();
         for (idx, url, source) in chunk {
             let c = client.clone();

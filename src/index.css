@@ -1,29 +1,29 @@
 @import "tailwindcss";
 
 :root {
-  /* Sistem 2 Warna: Ungu Gelap (#4C1D95) + Putih (#FFFFFF) */
+  /* Sistem 2 Warna: Ungu Gelap (#6D28D9) + Putih (#FFFFFF) */
   --bg-app: #faf8fd;
   --surface-card: #ffffff;
   --surface-subtle: #f3eef9;
   --border-subtle: #e6ddf2;
 
   /* Warna Primer (Ungu Gelap) */
-  --primary-pastel: #4c1d95;
-  --primary-pastel-hover: #3b0764;
+  --primary-pastel: #6D28D9;
+  --primary-pastel-hover: #5B21B6;
   --primary-soft: #f3eef9;
-  --primary-accent: #4c1d95;
+  --primary-accent: #6D28D9;
 
   /* Tonal Sekunder (Tetap dalam keluarga Ungu + Putih) */
   --pastel-mint: #f3eef9;
-  --pastel-mint-text: #4c1d95;
+  --pastel-mint-text: #6D28D9;
   --pastel-peach: #f3eef9;
-  --pastel-peach-text: #4c1d95;
+  --pastel-peach-text: #6D28D9;
   --pastel-pink: #f3eef9;
-  --pastel-pink-text: #4c1d95;
+  --pastel-pink-text: #6D28D9;
   --pastel-butter: #f3eef9;
-  --pastel-butter-text: #4c1d95;
+  --pastel-butter-text: #6D28D9;
   --pastel-rose: #f3eef9;
-  --pastel-rose-text: #4c1d95;
+  --pastel-rose-text: #6D28D9;
 
   /* Tipografi & Teks (Tinta Ungu Gelap) */
   --text-primary: #1b0f2e;
@@ -50,14 +50,15 @@
   --space-6: 24px;
   --space-8: 32px;
 
-  /* Elevasi Terkendali (antislop-ui R-12: mayoritas datar, elevasi hanya untuk fokus/hover/modal) */
-  --shadow-control: 0 1px 2px 0 rgba(27, 15, 46, 0.06);
-  --shadow-soft: 0 2px 8px -2px rgba(27, 15, 46, 0.07), 0 1px 2px 0 rgba(27, 15, 46, 0.04);
-  --shadow-hover: 0 10px 24px -8px rgba(76, 29, 149, 0.18), 0 3px 8px -2px rgba(27, 15, 46, 0.08);
-  --shadow-float: 0 20px 44px -12px rgba(27, 15, 46, 0.24), 0 8px 18px -6px rgba(76, 29, 149, 0.14);
+  /* Elevasi Tebal & Tegas (Ungu) */
+  --shadow-control: 0 4px 10px -2px rgba(27, 15, 46, 0.20), 0 2px 4px 0 rgba(109, 40, 217, 0.12);
+  --shadow-soft: 0 18px 38px -8px rgba(27, 15, 46, 0.30), 0 8px 18px -4px rgba(109, 40, 217, 0.22), 0 2px 6px 0 rgba(27, 15, 46, 0.12);
+  --shadow-hover: 0 26px 54px -8px rgba(27, 15, 46, 0.38), 0 12px 24px -4px rgba(109, 40, 217, 0.28);
+  --shadow-float: 0 32px 68px -10px rgba(27, 15, 46, 0.44), 0 14px 30px -6px rgba(109, 40, 217, 0.30);
 }
 
 @layer base {
+
   html,
   body {
     overflow-x: hidden;
@@ -89,13 +90,16 @@
   width: 7px;
   height: 7px;
 }
+
 ::-webkit-scrollbar-track {
   background: transparent;
 }
+
 ::-webkit-scrollbar-thumb {
   background: #d8c7f3;
   border-radius: 999px;
 }
+
 ::-webkit-scrollbar-thumb:hover {
   background: #b79ce6;
 }
@@ -105,19 +109,18 @@
   0% {
     background-position: 200% 0;
   }
+
   100% {
     background-position: -200% 0;
   }
 }
 
 .skeleton-shimmer {
-  background: linear-gradient(
-    90deg,
-    #efe9f8 0%,
-    #faf8fd 45%,
-    #e5daf5 55%,
-    #efe9f8 100%
-  );
+  background: linear-gradient(90deg,
+      #efe9f8 0%,
+      #faf8fd 45%,
+      #e5daf5 55%,
+      #efe9f8 100%);
   background-size: 200% 100%;
   animation: racik-shimmer 1.55s ease-in-out infinite;
 }

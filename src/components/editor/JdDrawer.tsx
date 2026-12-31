@@ -243,7 +243,7 @@ export function JdDrawer({
                         cy="48"
                         r={radius}
                         fill="none"
-                        stroke={pct >= 60 ? "#4C1D95" : "#4C1D95"}
+                        stroke={pct >= 60 ? "#6D28D9" : "#6D28D9"}
                         strokeWidth="8"
                         strokeLinecap="round"
                         strokeDasharray={circumference}
@@ -274,7 +274,7 @@ export function JdDrawer({
                 {report.totalKeywords > 0 && (
                   <div className="space-y-4">
                     <div className="space-y-2">
-                      <p className="text-xs font-semibold text-[#4C1D95]">
+                      <p className="text-xs font-semibold text-[#6D28D9]">
                         Sudah ada ({report.matched.length})
                       </p>
                       <motion.div
@@ -296,7 +296,7 @@ export function JdDrawer({
                     </div>
 
                     <div className="space-y-2">
-                      <p className="text-xs font-semibold text-[#4C1D95]">
+                      <p className="text-xs font-semibold text-[#6D28D9]">
                         Belum ada ({report.missing.length})
                       </p>
                       <motion.div
@@ -319,7 +319,7 @@ export function JdDrawer({
 
                     <div className="flex items-center gap-2 rounded-[10px] bg-white px-3 py-2 text-[11px] text-[#5C4D73]">
                       <ShieldCheck
-                        className="h-3.5 w-3.5 shrink-0 text-[#4C1D95]"
+                        className="h-3.5 w-3.5 shrink-0 text-[#6D28D9]"
                         strokeWidth={1.75}
                       />
                       <span>

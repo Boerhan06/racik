@@ -85,7 +85,7 @@ export function TitleBar({
         </span>
 
         {contextLabel && (
-          <span className="pointer-events-none ml-1 hidden max-w-[260px] truncate rounded-full bg-[#F3EEF9] px-2.5 py-0.5 text-[11px] font-medium text-[#4C1D95] sm:inline-block">
+          <span className="pointer-events-none ml-1 hidden max-w-[260px] truncate rounded-full bg-[#F3EEF9] px-2.5 py-0.5 text-[11px] font-medium text-[#6D28D9] sm:inline-block">
             {contextLabel}
           </span>
         )}
@@ -97,7 +97,7 @@ export function TitleBar({
           <button
             type="button"
             onClick={onInstallUpdate}
-            className="mr-2 inline-flex items-center gap-1.5 rounded-full bg-[#4C1D95] px-2.5 py-0.5 text-[11px] font-semibold text-white shadow-xs transition-colors hover:bg-[#3B0764] cursor-pointer"
+            className="mr-2 inline-flex items-center gap-1.5 rounded-full bg-[#6D28D9] px-2.5 py-0.5 text-[11px] font-semibold text-white shadow-xs transition-colors hover:bg-[#5B21B6] cursor-pointer"
             title={`Pasang pembaruan v${updateState.version}`}
           >
             <Download className="h-3 w-3" strokeWidth={2} />
@@ -106,7 +106,7 @@ export function TitleBar({
         )}
 
         {updateState?.status === "downloading" && (
-          <span className="mr-2 inline-flex items-center gap-1.5 rounded-full bg-[#F3EEF9] px-2.5 py-0.5 text-[11px] font-semibold text-[#4C1D95]">
+          <span className="mr-2 inline-flex items-center gap-1.5 rounded-full bg-[#F3EEF9] px-2.5 py-0.5 text-[11px] font-semibold text-[#6D28D9]">
             Mengunduh {updateState.progress}%
           </span>
         )}
@@ -117,7 +117,7 @@ export function TitleBar({
         >
           {userEmail ? (
             <>
-              <span className="pointer-events-none inline-flex max-w-[180px] items-center gap-1.5 truncate rounded-full bg-[#F3EEF9] px-2.5 py-0.5 text-[10px] font-semibold text-[#4C1D95]">
+              <span className="pointer-events-none inline-flex max-w-[180px] items-center gap-1.5 truncate rounded-full bg-[#F3EEF9] px-2.5 py-0.5 text-[10px] font-semibold text-[#6D28D9]">
                 <Cloud className="h-3 w-3 shrink-0" />
                 <span className="truncate">{userEmail}</span>
               </span>
@@ -134,8 +134,8 @@ export function TitleBar({
               )}
             </>
           ) : (
-            <span className="pointer-events-none inline-flex items-center gap-1.5 rounded-full bg-[#F3EEF9]/70 px-2.5 py-0.5 text-[10px] font-semibold text-[#4C1D95]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#4C1D95]" />
+            <span className="pointer-events-none inline-flex items-center gap-1.5 rounded-full bg-[#F3EEF9]/70 px-2.5 py-0.5 text-[10px] font-semibold text-[#6D28D9]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#6D28D9]" />
               Lokal · Offline
             </span>
           )}

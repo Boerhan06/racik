@@ -332,14 +332,14 @@ export function EditorView({
         <Card className="p-4 space-y-2.5">
           <div className="flex items-center justify-between text-xs">
             <span className="font-semibold text-[#1B0F2E]">Kelengkapan</span>
-            <span className="font-semibold text-[#4C1D95]">{completeness}%</span>
+            <span className="font-semibold text-[#6D28D9]">{completeness}%</span>
           </div>
           <div className="h-2 w-full overflow-hidden rounded-full bg-[#F3EEF9]">
             <motion.div
               initial={false}
               animate={{ scaleX: completeness / 100 }}
               transition={SNAPPY_SPRING}
-              className="h-full w-full origin-left rounded-full bg-[#4C1D95]"
+              className="h-full w-full origin-left rounded-full bg-[#6D28D9]"
             />
           </div>
         </Card>
@@ -359,7 +359,7 @@ export function EditorView({
                   onClick={() => setActiveSec(sec.id)}
                   className={`relative flex w-full items-center justify-between rounded-[12px] px-3 py-2.5 text-sm transition-colors cursor-pointer ${
                     active
-                      ? "font-semibold text-[#4C1D95]"
+                      ? "font-semibold text-[#6D28D9]"
                       : "text-[#5C4D73] hover:text-[#1B0F2E]"
                   }`}
                 >
@@ -376,7 +376,7 @@ export function EditorView({
                   </span>
                   <span
                     className={`relative z-10 h-2 w-2 shrink-0 rounded-full transition-colors ${
-                      filled ? "bg-[#4C1D95]" : "bg-[#DCE0EE]"
+                      filled ? "bg-[#6D28D9]" : "bg-[#DCE0EE]"
                     }`}
                     title={filled ? "Terisi" : "Kosong"}
                   />
@@ -502,7 +502,7 @@ export function EditorView({
                                 ),
                               })
                             }
-                            className="text-[#5C4D73] hover:text-[#4C1D95] cursor-pointer"
+                            className="text-[#5C4D73] hover:text-[#6D28D9] cursor-pointer"
                           >
                             ×
                           </button>
@@ -554,7 +554,7 @@ export function EditorView({
                                   <ChevronRight
                                     className={`h-4 w-4 ${
                                       opened
-                                        ? "text-[#4C1D95]"
+                                        ? "text-[#6D28D9]"
                                         : "text-[#5C4D73]"
                                     }`}
                                     strokeWidth={1.75}
@@ -577,7 +577,7 @@ export function EditorView({
                                 aria-label="Hapus entri"
                               >
                                 <Trash2
-                                  className="h-4 w-4 text-[#8677A1] hover:text-[#4C1D95]"
+                                  className="h-4 w-4 text-[#8677A1] hover:text-[#6D28D9]"
                                   strokeWidth={1.5}
                                 />
                               </Button>
@@ -677,7 +677,7 @@ export function EditorView({
                                         >
                                           <div className="flex items-start gap-2">
                                             <span
-                                              className="mt-2 cursor-grab text-[#8677A1] hover:text-[#4C1D95]"
+                                              className="mt-2 cursor-grab text-[#8677A1] hover:text-[#6D28D9]"
                                               title="Tarik untuk ubah urutan"
                                             >
                                               <GripVertical
@@ -775,7 +775,7 @@ export function EditorView({
                                               aria-label="Hapus poin"
                                             >
                                               <Trash2
-                                                className="h-3.5 w-3.5 text-[#8677A1] hover:text-[#4C1D95]"
+                                                className="h-3.5 w-3.5 text-[#8677A1] hover:text-[#6D28D9]"
                                                 strokeWidth={1.5}
                                               />
                                             </Button>

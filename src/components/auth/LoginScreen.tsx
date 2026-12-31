@@ -89,7 +89,7 @@ export function LoginScreen({ onSignedIn }: LoginScreenProps) {
           {!configured ? (
             <div
               role="alert"
-              className="rounded-[14px] border border-[#D8C7F3] bg-[#F3EEF9] p-4 text-left text-[13px] leading-relaxed text-[#4C1D95] space-y-2"
+              className="rounded-[14px] border border-[#D8C7F3] bg-[#F3EEF9] p-4 text-left text-[13px] leading-relaxed text-[#6D28D9] space-y-2"
             >
               <div className="flex items-center gap-2 font-semibold">
                 <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -110,7 +110,7 @@ export function LoginScreen({ onSignedIn }: LoginScreenProps) {
               type="button"
               disabled={signingIn}
               onClick={() => void handleGoogleLogin()}
-              className="flex min-h-[48px] w-full items-center justify-center gap-2.5 rounded-[12px] bg-[#4C1D95] px-5 py-3 text-[14px] font-semibold text-white shadow-[0_6px_16px_-6px_rgba(76,29,149,0.55)] transition-colors hover:bg-[#3B0764] active:bg-[#2E054E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4C1D95] disabled:cursor-not-allowed disabled:opacity-65 cursor-pointer"
+              className="flex min-h-[48px] w-full items-center justify-center gap-2.5 rounded-[12px] bg-[#6D28D9] px-5 py-3 text-[14px] font-semibold text-white shadow-[0_6px_16px_-6px_rgba(109,40,217,0.55)] transition-colors hover:bg-[#5B21B6] active:bg-[#2E054E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D28D9] disabled:cursor-not-allowed disabled:opacity-65 cursor-pointer"
             >
               {signingIn ? (
                 <>
@@ -161,7 +161,7 @@ export function LoginScreen({ onSignedIn }: LoginScreenProps) {
                 onClick={() => {
                   void openExternalJobUrl(pendingAuthUrl);
                 }}
-                className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-[10px] bg-[#4C1D95] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#3B0764]"
+                className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-[10px] bg-[#6D28D9] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#5B21B6]"
               >
                 <ExternalLink className="h-3.5 w-3.5 shrink-0" />
                 <span>Buka Login di Browser</span>
@@ -169,7 +169,7 @@ export function LoginScreen({ onSignedIn }: LoginScreenProps) {
               <button
                 type="button"
                 onClick={() => void handleCopyAuthUrl()}
-                className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-[10px] border border-[#E6DDF2] bg-white px-3 py-2 text-xs font-medium text-[#4C1D95] transition-colors hover:bg-[#F3EEF9] cursor-pointer"
+                className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-[10px] border border-[#E6DDF2] bg-white px-3 py-2 text-xs font-medium text-[#6D28D9] transition-colors hover:bg-[#F3EEF9] cursor-pointer"
               >
                 {copiedLink ? (
                   <>
@@ -190,7 +190,7 @@ export function LoginScreen({ onSignedIn }: LoginScreenProps) {
         {error && (
           <p
             role="alert"
-            className="mt-4 rounded-[12px] border border-[#D8C7F3] bg-[#F3EEF9] px-3.5 py-2.5 text-[13px] leading-snug text-[#4C1D95]"
+            className="mt-4 rounded-[12px] border border-[#D8C7F3] bg-[#F3EEF9] px-3.5 py-2.5 text-[13px] leading-snug text-[#6D28D9]"
           >
             {error}
           </p>

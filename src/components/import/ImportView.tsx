@@ -227,8 +227,8 @@ export function ImportView({
           onDrop={handleDrop}
           className={`border-2 border-dashed p-10 text-center transition-colors ${
             dragging
-              ? "border-[#4C1D95] bg-[#F3EEF9]/70"
-              : "border-[#D5D9EE] bg-white hover:border-[#5B21B6]"
+              ? "border-[#6D28D9] bg-[#F3EEF9]/70"
+              : "border-[#D5D9EE] bg-white hover:border-[#7C3AED]"
           }`}
         >
           <input
@@ -266,7 +266,7 @@ export function ImportView({
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={SNAPPY_SPRING}
-        className="flex items-center gap-2.5 rounded-[12px] bg-[#F3EEF9] px-4 py-3 text-xs font-medium text-[#4C1D95]"
+        className="flex items-center gap-2.5 rounded-[12px] bg-[#F3EEF9] px-4 py-3 text-xs font-medium text-[#6D28D9]"
       >
         <AlertTriangle className="h-4 w-4 shrink-0" strokeWidth={1.75} />
         <span>
@@ -319,7 +319,7 @@ export function ImportView({
                       className="flex flex-wrap items-center justify-between gap-3 bg-white px-4 py-3"
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-[#F3EEF9] text-[#4C1D95]">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-[#F3EEF9] text-[#6D28D9]">
                           <Icon className="h-4 w-4" strokeWidth={1.5} />
                         </div>
                         <div className="min-w-0">

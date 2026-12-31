@@ -71,7 +71,7 @@ export function TemplatesView({
                     title={sw.name}
                     className={`relative flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                       selected
-                        ? "border-[#4C1D95] text-[#1B0F2E]"
+                        ? "border-[#6D28D9] text-[#1B0F2E]"
                         : "border-[#E6DDF2] bg-white text-[#5C4D73] hover:bg-[#FAF8FD]"
                     }`}
                   >
@@ -123,7 +123,7 @@ export function TemplatesView({
                     style={{ fontFamily: f.cssFamily }}
                     className={`relative rounded-[12px] border px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer ${
                       active
-                        ? "border-[#4C1D95] text-[#4C1D95]"
+                        ? "border-[#6D28D9] text-[#6D28D9]"
                         : "border-[#E6DDF2] bg-white text-[#1B0F2E] hover:bg-[#FAF8FD]"
                     }`}
                   >
@@ -164,7 +164,7 @@ export function TemplatesView({
               <Card
                 className={`flex h-full flex-col overflow-hidden transition-all ${
                   active
-                    ? "ring-2 ring-[#4C1D95] shadow-[var(--shadow-float)]"
+                    ? "ring-2 ring-[#6D28D9] shadow-[var(--shadow-float)]"
                     : "hover:border-[#CBBBE8] hover:shadow-[var(--shadow-hover)]"
                 }`}
               >
@@ -189,7 +189,7 @@ export function TemplatesView({
                     <motion.span
                       layoutId="template-active-badge"
                       transition={SNAPPY_SPRING}
-                      className="absolute right-5 top-5 inline-flex items-center gap-1 rounded-full bg-[#4C1D95] px-2.5 py-1 text-[11px] font-semibold text-white shadow-xs"
+                      className="absolute right-5 top-5 inline-flex items-center gap-1 rounded-full bg-[#6D28D9] px-2.5 py-1 text-[11px] font-semibold text-white shadow-xs"
                     >
                       <Check className="h-3 w-3" strokeWidth={2.25} />
                       Aktif

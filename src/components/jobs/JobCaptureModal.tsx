@@ -246,7 +246,7 @@ export function JobCaptureModal({
                     className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-[#C7CCF0] bg-[#F8F9FE] p-4 text-center"
                   >
                     {extracting ? (
-                      <div className="flex items-center gap-2 py-2 text-xs font-medium text-[#4C1D95]">
+                      <div className="flex items-center gap-2 py-2 text-xs font-medium text-[#6D28D9]">
                         <Loader2 className="h-4 w-4 animate-spin" />
                         Membaca teks dari gambar/dokumen secara lokal...
                       </div>
@@ -262,7 +262,7 @@ export function JobCaptureModal({
                             Unggah SS / PDF
                           </Button>
                           <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-[#5C4D73] border border-[#E6DDF2]">
-                            <ClipboardPaste className="h-3 w-3 text-[#4C1D95]" />
+                            <ClipboardPaste className="h-3 w-3 text-[#6D28D9]" />
                             Atau Ctrl+V Screenshot di sini
                           </span>
                         </div>
@@ -352,7 +352,7 @@ export function JobCaptureModal({
                   <div className="flex-1 space-y-2.5">
                     <div className="flex items-center justify-between">
                       <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[#5C4D73]">
-                        <FileText className="h-3.5 w-3.5 text-[#4C1D95]" />
+                        <FileText className="h-3.5 w-3.5 text-[#6D28D9]" />
                         Isian & Pertanyaan Form Terdeteksi ({questions.length})
                       </h3>
                     </div>

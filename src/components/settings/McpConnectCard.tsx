@@ -97,7 +97,7 @@ export function McpConnectCard({
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-[12px] bg-[#F3EEF9] text-[#4C1D95]">
+          <div className="flex h-9 w-9 items-center justify-center rounded-[12px] bg-[#F3EEF9] text-[#6D28D9]">
             <Plug className="h-4 w-4" strokeWidth={1.5} />
           </div>
           <div className="flex items-center gap-2">
@@ -151,7 +151,7 @@ export function McpConnectCard({
                   <motion.span
                     layoutId="mcp-client-pill"
                     transition={SNAPPY_SPRING}
-                    className="absolute inset-0 rounded-full bg-[#4C1D95]"
+                    className="absolute inset-0 rounded-full bg-[#6D28D9]"
                   />
                 )}
                 <span className="relative z-10">{item.label}</span>
@@ -255,7 +255,7 @@ export function McpConnectCard({
                   key={t.name}
                   className="flex items-center justify-between gap-2 rounded-[10px] bg-[#FAF8FD] px-3 py-2 text-xs"
                 >
-                  <code className="font-mono font-medium text-[#4C1D95]">
+                  <code className="font-mono font-medium text-[#6D28D9]">
                     {t.name}
                   </code>
                   <span className="text-[#5C4D73] truncate">{t.desc}</span>

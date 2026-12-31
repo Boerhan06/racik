@@ -185,7 +185,7 @@ export function AnswersView({
             exit={{ opacity: 0, y: -8, scale: 0.99 }}
             transition={FADE_TRANSITION}
           >
-            <Card className="border-[#4C1D95] bg-[#FAFBFD] p-5 space-y-4">
+            <Card className="border-[#6D28D9] bg-[#FAFBFD] p-5 space-y-4">
               <div className="flex items-center justify-between">
                 <h2 className="text-[18px] font-semibold text-[#1B0F2E]">
                   Edit Template
@@ -216,7 +216,7 @@ export function AnswersView({
                     Kategori
                   </label>
                   <select
-                    className="flex h-10 w-full rounded-[12px] border border-[#E6DDF2] bg-white px-3 text-sm text-[#1B0F2E] focus:border-[#5B21B6] focus:outline-none"
+                    className="flex h-10 w-full rounded-[12px] border border-[#E6DDF2] bg-white px-3 text-sm text-[#1B0F2E] focus:border-[#7C3AED] focus:outline-none"
                     value={editing.category}
                     onChange={(e) =>
                       setEditing({ ...editing, category: e.target.value })
@@ -293,7 +293,7 @@ export function AnswersView({
                   <motion.span
                     layoutId="answer-category-pill"
                     transition={SNAPPY_SPRING}
-                    className="absolute inset-0 rounded-full bg-[#4C1D95]"
+                    className="absolute inset-0 rounded-full bg-[#6D28D9]"
                   />
                 )}
                 <span className="relative z-10">{cat}</span>
@@ -368,7 +368,7 @@ export function AnswersView({
                             title="Hapus"
                           >
                             <Trash2
-                              className="h-3.5 w-3.5 text-[#8677A1] hover:text-[#4C1D95]"
+                              className="h-3.5 w-3.5 text-[#8677A1] hover:text-[#6D28D9]"
                               strokeWidth={1.5}
                             />
                           </Button>

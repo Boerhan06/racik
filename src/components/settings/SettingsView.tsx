@@ -86,7 +86,7 @@ export function SettingsView({
           <div className="flex items-center justify-between px-5 py-4">
             <div className="flex items-center gap-3">
               <ShieldCheck
-                className="h-4 w-4 text-[#4C1D95]"
+                className="h-4 w-4 text-[#6D28D9]"
                 strokeWidth={1.5}
               />
               <span className="text-sm font-medium text-[#1B0F2E]">
@@ -98,7 +98,7 @@ export function SettingsView({
 
           <div className="flex items-center justify-between px-5 py-4">
             <div className="flex items-center gap-3">
-              <Database className="h-4 w-4 text-[#4C1D95]" strokeWidth={1.5} />
+              <Database className="h-4 w-4 text-[#6D28D9]" strokeWidth={1.5} />
               <span className="text-sm font-medium text-[#1B0F2E]">
                 Penyimpanan
               </span>

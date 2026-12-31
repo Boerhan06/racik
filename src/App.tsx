@@ -561,7 +561,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => void handleInstallGlobalUpdate()}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#4C1D95] px-3 text-xs font-semibold text-white shadow-xs transition-colors active:bg-[#3B0764] cursor-pointer"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#6D28D9] px-3 text-xs font-semibold text-white shadow-xs transition-colors active:bg-[#5B21B6] cursor-pointer"
                   title={`Pasang pembaruan v${updateState.version}`}
                 >
                   <Download className="h-3.5 w-3.5 shrink-0" />
@@ -635,7 +635,7 @@ export default function App() {
                           <motion.span
                             layoutId="sidebar-active-pill"
                             transition={SNAPPY_SPRING}
-                            className="absolute inset-0 rounded-[10px] bg-[#4C1D95] shadow-[0_4px_12px_-4px_rgba(76,29,149,0.5)]"
+                            className="absolute inset-0 rounded-[10px] bg-[#6D28D9] shadow-[0_4px_12px_-4px_rgba(109,40,217,0.5)]"
                           />
                         )}
                         <Icon
@@ -662,7 +662,7 @@ export default function App() {
                 whileTap={{ scale: 0.97 }}
                 transition={SNAPPY_SPRING}
                 onClick={() => void handleInstallGlobalUpdate()}
-                className="flex w-full items-center justify-center lg:justify-start gap-2 rounded-[12px] bg-[#4C1D95] px-3 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#3B0764] cursor-pointer"
+                className="flex w-full items-center justify-center lg:justify-start gap-2 rounded-[12px] bg-[#6D28D9] px-3 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#5B21B6] cursor-pointer"
                 title={`Pasang pembaruan v${updateState.version}`}
               >
                 <Download className="h-3.5 w-3.5 shrink-0" />
@@ -678,16 +678,16 @@ export default function App() {
               whileTap={{ scale: 0.97 }}
               transition={SNAPPY_SPRING}
               onClick={() => setDonateOpen(true)}
-              className="flex min-h-[40px] w-full items-center justify-center lg:justify-start gap-2.5 rounded-[10px] border border-[#E6DDF2] bg-[#F3EEF9] px-3 py-2 text-xs font-semibold text-[#4C1D95] transition-colors hover:bg-[#E9E0F7] cursor-pointer"
+              className="flex min-h-[40px] w-full items-center justify-center lg:justify-start gap-2.5 rounded-[10px] border border-[#E6DDF2] bg-[#F3EEF9] px-3 py-2 text-xs font-semibold text-[#6D28D9] transition-colors hover:bg-[#E9E0F7] cursor-pointer"
               title="Dukung Racik via Saweria"
             >
-              <Heart className="h-3.5 w-3.5 shrink-0 fill-[#4C1D95] text-[#4C1D95]" />
+              <Heart className="h-3.5 w-3.5 shrink-0 fill-[#6D28D9] text-[#6D28D9]" />
               <span className="hidden lg:inline">Dukung (Saweria)</span>
             </motion.button>
 
             <div className="flex items-center justify-between gap-2 rounded-full bg-[#FAF8FD] px-3 py-2 text-[11px] font-medium text-[#5C4D73]">
               <span className="hidden lg:inline-flex items-center gap-1.5 truncate">
-                <Cloud className="h-3.5 w-3.5 shrink-0 text-[#4C1D95]" />
+                <Cloud className="h-3.5 w-3.5 shrink-0 text-[#6D28D9]" />
                 <span className="truncate">{authUser.email}</span>
               </span>
               <button
@@ -883,7 +883,7 @@ export default function App() {
                     }}
                     className={`flex min-h-[52px] flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] font-medium transition-colors cursor-pointer ${
                       active
-                        ? "text-[#4C1D95]"
+                        ? "text-[#6D28D9]"
                         : "text-[#5C4D73] active:text-[#1B0F2E]"
                     }`}
                   >
@@ -905,7 +905,7 @@ export default function App() {
                 onClick={() => setMobileMoreOpen((prev) => !prev)}
                 className={`flex min-h-[52px] flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] font-medium transition-colors cursor-pointer ${
                   mobileMoreOpen || isMoreScreenActive
-                    ? "text-[#4C1D95]"
+                    ? "text-[#6D28D9]"
                     : "text-[#5C4D73] active:text-[#1B0F2E]"
                 }`}
               >
@@ -984,7 +984,7 @@ export default function App() {
                           }}
                           className={`flex min-h-[48px] w-full items-center gap-3 rounded-[12px] px-3.5 py-2.5 text-sm font-medium transition-colors cursor-pointer ${
                             active
-                              ? "bg-[#F3EEF9] font-semibold text-[#4C1D95]"
+                              ? "bg-[#F3EEF9] font-semibold text-[#6D28D9]"
                               : "text-[#1B0F2E] active:bg-[#F3EEF9]"
                           }`}
                         >
@@ -1002,9 +1002,9 @@ export default function App() {
                         setMobileMoreOpen(false);
                         setDonateOpen(true);
                       }}
-                      className="flex min-h-[48px] w-full items-center gap-3 rounded-[12px] bg-[#F3EEF9]/75 px-3.5 py-2.5 text-sm font-semibold text-[#4C1D95] transition-colors active:bg-[#F3EEF9] cursor-pointer"
+                      className="flex min-h-[48px] w-full items-center gap-3 rounded-[12px] bg-[#F3EEF9]/75 px-3.5 py-2.5 text-sm font-semibold text-[#6D28D9] transition-colors active:bg-[#F3EEF9] cursor-pointer"
                     >
-                      <Heart className="h-5 w-5 shrink-0 fill-[#4C1D95] text-[#4C1D95]" />
+                      <Heart className="h-5 w-5 shrink-0 fill-[#6D28D9] text-[#6D28D9]" />
                       <span>Dukung (Saweria)</span>
                     </button>
 

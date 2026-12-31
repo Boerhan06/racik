@@ -315,7 +315,7 @@ export function VaultView({
         <div className="grid gap-3 md:grid-cols-12">
           <div className="relative md:col-span-5">
             <FolderGit2
-              className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-[#4C1D95]"
+              className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-[#6D28D9]"
               strokeWidth={1.5}
             />
             <Input
@@ -365,7 +365,7 @@ export function VaultView({
                   onClick={() => setActiveCategory(cat.id)}
                   className={`relative rounded-full px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
                     active
-                      ? "text-[#4C1D95]"
+                      ? "text-[#6D28D9]"
                       : "text-[#5C4D73] hover:text-[#1B0F2E]"
                   }`}
                 >
@@ -433,7 +433,7 @@ export function VaultView({
                   whileTap={CARD_TAP}
                   transition={SNAPPY_SPRING}
                 >
-                  <Card className="group flex h-full flex-col overflow-hidden hover:border-[#5B21B6] hover:shadow-[var(--shadow-hover)]">
+                  <Card className="group flex h-full flex-col overflow-hidden hover:border-[#7C3AED] hover:shadow-[var(--shadow-hover)]">
                     {/* Header Tint */}
                     <div
                       className={`flex items-center justify-between px-4 py-3.5 ${style.tint}`}
@@ -490,7 +490,7 @@ export function VaultView({
                                     normalizeExternalUrl(item.githubUrl)
                                   )
                                 }
-                                className="inline-flex items-center gap-1 text-[11px] font-medium text-[#4C1D95] hover:underline cursor-pointer"
+                                className="inline-flex items-center gap-1 text-[11px] font-medium text-[#6D28D9] hover:underline cursor-pointer"
                               >
                                 <FolderGit2 className="h-3 w-3" strokeWidth={1.75} />
                                 <span className="max-w-[165px] truncate">
@@ -507,7 +507,7 @@ export function VaultView({
                                     normalizeExternalUrl(item.liveUrl)
                                   )
                                 }
-                                className="inline-flex items-center gap-1 text-[11px] font-medium text-[#4C1D95] hover:underline cursor-pointer"
+                                className="inline-flex items-center gap-1 text-[11px] font-medium text-[#6D28D9] hover:underline cursor-pointer"
                               >
                                 <Link2 className="h-3 w-3" strokeWidth={1.75} />
                                 <span>Demo</span>
@@ -545,7 +545,7 @@ export function VaultView({
                           aria-label="Hapus item"
                         >
                           <Trash2
-                            className="h-3.5 w-3.5 text-[#8677A1] hover:text-[#4C1D95]"
+                            className="h-3.5 w-3.5 text-[#8677A1] hover:text-[#6D28D9]"
                             strokeWidth={1.5}
                           />
                         </Button>
@@ -582,7 +582,7 @@ export function VaultView({
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Archive
-                      className="h-4 w-4 text-[#4C1D95]"
+                      className="h-4 w-4 text-[#6D28D9]"
                       strokeWidth={1.75}
                     />
                     <h2 className="text-base font-semibold text-[#1B0F2E]">
@@ -707,7 +707,7 @@ export function VaultView({
                           }
                           className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
                             form.targetSection === sec
-                              ? "bg-[#F3EEF9] text-[#4C1D95]"
+                              ? "bg-[#F3EEF9] text-[#6D28D9]"
                               : "bg-[#F3EEF9] text-[#5C4D73] hover:text-[#1B0F2E]"
                           }`}
                         >
