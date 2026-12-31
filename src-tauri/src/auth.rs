@@ -88,8 +88,8 @@ pub async fn oauth_wait_callback(
     let listen_port = port.unwrap_or(43821);
     let my_gen = OAUTH_GENERATION.fetch_add(1, Ordering::SeqCst) + 1;
 
-    tauri::async_runtime::spawn_blocking(move || {
-        // Beri waktu singkat agar listener lama (jika ada) keluar & melepas port
+    // 1. Bind port callback terlebih dahulu di thread blocking singkat
+    let listener = tauri::async_runtime::spawn_blocking(move || {
         let mut listener_opt = None;
         let mut last_err = String::new();
         for _ in 0..15 {
@@ -111,9 +111,23 @@ pub async fn oauth_wait_callback(
         listener
             .set_nonblocking(true)
             .map_err(|e| format!("Gagal mengatur listener OAuth: {e}"))?;
+        Ok::<TcpListener, String>(listener)
+    })
+    .await
+    .map_err(|e| format!("Thread bind OAuth gagal: {e}"))??;
 
+    // 2. Buka browser sistem (pada Android, jika gagal otomatis jangan batalkan listener agar link manual di UI tetap bisa dipakai)
+    #[cfg(target_os = "android")]
+    {
+        let _ = open_in_system_browser(&app, &auth_url);
+    }
+    #[cfg(not(target_os = "android"))]
+    {
         open_in_system_browser(&app, &auth_url)?;
+    }
 
+    // 3. Tunggu callback OAuth dari browser
+    tauri::async_runtime::spawn_blocking(move || {
         let deadline = Instant::now() + Duration::from_secs(180);
         loop {
             if OAUTH_GENERATION.load(Ordering::SeqCst) != my_gen {

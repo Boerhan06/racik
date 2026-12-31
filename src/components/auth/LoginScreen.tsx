@@ -2,13 +2,14 @@
 
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { AlertTriangle, Loader2 } from "lucide-react";
+import { AlertTriangle, Check, Copy, ExternalLink, Loader2 } from "lucide-react";
 import type { User } from "@supabase/supabase-js";
 import {
   DESKTOP_OAUTH_REDIRECT,
   isSupabaseConfigured,
   signInWithGoogle,
 } from "@/lib/supabase";
+import { openExternalJobUrl } from "@/lib/job-search";
 import { MODAL_TRANSITION } from "@/lib/motion";
 import { RacikLogo } from "@/components/ui/RacikLogo";
 
@@ -18,14 +19,20 @@ interface LoginScreenProps {
 
 export function LoginScreen({ onSignedIn }: LoginScreenProps) {
   const [signingIn, setSigningIn] = useState(false);
+  const [pendingAuthUrl, setPendingAuthUrl] = useState<string | null>(null);
+  const [copiedLink, setCopiedLink] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const configured = isSupabaseConfigured();
 
   const handleGoogleLogin = async () => {
     setError(null);
+    setPendingAuthUrl(null);
+    setCopiedLink(false);
     setSigningIn(true);
     try {
-      const user = await signInWithGoogle();
+      const user = await signInWithGoogle((url) => {
+        setPendingAuthUrl(url);
+      });
       onSignedIn(user);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -34,17 +41,29 @@ export function LoginScreen({ onSignedIn }: LoginScreenProps) {
       }
     } finally {
       setSigningIn(false);
+      setPendingAuthUrl(null);
+    }
+  };
+
+  const handleCopyAuthUrl = async () => {
+    if (!pendingAuthUrl) return;
+    try {
+      await navigator.clipboard.writeText(pendingAuthUrl);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      // Fallback jika clipboard dibatasi
     }
   };
 
   return (
-    <main className="flex min-h-full w-full items-center justify-center bg-[#F7F8FC] px-6 py-12">
+    <main className="flex min-h-full w-full items-center justify-center bg-[#FAF8FD] px-6 py-12">
       <motion.section
         aria-labelledby="login-heading"
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={MODAL_TRANSITION}
-        className="w-full max-w-[440px] rounded-[20px] border border-[#E5E7F0] bg-white p-8 sm:p-10 shadow-[0_12px_32px_rgba(35,38,58,0.06)]"
+        className="w-full max-w-[440px] rounded-[18px] border border-[#E6DDF2] bg-white p-8 sm:p-10 shadow-[var(--shadow-soft)]"
       >
         <div className="flex items-center gap-2.5">
           <RacikLogo className="h-9 w-9 shrink-0 rounded-[10px]" />
@@ -60,7 +79,7 @@ export function LoginScreen({ onSignedIn }: LoginScreenProps) {
           >
             Simpan CV dan lamaran di satu tempat
           </h1>
-          <p className="text-[14px] leading-[1.6] text-[#52586E]">
+          <p className="text-[14px] leading-[1.6] text-[#5C4D73]">
             Masuk dengan akun Google untuk membuka Master Profile, Bank Jawaban,
             dan riwayat CV kamu dari perangkat mana saja.
           </p>
@@ -70,7 +89,7 @@ export function LoginScreen({ onSignedIn }: LoginScreenProps) {
           {!configured ? (
             <div
               role="alert"
-              className="rounded-[14px] border border-[#E8CC7D] bg-[#FFF8E1] p-4 text-left text-[13px] leading-relaxed text-[#6E5100] space-y-2"
+              className="rounded-[14px] border border-[#D8C7F3] bg-[#F3EEF9] p-4 text-left text-[13px] leading-relaxed text-[#4C1D95] space-y-2"
             >
               <div className="flex items-center gap-2 font-semibold">
                 <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -91,7 +110,7 @@ export function LoginScreen({ onSignedIn }: LoginScreenProps) {
               type="button"
               disabled={signingIn}
               onClick={() => void handleGoogleLogin()}
-              className="flex min-h-[46px] w-full items-center justify-center gap-2.5 rounded-[12px] bg-[#1B0F2E] px-5 py-3 text-[14px] font-medium text-white transition-colors hover:bg-[#323650] active:bg-[#1A1C2C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4C1D95] disabled:cursor-not-allowed disabled:opacity-65 cursor-pointer"
+              className="flex min-h-[48px] w-full items-center justify-center gap-2.5 rounded-[12px] bg-[#4C1D95] px-5 py-3 text-[14px] font-semibold text-white shadow-[0_6px_16px_-6px_rgba(76,29,149,0.55)] transition-colors hover:bg-[#3B0764] active:bg-[#2E054E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4C1D95] disabled:cursor-not-allowed disabled:opacity-65 cursor-pointer"
             >
               {signingIn ? (
                 <>
@@ -129,10 +148,49 @@ export function LoginScreen({ onSignedIn }: LoginScreenProps) {
           )}
         </div>
 
+        {signingIn && pendingAuthUrl && (
+          <div className="mt-4 rounded-[12px] border border-[#E6DDF2] bg-[#FAF8FD] p-3.5 space-y-2.5">
+            <p className="text-[12px] leading-snug text-[#5C4D73]">
+              Jika browser belum terbuka otomatis, buka halaman login lewat tombol di bawah lalu kembali ke aplikasi Racik:
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <a
+                href={pendingAuthUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => {
+                  void openExternalJobUrl(pendingAuthUrl);
+                }}
+                className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-[10px] bg-[#4C1D95] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#3B0764]"
+              >
+                <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+                <span>Buka Login di Browser</span>
+              </a>
+              <button
+                type="button"
+                onClick={() => void handleCopyAuthUrl()}
+                className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-[10px] border border-[#E6DDF2] bg-white px-3 py-2 text-xs font-medium text-[#4C1D95] transition-colors hover:bg-[#F3EEF9] cursor-pointer"
+              >
+                {copiedLink ? (
+                  <>
+                    <Check className="h-3.5 w-3.5 shrink-0" />
+                    <span>Tersalin</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3.5 w-3.5 shrink-0" />
+                    <span>Salin Link</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        )}
+
         {error && (
           <p
             role="alert"
-            className="mt-4 rounded-[12px] border border-[#F5C2C7] bg-[#FFF1F2] px-3.5 py-2.5 text-[13px] leading-snug text-[#9F1239]"
+            className="mt-4 rounded-[12px] border border-[#D8C7F3] bg-[#F3EEF9] px-3.5 py-2.5 text-[13px] leading-snug text-[#4C1D95]"
           >
             {error}
           </p>

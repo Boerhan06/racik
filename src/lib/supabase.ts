@@ -47,7 +47,9 @@ export function getActiveUserId(): string | null {
   return currentUser?.id ?? null;
 }
 
-export async function signInWithGoogle(): Promise<User> {
+export async function signInWithGoogle(
+  onAuthUrlReady?: (url: string) => void
+): Promise<User> {
   const sb = getSupabaseClient();
   if (!sb) {
     throw new Error(
@@ -66,6 +68,8 @@ export async function signInWithGoogle(): Promise<User> {
     if (error || !data?.url) {
       throw new Error(error?.message || "Gagal memulai login Google.");
     }
+
+    onAuthUrlReady?.(data.url);
 
     const { invoke } = await import("@tauri-apps/api/core");
     const code = await invoke<string>("oauth_wait_callback", {
